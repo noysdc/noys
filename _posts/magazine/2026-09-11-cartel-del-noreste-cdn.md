@@ -3,7 +3,7 @@ layout: post
 title: "کارتل دل نورسته (CDN) کجاست و چه می‌کند؟ از باقی‌مانده‌ی زتاس تا امپراطوری دیجیتال"
 description: "کارتل دل نورسته (CDN) کجاست و چه می‌کند؟ از باقی‌مانده‌ی لوس زتاس در نئولاردو تا تحریم‌ها، برچسب تروریستی و امپراتوری دیجیتال."
 date: 2026-09-11
-img: magazine/Featured-Image-El-Makabelico-CDN-May-2026.webp
+img: magazine/cartel-del-noreste-cdn/noys-cartel-del-noreste-cdn-cover.webp
 fig-caption: نئولاردو، پایتخت بی‌رسمی کارتل دل نورسته درست روبه‌روی مرز تگزاس
 podcast_channel_id:
 podcast_episode_id:

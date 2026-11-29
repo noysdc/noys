@@ -3,7 +3,7 @@ layout: post
 title: "ال ماکابلیکو کیست؟ رپری که وزارت خزانه‌داری آمریکا او را «بازوی مالی» یک کارتل خواند"
 description: "ال ماکابلیکو کیست؟ رپری که وزارت خزانه‌داری آمریکا در ۶ اوت ۲۰۲۵ او را «بازوی مالی» کارتل دل نورسته خواند و تحریم کرد."
 date: 2026-09-11
-img: magazine/el-makableko-01.webp
+img: magazine/el-makabelico-narcorapper/noys-el-makabelico-narcorapper-cover.webp
 fig-caption: ریکاردو هرناندز مدرانو، همان که دنیا او را با نقاب و نام «ال ماکابلیکو» می‌شناسد
 podcast_channel_id:
 podcast_episode_id:
