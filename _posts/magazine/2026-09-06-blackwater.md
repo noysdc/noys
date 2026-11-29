@@ -3,7 +3,7 @@ layout: post
 title: "پرونده بلک‌واتر: تجار مرگ و ارتش‌های خصوصی در جنگ عراق"
 description: "پرونده‌ی بلک‌واتر؛ از قرارداد محافظت از برمر و کمین فلوجه تا کشتار میدان النور، محاکمه‌ی طولانی در آمریکا و عفو ۲۰۲۰؛ چگونه جنگ عراق به جنگی خصوصی‌شده بدل شد."
 date: 2026-09-06
-img: magazine/Contractors-from-Blackwat-001.webp
+img: magazine/blackwater/noys-blackwater-cover.webp
 fig-caption: خودروهای زرهی و نیروهای پیمانکار امنیتی بلک‌واتر در خیابان‌های بغداد
 podcast_channel_id:
 podcast_episode_id:
