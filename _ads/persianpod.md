@@ -16,6 +16,8 @@ placements:
   article-middle: true
   article-after: true
   podcast-directory: true
+  podcast-page: false
+  case-page: false
   footer-banner: false
 
 brand:
