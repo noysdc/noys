@@ -4,16 +4,17 @@
             {% include series-list.html series=s compact=true %} ← فهرست خلاصه (صفحه‌ی همه‌ی سری‌ها)
 {% endcomment %}
 {% assign noys_s = include.series %}
-{% include series-posts.html sid=noys_s.id legacy=noys_s.posts %}
+{% include series-posts.html sid=noys_s.series_id %}
 {% assign noys_count = noys_sp_list | size %}
 <section class="noys-series-card{% if include.compact %} is-compact{% endif %}">
   <header class="noys-series-card-head">
     {% if include.compact %}
-    <h2><a href="{{ '/series/' | append: noys_s.id | append: '/' | relative_url }}">{{ noys_s.title }}</a></h2>
+    <h2><a href="{{ noys_s.url | relative_url }}">{{ noys_s.title }}</a></h2>
     {% else %}
     <h1>{{ noys_s.title }}</h1>
     {% endif %}
-    <p class="noys-series-card-desc">{{ noys_s.desc }}</p>
+    {% if noys_s.series_type %}<span class="noys-series-card-type">{{ noys_s.series_type }}</span>{% endif %}
+    <p class="noys-series-card-desc">{{ noys_s.description }}</p>
     <span class="noys-series-card-count">{{ noys_count }} مطلب</span>
   </header>
   <ol class="noys-series-card-list">
@@ -29,11 +30,12 @@
     {% endfor %}
   </ol>
   {% if include.compact %}
-  <a class="noys-series-card-more" href="{{ '/series/' | append: noys_s.id | append: '/' | relative_url }}">مشاهده‌ی کل پرونده ←</a>
+  <a class="noys-series-card-more" href="{{ '/series/' | append: noys_s.series_id | append: '/' | relative_url }}">مشاهده‌ی کل پرونده ←</a>
   {% endif %}
 </section>
 
 <style>
+.noys-series-card-type { display:inline-block; margin:0 0 8px; padding:4px 10px; border:1px solid rgba(128,128,128,.28); border-radius:999px; font-size:12px; opacity:.82; }
 /* =========================================================
    NOYS 3D - صفحه‌ی پرونده‌ها
    بدون «باکس در باکس»: هر پرونده یک تیتر وسط‌چین + کارت‌های بزرگ بادبزنی

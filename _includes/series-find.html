@@ -1,7 +1,5 @@
 {% comment %}
-  NOYS - پیدا کردن پرونده‌ی صفحه‌ی فعلی
-  خروجی: noys_series (خودِ پرونده یا خالی)، noys_pos (قسمت چندم)، noys_total،
-         noys_prev، noys_next، noys_series_urls (آدرس همه‌ی مطالب پرونده)
+  NOYS - پیدا کردن پرونده‌ی صفحه‌ی فعلی بر اساس شناسه‌ی موجود در Front Matter
 {% endcomment %}
 {% assign noys_series = "" %}
 {% assign noys_pos = 0 %}
@@ -9,14 +7,12 @@
 {% assign noys_prev = nil %}
 {% assign noys_next = nil %}
 {% assign noys_series_urls = "" | split: "" %}
-{% for s in site.data.series %}
-  {% assign noys_match = false %}
-  {% if page.series and page.series == s.id %}{% assign noys_match = true %}{% endif %}
-  {% if s.posts contains page.url %}{% assign noys_match = true %}{% endif %}
-  {% if noys_match %}{% assign noys_series = s %}{% break %}{% endif %}
-{% endfor %}
-{% if noys_series != "" %}
-  {% include series-posts.html sid=noys_series.id legacy=noys_series.posts %}
+{% if page.series %}
+  {% assign noys_series_matches = site.pages | where: "series_id", page.series %}
+  {% assign noys_series = noys_series_matches | first %}
+{% endif %}
+{% if noys_series %}
+  {% include series-posts.html sid=noys_series.series_id %}
   {% assign noys_total = noys_sp_list | size %}
   {% for q in noys_sp_list %}
     {% assign noys_series_urls = noys_series_urls | push: q.url %}

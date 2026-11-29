@@ -5,7 +5,7 @@
 {% if noys_series != "" %}
 <nav class="noys-series-nav" aria-label="ناوبری سری">
   <div class="noys-series-nav-head">
-    سری: <a href="{{ '/series/' | append: noys_series.id | append: '/' | relative_url }}">{{ noys_series.title }}</a>
+    پرونده: <a href="{{ noys_series.url | relative_url }}">{{ noys_series.title }}</a>
     <span>({{ noys_pos }} از {{ noys_total }})</span>
   </div>
   <div class="noys-series-nav-row">

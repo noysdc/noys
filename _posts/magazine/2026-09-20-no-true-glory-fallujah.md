@@ -7,6 +7,8 @@ img: magazine/no-true-glory-fallujah/noys-no-true-glory-fallujah-cover.webp
 fig-caption: روایتی از قلب نبرد فلوجه
 category: معرفی کتاب
 tags: [کتاب, تاریخ نظامی, عراق, فلوجه]
+series: iraq-war
+series_part: 2
 ---
 
 ## شهری که به جهنم زمینی معروف شد
