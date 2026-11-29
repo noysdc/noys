@@ -26,7 +26,15 @@ brand_logo_dark_src: "https://persianpod.ir/assets/img/persianpod-logo-fa-animat
 brand_icon_src: "https://persianpod.ir/assets/img/persianpod-icon-animated.svg"
 brand_icon_dark_src: "https://persianpod.ir/assets/img/persianpod-icon-animated-dark.svg"
 
-# در صورت نیاز به رسانه‌ی جداگانه در کنار هویت بصری، media_type را روی image، gif یا video بگذار.
+# تصویر مکمل اختصاصی هر جایگاه؛ لوگوی رسمی در همه حفظ می‌شود.
+# این تصاویر سبک و برداری‌اند و برای موبایل هم بدون فایل جداگانه مقیاس می‌شوند.
+placement_media:
+  homepage-feed: /assets/img/ads/pp-home-discover.svg
+  article-mid: /assets/img/ads/pp-article-mid.svg
+  article-podcast: /assets/img/ads/pp-podcast-player.svg
+  article-after: /assets/img/ads/pp-article-after.svg
+
+# در صورت نیاز به رسانه‌ی عمومی برای جایگاه‌های دیگر، media_type را روی image، gif یا video بگذار.
 # media_src: /assets/img/ads/campaign-image.gif
 # video_format: mp4
 # poster: /assets/img/ads/campaign-poster.webp
