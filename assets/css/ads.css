@@ -217,3 +217,124 @@ html[data-theme="dark"] .noys-ad-label::before {
   .noys-ad-link { transition: none; }
   .noys-ad-link:hover { transform: none; }
 }
+
+
+/* ---------- PersianPod brand lockup: animated wordmark + animated symbol ---------- */
+.noys-ad-brand {
+  position: relative;
+  display: flex;
+  flex: 0 0 38%;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 16px);
+  min-width: 0;
+  max-width: 38%;
+  min-height: 108px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid rgba(8, 203, 0, .22);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(8,203,0,.13), transparent 52%),
+    linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,247,239,.92));
+  box-shadow:
+    0 12px 28px rgba(15, 45, 22, .10),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(8,203,0,.07);
+}
+.noys-ad-brand::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(8,203,0,.10);
+  border-radius: 13px;
+  pointer-events: none;
+}
+.noys-ad-brand-wordmark {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  max-width: 76%;
+  height: auto;
+  max-height: 52px;
+  object-fit: contain;
+}
+.noys-ad-brand-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  max-width: 28%;
+  object-fit: contain;
+  border-radius: 15px;
+  filter: drop-shadow(0 5px 9px rgba(0,0,0,.12));
+}
+.noys-ad-brand-dark { display: none !important; }
+
+html[data-theme="dark"] .noys-ad-brand {
+  border-color: rgba(8,203,0,.30);
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(8,203,0,.17), transparent 52%),
+    linear-gradient(145deg, #303a34, #202923 78%);
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.10),
+    inset 0 -1px 0 rgba(8,203,0,.12);
+}
+html[data-theme="dark"] .noys-ad-brand::before { border-color: rgba(8,203,0,.18); }
+html[data-theme="dark"] .noys-ad-brand-light { display: none !important; }
+html[data-theme="dark"] .noys-ad-brand-dark { display: block !important; }
+
+.noys-ad--rectangle .noys-ad-brand {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 126px;
+  padding: 18px 22px;
+}
+.noys-ad--rectangle .noys-ad-brand-wordmark { max-height: 62px; }
+.noys-ad--rectangle .noys-ad-brand-icon {
+  flex-basis: 70px;
+  width: 70px;
+  height: 70px;
+  max-width: 25%;
+}
+
+@media (max-width: 600px) {
+  .noys-ad-brand {
+    flex-basis: 34%;
+    max-width: 34%;
+    min-height: 90px;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 14px;
+  }
+  .noys-ad-brand::before { inset: 5px; border-radius: 10px; }
+  .noys-ad-brand-wordmark { max-height: 38px; max-width: 72%; }
+  .noys-ad-brand-icon {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    max-width: 30%;
+    border-radius: 11px;
+  }
+  .noys-ad--rectangle .noys-ad-brand {
+    min-height: 108px;
+    padding: 14px 16px;
+  }
+  .noys-ad--rectangle .noys-ad-brand-wordmark { max-height: 48px; }
+  .noys-ad--rectangle .noys-ad-brand-icon {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noys-ad-brand img { animation: none !important; }
+}
