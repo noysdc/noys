@@ -73,12 +73,11 @@
   <div class="wrapper" id="noysWrapper">
     {{ content }}
 
-  <!-- شش جایگاه تکمیلی؛ اسکریپت آن‌ها را به محل مناسب هر صفحه منتقل می‌کند. -->
+  <!-- چهار جایگاه تکمیلی؛ اسکریپت آن‌ها را به محل مناسب هر صفحه منتقل می‌کند. -->
   <div id="noys-ad-staging" hidden>
     {% include ad-slot.html slot="magazine-listing" %}
     {% include ad-slot.html slot="article-before" %}
     {% include ad-slot.html slot="article-mid" %}
-    {% include ad-slot.html slot="newsletter" %}
     {% include ad-slot.html slot="footer-sponsor" %}
   </div>
   <script>
@@ -107,9 +106,6 @@
 
     var podcastIntro = document.querySelector('.podcast-page-desc');
     move('podcast-player', podcastIntro, 'after');
-
-    var newsletter = document.querySelector('.footer-subscription');
-    move('newsletter', newsletter, 'before');
 
     var posts = document.querySelectorAll('.posts-list > .post');
     if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
