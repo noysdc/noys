@@ -113,6 +113,10 @@
     if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
 
     var footer = document.querySelector('.nf');
+    if (footer && footer.previousElementSibling &&
+        footer.previousElementSibling.getAttribute('data-ad-slot') === 'footer-sponsor') {
+      footer.previousElementSibling.remove();
+    }
     move('footer-sponsor', footer, 'before');
   })();
   </script>
