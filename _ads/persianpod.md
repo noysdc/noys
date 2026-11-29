@@ -13,8 +13,10 @@ url: "https://persianpod.ir/"
 
 placements:
   homepage-feed: true
-  article-podcast: true
+  article-middle: true
   article-after: true
+  podcast-directory: true
+  footer-banner: false
 
 brand:
   wordmark_light: "https://persianpod.ir/assets/img/persianpod-logo-fa-animated.svg"
@@ -24,6 +26,7 @@ brand:
 
 placement_brand:
   homepage-feed: combo
-  article-podcast: icon
+  article-middle: icon
   article-after: combo
+  podcast-directory: icon
 ---
