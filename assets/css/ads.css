@@ -1150,3 +1150,73 @@ html[data-theme="gray"] .noys-ad-cta {
     margin-inline: auto !important;
   }
 }
+
+
+/* Quiet placeholder for unoccupied NOYS ad placements. */
+.noys-ad-slot.noys-ad-placeholder {
+  width: min(700px, calc(100% - 36px));
+  max-width: 700px;
+  margin: 18px auto;
+  animation: none;
+}
+.noys-ad-placeholder-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 88px;
+  padding: 15px 18px 11px;
+  border: 1px dashed rgba(120, 128, 138, .34);
+  border-radius: 12px;
+  background: rgba(128, 136, 148, .045);
+  color: #737b86;
+  text-align: center;
+}
+.noys-ad-placeholder-title {
+  color: #646d78;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+.noys-ad-placeholder-copy {
+  color: #858c96;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.noys-ad-placeholder-id {
+  margin-top: 2px;
+  color: #a0a6af;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: .9px;
+  line-height: 1.4;
+  direction: ltr;
+}
+html[data-theme="dark"] .noys-ad-placeholder-card {
+  border-color: rgba(190, 198, 210, .22);
+  background: rgba(190, 198, 210, .035);
+}
+html[data-theme="dark"] .noys-ad-placeholder-title { color: #aeb6c1; }
+html[data-theme="dark"] .noys-ad-placeholder-copy { color: #858e9a; }
+html[data-theme="dark"] .noys-ad-placeholder-id { color: #68717e; }
+html[data-theme="gray"] .noys-ad-placeholder-card {
+  border-color: rgba(90, 99, 112, .28);
+  background: rgba(90, 99, 112, .045);
+}
+@media (max-width: 600px) {
+  .noys-ad-slot.noys-ad-placeholder {
+    width: calc(100% - 32px);
+    max-width: 460px;
+    margin: 13px auto;
+  }
+  .noys-ad-placeholder-card {
+    min-height: 76px;
+    padding: 12px 12px 9px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .noys-ad-placeholder-title { font-size: 12px; }
+  .noys-ad-placeholder-copy { font-size: 10px; }
+  .noys-ad-placeholder-id { font-size: 7px; }
+}
