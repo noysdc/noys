@@ -107,8 +107,10 @@
     var podcastIntro = document.querySelector('.podcast-page-desc');
     move('podcast-player', podcastIntro, 'after');
 
+    {% unless page.url == "/" %}
     var posts = document.querySelectorAll('.posts-list > .post');
     if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
+    {% endunless %}
 
     var footer = document.querySelector('.nf');
     if (footer && footer.previousElementSibling &&
