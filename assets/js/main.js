@@ -189,22 +189,26 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 /* =========================================================
-   NOYS - سوییچ حالت روشن/تاریک
+   NOYS - چرخه‌ی سه‌حالته‌ی ظاهر: روشن، خاکستری، تیره
    ========================================================= */
-
 document.addEventListener('DOMContentLoaded', function () {
   var toggleBtn = document.querySelector('.noys-theme-toggle');
   if (!toggleBtn) return;
-
+  var themes = ['light', 'gray', 'dark'];
+  var labels = { light: 'حالت روشن', gray: 'حالت خاکستری', dark: 'حالت تیره' };
+  function syncThemeControl(theme) {
+    toggleBtn.setAttribute('aria-label', 'ظاهر فعلی: ' + labels[theme] + '؛ برای تغییر کلیک کنید');
+    toggleBtn.setAttribute('title', 'ظاهر فعلی: ' + labels[theme] + '؛ تغییر حالت');
+    toggleBtn.setAttribute('data-current-theme', theme);
+  }
+  syncThemeControl(document.documentElement.getAttribute('data-theme') || 'light');
   toggleBtn.addEventListener('click', function () {
     var html = document.documentElement;
-    var current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    var next = current === 'dark' ? 'light' : 'dark';
-
+    var current = html.getAttribute('data-theme') || 'light';
+    var index = themes.indexOf(current);
+    var next = themes[(index + 1) % themes.length];
     html.setAttribute('data-theme', next);
-
-    try {
-      localStorage.setItem('noys-theme', next);
-    } catch (e) {}
+    syncThemeControl(next);
+    try { localStorage.setItem('noys-theme', next); } catch (e) {}
   });
 });
