@@ -1,27 +1,34 @@
-/* NOYS advertising slots — responsive, clearly labelled, no reserved space when disabled */
+/* NOYS advertising slots — responsive layout, readable copy and subtle reverse drift */
+.noys-ad-slot,
+.noys-ad-slot *,
+.noys-ad-slot *::before,
+.noys-ad-slot *::after { box-sizing: border-box; }
+
 .noys-ad-slot {
   position: relative;
-  box-sizing: border-box;
-  width: 100%;
+  width: min(728px, calc(100% - 32px));
+  max-width: 100%;
   margin: 28px auto;
   direction: rtl;
   font-family: inherit;
   isolation: isolate;
+  animation: noys-ad-drift 9s ease-in-out infinite alternate;
 }
+
 .noys-ad-link {
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 18px;
   width: 100%;
-  min-height: 90px;
-  padding: 14px 20px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 22px 20px 16px;
   overflow: hidden;
   color: #242424;
   text-decoration: none;
   background: linear-gradient(115deg, #f7f7f4 0%, #fff 55%, #f1f0e8 100%);
   border: 1px solid rgba(38,57,89,.14);
-  border-radius: 12px;
+  border-radius: 14px;
   transition: transform .2s ease, box-shadow .2s ease;
 }
 .noys-ad-link:hover {
@@ -30,66 +37,97 @@
   transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(0,0,0,.08);
 }
+
 .noys-ad-label {
   position: absolute;
   z-index: 2;
   top: 7px;
   inset-inline-start: 9px;
-  padding: 2px 7px;
-  border-radius: 4px;
+  max-width: calc(100% - 18px);
+  padding: 2px 8px;
+  border-radius: 5px;
   color: #666;
-  background: rgba(255,255,255,.88);
+  background: rgba(255,255,255,.92);
   border: 1px solid rgba(0,0,0,.08);
   font-size: 10px;
-  line-height: 1.5;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+
 .noys-ad-copy {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
+  max-width: 100%;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
-.noys-ad-eyebrow { color: #667085; font-size: 11px; }
-.noys-ad-title { color: #263959; font-size: 19px; line-height: 1.5; }
-.noys-ad-description { color: #555; font-size: 13px; line-height: 1.8; }
+.noys-ad-eyebrow { color: #667085; font-size: 11px; line-height: 1.6; }
+.noys-ad-title {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  color: #263959;
+  font-size: 19px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.noys-ad-description {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  color: #555;
+  font-size: 13px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
 .noys-ad-cta {
   display: inline-flex;
   align-items: center;
-  margin-top: 3px;
-  padding: 5px 12px;
+  justify-content: center;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 6px 13px;
   border-radius: 7px;
   color: #202020;
   background: #fff200;
   font-size: 12px;
+  line-height: 1.6;
   font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .noys-ad-media {
   display: block;
-  flex: 0 0 auto;
-  max-width: 100%;
+  flex: 0 1 38%;
+  min-width: 0;
+  max-width: 38%;
+  max-height: 180px;
   height: auto;
   object-fit: contain;
   border-radius: 8px;
 }
 .noys-ad--leaderboard { max-width: 728px; }
-.noys-ad--leaderboard .noys-ad-link { min-height: 90px; aspect-ratio: 728 / 90; }
-.noys-ad--rectangle { max-width: 300px; }
+.noys-ad--leaderboard .noys-ad-link { min-height: 104px; }
+.noys-ad--rectangle { max-width: 340px; }
 .noys-ad--rectangle .noys-ad-link {
   min-height: 250px;
-  aspect-ratio: 300 / 250;
   flex-direction: column;
   justify-content: center;
   align-items: stretch;
   gap: 10px;
-  padding: 22px 18px 16px;
+  padding: 28px 18px 18px;
   text-align: right;
 }
-.noys-ad--rectangle .noys-ad-copy { align-items: flex-start; }
+.noys-ad--rectangle .noys-ad-copy { flex: 0 1 auto; align-items: flex-start; }
 .noys-ad--rectangle .noys-ad-title { font-size: 20px; }
+.noys-ad--rectangle .noys-ad-media { flex: 0 1 auto; max-width: 100%; width: 100%; max-height: 180px; }
 .noys-ad--article { max-width: 728px; }
-.noys-ad--article .noys-ad-link { min-height: 90px; }
+
 html[data-theme="dark"] .noys-ad-link {
   color: #f1f1f1;
   background: linear-gradient(115deg, #252a31 0%, #20242b 55%, #303039 100%);
@@ -97,29 +135,47 @@ html[data-theme="dark"] .noys-ad-link {
 }
 html[data-theme="dark"] .noys-ad-title { color: #fff200; }
 html[data-theme="dark"] .noys-ad-description { color: #d0d0d0; }
-html[data-theme="dark"] .noys-ad-label { color: #ddd; background: rgba(30,30,30,.9); border-color: rgba(255,255,255,.12); }
-@media (max-width: 600px) {
-  .noys-ad-slot { margin: 20px auto; }
-  .noys-ad--leaderboard .noys-ad-link {
-    min-height: 100px;
-    aspect-ratio: 320 / 100;
-    padding: 15px 13px;
-    gap: 9px;
-  }
-  .noys-ad--leaderboard .noys-ad-title { font-size: 15px; }
-  .noys-ad--leaderboard .noys-ad-description { font-size: 11px; line-height: 1.6; }
-  .noys-ad--leaderboard .noys-ad-cta { padding: 4px 8px; font-size: 10px; }
-  .noys-ad--rectangle { max-width: min(300px, 100%); }
-  .noys-ad--rectangle .noys-ad-link { min-height: 250px; }
-  .noys-ad--article .noys-ad-link {
-    min-height: 100px;
-    padding: 15px 13px;
-    gap: 9px;
-  }
-  .noys-ad--article .noys-ad-title { font-size: 15px; }
-  .noys-ad--article .noys-ad-description { font-size: 11px; }
+html[data-theme="dark"] .noys-ad-label { color: #ddd; background: rgba(30,30,30,.94); border-color: rgba(255,255,255,.12); }
+
+@keyframes noys-ad-drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-4px); }
 }
+
+@media (max-width: 600px) {
+  .noys-ad-slot {
+    width: calc(100% - 28px);
+    max-width: 420px;
+    margin: 18px auto;
+  }
+  .noys-ad-link {
+    min-height: 0;
+    height: auto;
+    gap: 10px;
+    padding: 28px 13px 14px;
+    border-radius: 12px;
+    align-items: flex-start;
+  }
+  .noys-ad--leaderboard .noys-ad-link,
+  .noys-ad--article .noys-ad-link {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .noys-ad-title,
+  .noys-ad--leaderboard .noys-ad-title,
+  .noys-ad--article .noys-ad-title { font-size: 15px; line-height: 1.65; }
+  .noys-ad-description,
+  .noys-ad--leaderboard .noys-ad-description,
+  .noys-ad--article .noys-ad-description { font-size: 12px; line-height: 1.8; }
+  .noys-ad-cta,
+  .noys-ad--leaderboard .noys-ad-cta { padding: 5px 10px; font-size: 11px; }
+  .noys-ad--rectangle { width: calc(100% - 28px); max-width: 340px; }
+  .noys-ad--rectangle .noys-ad-link { min-height: 0; padding: 28px 15px 16px; }
+  .noys-ad-media { max-width: 32%; max-height: 120px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .noys-ad-slot { animation: none; }
   .noys-ad-link { transition: none; }
   .noys-ad-link:hover { transform: none; }
 }
