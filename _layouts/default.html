@@ -82,6 +82,7 @@
   </div>
   <script>
   (function () {
+    function placeAds() {
     var stage = document.getElementById('noys-ad-staging');
     if (!stage || stage.dataset.ready) return;
     stage.dataset.ready = '1';
@@ -118,6 +119,12 @@
       footer.previousElementSibling.remove();
     }
     move('footer-sponsor', footer, 'before');
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', placeAds, { once: true });
+    } else {
+      placeAds();
+    }
   })();
   </script>
   </div>
