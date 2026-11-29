@@ -83,9 +83,9 @@ series_part: 5
 این احتیاط از اهمیت پرونده کم نمی‌کند؛ برعکس، کمک می‌کند روایت‌های انسانی با دقت و اعتبار بیشتری ثبت شوند.
 
 ## منابع
-- [Amnesty International – Saudi Arabia: Ethiopian migrants detained and forcibly returned، ۱۶ دسامبر ۲۰۲۲](https://www.amnesty.org/en/latest/news/2022/12/saudi-arabia-ethiopian-migrants-detained-and-forcibly-returned/)
-- [Global Detention Project – Al-Shumaisi Detention Centre](https://www.globaldetentionproject.org/countries/middle-east/saudi-arabia/detention-centres)
-- [Saudi Gazette – A look at life inside Shumaisi، ۷ آوریل ۲۰۱۷](https://saudigazette.com.sa/article/534069)
+- [Amnesty International – Saudi Arabia: Ethiopian migrants detained and forcibly returned، ۱۶ دسامبر ۲۰۲۲](https://www.amnesty.org/en/latest/news/2022/12/saudi-arabia-ethiopian-migrants-forcibly-returned-after-detention-in-abhorrent-conditions/)
+- [Global Detention Project – Al-Shumaisi Detention Centre](https://www.globaldetentionproject.org/countries/middle-east/saudi-arabia/detention-centres/1878/alshumaisi-detention-centre-tahril-immigration-detention-center-or-tarhil-shumaysi)
+- [Saudi Gazette – A look at life inside Shumaisi، ۷ آوریل ۲۰۱۷](https://saudigazette.com.sa/article/176182)
 - [Human Rights Watch – Saudi Arabia: Mass Expulsions, Detention and Deportation Abuses، ۲۰۱۵](https://www.hrw.org/news/2015/05/09/saudi-arabia-mass-expulsions-detention-and-deportation-abuses)
 - [وزارت دادگستری عربستان – فهرست مکان‌های ادارات؛ محل دادگاه تجدیدنظر مکه در بطحاء قریش](https://www.moj.gov.sa/english/Ministry/Departments/Pages/default.aspx)
 
