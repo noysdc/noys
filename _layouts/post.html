@@ -166,10 +166,9 @@ layout: main
         applySpeed();
       })();
       </script>
+      {% include ad-slot.html slot="article-podcast" %}
       {% endif %}
 
-
-      {% include ad-slot.html slot="article-after" %}
 
       <div class="page-footer">
 
@@ -217,6 +216,8 @@ layout: main
 
       </div>
 
+
+      {% include ad-slot.html slot="article-after" %}
 
       {% include series-nav.html %}
 
