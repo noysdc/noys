@@ -53,15 +53,10 @@ social-donate: "https://daramet.com/NOYS"
 
 # Disqus
 # برای فعال کردن کامنت‌ها: یک اکانت رایگان توی disqus.com بسازید،
-# یک "site" جدید با آدرس noysdc.ir تعریف کنید، و "shortname"ای که
-# دیسکاس بهتون میده رو دقیقاً همین‌جا (بدون کوتیشن، بدون فاصله) بذارید.
-# مثال: discus-identifier: noysdc
+# یک "site" جدید با آدرس noysdc.ir تعریف کنید، یک "shortname" را اینجا بگذارید.
 discus-identifier:
 
 # Tracker
-# برای فعال کردن آنالیتیکس: یک اکانت Google Analytics (GA4) یا
-# Plausible بسازید و آیدی ردیابی (شبیه G-XXXXXXXXXX برای GA4) رو
-# همین‌جا بذارید. این مقدار توی _includes/analytics.html خونده میشه.
 analytics:
 
 # Build Settings
@@ -74,8 +69,12 @@ plugins:
 paginate: 12
 paginate_path: "/page/:num"
 
-# تنظیمات فید RSS (jekyll-feed). این‌ها باعث میشن فید توی
-# noysdc.ir/feed.xml در دسترس باشه و توی هدر سایت هم اعلام بشه.
+# تبلیغات: هر کمپین یک فایل Markdown مستقل در پوشه _ads دارد.
+collections:
+  ads:
+    output: false
+
+# تنظیمات فید RSS
 feed:
   path: feed.xml
   excerpt_only: false
