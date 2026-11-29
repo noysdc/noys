@@ -552,8 +552,8 @@ html[data-theme="gray"] .noys-ad-cta {
 /* Mobile ad controls: keep the label compact and move the CTA to the far side of the copy. */
 @media (max-width: 600px) {
   .noys-ad-slot .noys-ad-label {
-    inset-inline-start: 11px !important;
-    inset-inline-end: auto !important;
+    inset-inline-start: auto !important;
+    inset-inline-end: 11px !important;
     width: max-content !important;
     max-width: calc(100% - 22px) !important;
     flex: 0 0 auto !important;
