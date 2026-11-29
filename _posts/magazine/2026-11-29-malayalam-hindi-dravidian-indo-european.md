@@ -3,7 +3,7 @@ layout: post
 title: "زبان مالایالم و هندی؛ دو ریشه متفاوت در یک سرزمین"
 description: "مالایالم و هندی هر دو در هند صحبت می‌شوند، اما از دو خانواده زبانی متفاوت می‌آیند. نگاهی به تفاوت زبان‌های دراویدی و هندواروپایی و پیوند این شناخت با داستان نجیب محمد."
 date: 2026-11-29
-img: "magazine/malayalam-hindi/cover.svg"
+img: magazine/malayalam-hindi/noys-malayalam-hindi-cover.webp
 fig-caption: ""
 categories:
   - فرهنگ

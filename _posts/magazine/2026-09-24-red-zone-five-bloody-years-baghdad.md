@@ -3,7 +3,7 @@ layout: post
 title: "منطقه‌ی سرخ؛ پنج سال خونین در بغداد از زبان خبرنگاری که آنجا زندگی کرد"
 description: "معرفی کتاب «منطقه‌ی سرخ» اولیور پول؛ پنج سال خونین بغداد از زبان خبرنگاری که آنجا زندگی کرد، از استخر قصر صدام تا ترور و انفجار."
 date: 2026-09-24
-img: magazine/RedZoneBaghdad.webp
+img: magazine/red-zone-five-bloody-years-baghdad/noys-red-zone-five-bloody-years-baghdad-cover.webp
 fig-caption: بغداد, منطقه سبز, منطقه سرخ, جنگ عراق, آلیور پول, خبرنگاری جنگی
 podcast_channel_id: 
 podcast_episode_id: 
