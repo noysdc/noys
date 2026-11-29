@@ -6,7 +6,7 @@ redirect_from:
 title: "کانتری کلاب بغداد: بار ممنوعه‌ای در قلب منطقه سبز"
 description: "روایت مستند کانتری کلاب بغداد؛ باری که یک افسر سابق بریتانیایی در منطقه سبز ساخت: قانون «بدون سلاح»، تأمین الکل از جاده‌ی ایرلند و پایان ماجرا در ۲۰۰۷."
 date: 2026-09-06
-img: magazine/baghdad-country-club-shadow-business-banner.webp
+img: magazine/baghdad-country-club/noys-baghdad-country-club-cover.webp
 fig-caption: "تصویر شاخص: بغداد و منطقه سبز در سال‌های جنگ"
 podcast_channel_id: "7361321"
 podcast_episode_id: "983635911"
