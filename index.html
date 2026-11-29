@@ -103,6 +103,10 @@ layout: main
 
   </article>
 
+  {% if visibleCounter == 3 %}
+    {% include ad-slot.html slot="homepage-feed" %}
+  {% endif %}
+
   {% endunless %}
   {% endfor %}
 

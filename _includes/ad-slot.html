@@ -1,0 +1,22 @@
+{% assign ad = site.data.ads.slots[include.slot] %}
+{% if site.data.ads.enabled and ad and ad.enabled %}
+<section class="noys-ad-slot noys-ad--{{ ad.layout | default: 'native' }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
+  <span class="noys-ad-label">تبلیغ</span>
+  <a class="noys-ad-link" href="{{ ad.url }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت پرشین‌پاد در زبانه‌ی جدید">
+    {% if ad.media_type == "image" or ad.media_type == "gif" %}
+      <img class="noys-ad-media" src="{{ ad.media_src | relative_url }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy">
+    {% elsif ad.media_type == "video" %}
+      <video class="noys-ad-media" controls muted playsinline preload="metadata" {% if ad.poster %}poster="{{ ad.poster | relative_url }}"{% endif %}>
+        <source src="{{ ad.media_src | relative_url }}" type="video/{{ ad.video_format | default: 'mp4' }}">
+        مرورگر شما از پخش این ویدئو پشتیبانی نمی‌کند.
+      </video>
+    {% endif %}
+    <span class="noys-ad-copy">
+      {% if ad.eyebrow %}<span class="noys-ad-eyebrow">{{ ad.eyebrow }}</span>{% endif %}
+      <strong class="noys-ad-title">{{ ad.title }}</strong>
+      {% if ad.description %}<span class="noys-ad-description">{{ ad.description }}</span>{% endif %}
+      {% if ad.cta %}<span class="noys-ad-cta">{{ ad.cta }} ←</span>{% endif %}
+    </span>
+  </a>
+</section>
+{% endif %}
