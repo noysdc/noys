@@ -1398,3 +1398,39 @@ html[data-theme="dark"] .article-page .page-cover-image figure figcaption {
 html[data-theme="dark"] .article-page .page-tag .tag .tag-hash {
   color: #fff200;
 }
+
+/* =========================================================
+   LIGHT MODE — clearer separation between page and cards
+   فقط در حالت روشن؛ ظاهر حالت تاریک دست‌نخورده می‌ماند.
+   ========================================================= */
+
+html:not([data-theme="dark"]) body {
+  background-color: #f2f4f7 !important;
+}
+
+/* کارت‌های فهرست مطالب */
+html:not([data-theme="dark"]) .posts-list > .post {
+  box-shadow:
+    0 2px 5px rgba(31, 35, 46, 0.07),
+    0 8px 22px rgba(31, 35, 46, 0.045);
+}
+
+/* کارت‌های صفحه‌ی اصلی */
+html:not([data-theme="dark"]) .content-box > .post {
+  border: 1px solid #e1e5eb;
+  box-shadow: 0 3px 14px rgba(31, 35, 46, 0.085);
+}
+
+/* کارت‌های پادکست */
+html:not([data-theme="dark"]) .podcast-card {
+  box-shadow:
+    0 2px 5px rgba(31, 35, 46, 0.07),
+    0 8px 22px rgba(31, 35, 46, 0.045);
+}
+
+/* باکس‌های تبلیغاتی */
+html:not([data-theme="dark"]) .noys-ad-link {
+  border-color: #d9dee7;
+  box-shadow: 0 3px 14px rgba(31, 35, 46, 0.09);
+}
+
