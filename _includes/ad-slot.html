@@ -10,6 +10,14 @@
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
   <span class="noys-ad-label">{{ ad.label | default: "تبلیغ" | escape }}</span>
   <a class="noys-ad-link" href="{{ ad_url | strip | escape }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
+    {% if ad.brand_logo_src or ad.brand_icon_src %}
+    <span class="noys-ad-brand" aria-label="هویت بصری پرشین‌پاد">
+      {% if ad.brand_logo_src %}<img class="noys-ad-brand-wordmark noys-ad-brand-light" src="{{ ad.brand_logo_src | escape }}" alt="لوگوی نوشتاری پرشین‌پاد" loading="lazy" decoding="async">{% endif %}
+      {% if ad.brand_logo_dark_src %}<img class="noys-ad-brand-wordmark noys-ad-brand-dark" src="{{ ad.brand_logo_dark_src | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}
+      {% if ad.brand_icon_src %}<img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand_icon_src | escape }}" alt="نشان تصویری پرشین‌پاد" loading="lazy" decoding="async">{% endif %}
+      {% if ad.brand_icon_dark_src %}<img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand_icon_dark_src | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}
+    </span>
+    {% endif %}
     {% if ad.media_type == "image" or ad.media_type == "gif" %}
       {% if ad.media_src %}<img class="noys-ad-media" src="{{ ad.media_src | relative_url }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy">{% endif %}
     {% elsif ad.media_type == "video" %}
