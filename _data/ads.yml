@@ -4,11 +4,12 @@ enabled: true
 advertiser: پرشین‌پاد
 campaign: persianpod-intro
 
-# متن و لینک تبلیغ را فقط یک بار، در همین قسمت تغییر بده.
+# متن، برچسب و لینک تبلیغ را فقط از همین قسمت تغییر بده.
+label: تبلیغ
 eyebrow: خانه‌ی پادکست‌های فارسی
-title: پرشین‌پاد؛ پادکست بعدی‌ات را پیدا کن
-description: در میان پادکست‌های فارسی جست‌وجو کن، دسته‌ها را ببین و برنامه‌ی بعدی‌ات را پیدا کن.
-cta: کشف پادکست‌ها
+title: دنبال یه پادکست خوب می‌گردی؟
+description: توی پرشین‌پاد بین کلی پادکست فارسی بگرد، موضوعی که دوست داری رو پیدا کن و پادکست بعدیت رو انتخاب کن.
+cta: بریم پرشین‌پاد
 url: "https://persianpod.ir/"
 
 # روشن/خاموش کردن هر محل نمایش؛ true یعنی روشن و false یعنی خاموش.
@@ -23,8 +24,11 @@ placements:
   newsletter: true
   footer-sponsor: true
 
-# برای تبلیغ تصویری، GIF یا ویدئویی این فیلدها را از حالت توضیح خارج و تکمیل کن:
+# برای تبلیغ تصویری، GIF یا ویدئویی این فیلدها را تکمیل کن.
+# لوگوی اصلی پرشین‌پاد هنوز در این مخزن شناسایی نشده؛ media_src را تا یافتن فایل اصلی تنظیم نکن.
 # media_type: image
 # media_src: /assets/img/ads/persianpod.webp
-# media_alt: معرفی پرشین‌پاد
+# media_alt: لوگوی پرشین‌پاد
+# media_type می‌تواند image، gif یا video باشد.
 # video_format: mp4
+# poster: /assets/img/ads/persianpod-poster.webp
