@@ -3,7 +3,7 @@ layout: post
 title: "گنجینه مدفون داعش؛ چگونه این گروه دارایی‌هایش را زیر خاک پنهان کرد و چه کسی آنها را پیدا می‌کند؟"
 description: "گنجینه‌ی مدفون داعش؛ تحقیقی مشترک درباره‌ی دارایی‌هایی که این گروه زیر خاک پنهان کرد و اینکه چه کسی آن‌ها را پیدا می‌کند."
 date: 2026-09-16
-img: magazine/isistreasuremainwev.webp
+img: magazine/isis-buried-treasure/noys-isis-buried-treasure-cover.webp
 fig-caption: کشف مخفیگاه‌های داعش در صحراهای سوریه و عراق
 podcast_channel_id:
 podcast_episode_id:
@@ -57,7 +57,7 @@ tags:
 
 > **توضیح مترجم:** «والی» در ساختار داعش به فرماندار یا حاکم یک منطقه گفته می‌شود. «والی شام» بالاترین مقام داعش در سوریه بود. اصطلاح «خلافت» به ادعای داعش برای تأسیس یک حکومت اسلامی اشاره دارد که در سال ۲۰۱۴ اعلام شد و در سال ۲۰۱۹ فروپاشید.
 
-![سند: دستور دفن پول صادرشده توسط والی شام](/assets/img/magazine/Isisdoc1-web-724x1024.webp)
+![سند: دستور دفن پول صادرشده توسط والی شام](/assets/img/magazine/isis-buried-treasure/noys-isis-buried-treasure-01-isisdoc1-web-724x1024.webp)
 *سند داخلی داعش با دستور دفن پول — عکس: New Lines Magazine*
 
 ---
@@ -76,7 +76,7 @@ tags:
 
 > **توضیح مترجم:** «رقه» در شمال سوریه، پایتخت داعش در سال‌های ۲۰۱۴ تا ۲۰۱۷ بود. «استپ سوریه» یا «بادیه» به منطقه بیابانی وسیعی گفته می‌شود که بخش زیادی از سوریه را پوشش می‌دهد.
 
-![سند: نقشه کریدور و مخفیگاه‌های داعش](/assets/img/magazine/56856Artboard-33-copy-web-1024x697.webp)
+![سند: نقشه کریدور و مخفیگاه‌های داعش](/assets/img/magazine/isis-buried-treasure/noys-isis-buried-treasure-02-56856artboard-33-copy-web-1024x6.webp)
 *نقشه کریدور دیرالزور تا انبار و مخفیگاه‌های شناسایی‌شده — عکس: New Lines Magazine*
 
 ---
@@ -103,7 +103,7 @@ tags:
 
 > **توضیح مترجم:** «سلول خوابیده» یا «sleeper cell» به گروه‌های کوچکی گفته می‌شود که در حالت پنهان باقی می‌مانند و در زمان مناسب فعال می‌شوند.
 
-![سند: گزارش مالی داخلی داعش](/assets/img/magazine/Isisdoc2-web-724x1024.webp)
+![سند: گزارش مالی داخلی داعش](/assets/img/magazine/isis-buried-treasure/noys-isis-buried-treasure-03-isisdoc2-web-724x1024.webp)
 *گزارش مالی داخلی داعش درباره تخصیص بودجه — عکس: New Lines Magazine*
 
 ---
@@ -140,7 +140,7 @@ tags:
 
 > **توضیح مترجم:** ساختار سلسله‌مراتبی مخفیگاه‌ها نشان می‌دهد که داعش حتی در دوران افول، یک سیستم مالی سازمان‌یافته و برنامه‌ریزی‌شده داشت. «ارز سخت» به ارزهای معتبر جهانی مانند دلار و یورو گفته می‌شود.
 
-![سند: دستور تخصیص مالی داعش](/assets/img/magazine/Isisdoc3-web-724x1024.webp)
+![سند: دستور تخصیص مالی داعش](/assets/img/magazine/isis-buried-treasure/noys-isis-buried-treasure-04-isisdoc3-web-724x1024.webp)
 *سند تخصیص مالی داعش برای استان‌ها — عکس: New Lines Magazine*
 
 ---
