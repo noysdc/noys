@@ -20,8 +20,8 @@
   {%- assign brand_mode = ad.placement_brand[include.slot] | default: "none" -%}
   {%- assign ad_layout = "article" -%}
   {%- case include.slot -%}
-    {%- when "article-after" -%}{%- assign ad_layout = "leaderboard" -%}
-    {%- when "homepage-feed", "article-podcast" -%}{%- assign ad_layout = "rectangle" -%}
+    {%- when "article-after", "footer-banner" -%}{%- assign ad_layout = "leaderboard" -%}
+    {%- when "homepage-feed", "podcast-directory" -%}{%- assign ad_layout = "rectangle" -%}
   {%- endcase -%}
   {%- capture ad_url -%}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{%- endcapture -%}
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
