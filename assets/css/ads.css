@@ -526,3 +526,31 @@ html[data-theme="dark"] .noys-ad-cta {
 @media (prefers-reduced-motion: reduce) {
   .noys-ad-slot { animation: none; }
 }
+
+/* ---------- Gray theme: distinct neutral surface for ad cards ---------- */
+html[data-theme="gray"] .noys-ad-link,
+html[data-theme="gray"] .noys-ad--leaderboard .noys-ad-link,
+html[data-theme="gray"] .noys-ad--rectangle .noys-ad-link,
+html[data-theme="gray"] .noys-ad--article .noys-ad-link {
+  color: #343941 !important;
+  background: linear-gradient(112deg, #e3e6eb 0%, #d9dde4 100%) !important;
+  border-color: #c5cbd4 !important;
+  box-shadow: 0 4px 16px rgba(40, 47, 58, .10);
+}
+html[data-theme="gray"] .noys-ad-title { color: #303844 !important; }
+html[data-theme="gray"] .noys-ad-eyebrow { color: #68717e !important; }
+html[data-theme="gray"] .noys-ad-description { color: #535c68 !important; }
+html[data-theme="gray"] .noys-ad-brand {
+  border-color: rgba(8, 145, 0, .24);
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(8,203,0,.10), transparent 54%),
+    linear-gradient(145deg, #f0f2f4 0%, #e2e6e9 100%);
+  box-shadow: 0 4px 12px rgba(40,47,58,.10), inset 0 1px 0 rgba(255,255,255,.8);
+}
+html[data-theme="gray"] .noys-ad-brand::before { border-color: rgba(8, 145, 0, .13); }
+html[data-theme="gray"] .noys-ad-cta {
+  color: #087506 !important;
+  background: rgba(8, 203, 0, .11) !important;
+  border-color: rgba(8, 145, 0, .25) !important;
+}
+
