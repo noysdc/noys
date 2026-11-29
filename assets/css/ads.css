@@ -468,11 +468,11 @@ html[data-theme="dark"] .noys-ad-cta {
   }
   .noys-ad-brand,
   .noys-ad--rectangle .noys-ad-brand {
-    flex: 0 0 128px;
-    width: 128px;
-    max-width: 128px;
-    min-height: 90px;
-    height: 90px;
+    flex: 0 0 144px;
+    width: 144px;
+    max-width: 144px;
+    min-height: 98px;
+    height: 98px;
     gap: 5px;
     padding: 8px;
     border-radius: 11px;
@@ -501,11 +501,11 @@ html[data-theme="dark"] .noys-ad-cta {
   .noys-ad--article .noys-ad-link { gap: 8px; padding-inline: 9px; }
   .noys-ad-brand,
   .noys-ad--rectangle .noys-ad-brand {
-    flex-basis: 108px;
-    width: 108px;
-    max-width: 108px;
-    min-height: 82px;
-    height: 82px;
+    flex-basis: 120px;
+    width: 120px;
+    max-width: 120px;
+    min-height: 88px;
+    height: 88px;
     padding: 6px;
   }
   .noys-ad-brand-icon,
