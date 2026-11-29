@@ -1,28 +1,44 @@
-{% assign ad = site.data.ads %}
-{% assign placement_enabled = ad.placements[include.slot] %}
-{% assign brand_mode = ad.placement_brand[include.slot] | default: "combo" %}
-{% if ad.enabled and placement_enabled %}
-{% assign ad_layout = "article" %}
-{% case include.slot %}
-  {% when "sitewide-top", "article-after" %}{% assign ad_layout = "leaderboard" %}
-  {% when "homepage-feed", "article-mid", "article-podcast" %}{% assign ad_layout = "rectangle" %}
-{% endcase %}
-{% capture ad_url %}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{% endcapture %}
+{%- assign selected_ad = nil -%}
+{%- assign today = site.time | date: "%Y-%m-%d" -%}
+{%- assign sorted_ads = site.ads | sort: "priority" | reverse -%}
+{%- for campaign_ad in sorted_ads -%}
+  {%- assign placement_enabled = campaign_ad.placements[include.slot] -%}
+  {%- assign date_ok = true -%}
+  {%- if campaign_ad.start_date and campaign_ad.start_date > today -%}
+    {%- assign date_ok = false -%}
+  {%- endif -%}
+  {%- if campaign_ad.end_date and campaign_ad.end_date < today -%}
+    {%- assign date_ok = false -%}
+  {%- endif -%}
+  {%- if campaign_ad.active and placement_enabled and date_ok -%}
+    {%- assign selected_ad = campaign_ad -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign ad = selected_ad -%}
+{%- if site.data.ads.enabled and ad -%}
+  {%- assign brand_mode = ad.placement_brand[include.slot] | default: "combo" -%}
+  {%- assign ad_layout = "article" -%}
+  {%- case include.slot -%}
+    {%- when "article-after" -%}{%- assign ad_layout = "leaderboard" -%}
+    {%- when "homepage-feed", "article-podcast" -%}{%- assign ad_layout = "rectangle" -%}
+  {%- endcase -%}
+  {%- capture ad_url -%}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{%- endcapture -%}
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
   <span class="noys-ad-label">{{ ad.label | default: "تبلیغ" | escape }}</span>
   <a class="noys-ad-link" href="{{ ad_url | strip | escape }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
     {% if brand_mode == "wordmark" or brand_mode == "combo" %}
-    <span class="noys-ad-brand noys-ad-brand--{{ brand_mode }}" aria-label="لوگوی متحرک پرشین‌پاد">
-      <img class="noys-ad-brand-wordmark noys-ad-brand-light" src="{{ ad.brand.wordmark_light | escape }}" alt="لوگوی نوشتاری متحرک پرشین‌پاد" loading="lazy" decoding="async">
+    <span class="noys-ad-brand noys-ad-brand--{{ brand_mode }}" aria-label="لوگوی {{ ad.advertiser | escape }}">
+      <img class="noys-ad-brand-wordmark noys-ad-brand-light" src="{{ ad.brand.wordmark_light | escape }}" alt="لوگوی نوشتاری {{ ad.advertiser | escape }}" loading="lazy" decoding="async">
       <img class="noys-ad-brand-wordmark noys-ad-brand-dark" src="{{ ad.brand.wordmark_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
       {% if brand_mode == "combo" %}
-      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان متحرک پرشین‌پاد" loading="lazy" decoding="async">
+      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان {{ ad.advertiser | escape }}" loading="lazy" decoding="async">
       <img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand.icon_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
       {% endif %}
     </span>
     {% elsif brand_mode == "icon" %}
-    <span class="noys-ad-brand noys-ad-brand--icon" aria-label="نشان متحرک پرشین‌پاد">
-      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان متحرک پرشین‌پاد" loading="lazy" decoding="async">
+    <span class="noys-ad-brand noys-ad-brand--icon" aria-label="نشان {{ ad.advertiser | escape }}">
+      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان {{ ad.advertiser | escape }}" loading="lazy" decoding="async">
       <img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand.icon_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
     </span>
     {% endif %}
@@ -42,4 +58,4 @@
     </span>
   </a>
 </section>
-{% endif %}
+{%- endif -%}
