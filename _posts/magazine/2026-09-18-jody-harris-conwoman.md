@@ -141,7 +141,7 @@ tags:
 - **ویکتوریا:** حدود ۱۶۰ هزار دلار از ۱۵ زن، بین ژانویه تا مه ۲۰۰۶.
 - **کوئینزلند:** حدود ۷۰ هزار دلار پول و کالا.
 
-![جودی هریس کنار یک خودرو](/assets/img/magazine/jody-harris04.webp)
+![جودی هریس کنار یک خودرو](/assets/img/magazine/jody-harris-conwoman/noys-jody-harris-conwoman-cover.webp)
 *جودی هریس در تصویری که در رسانه‌ها منتشر شده است.*
 
 ---
