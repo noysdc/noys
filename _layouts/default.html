@@ -6,7 +6,9 @@
 
   {% include noys-header.html %}
 
+  {% unless page.url == '/podcast/' %}
   {% include ad-slot.html slot="sitewide-top" %}
+  {% endunless %}
 
   <!-- پخش‌کننده‌ی شناور — عمداً بیرون از wrapper، تا موقع تعویض صفحه دست‌نخورده بمونه -->
   <div class="noys-floating-player" id="noysFloatingPlayer" hidden>
@@ -76,7 +78,6 @@
     {% include ad-slot.html slot="magazine-listing" %}
     {% include ad-slot.html slot="article-before" %}
     {% include ad-slot.html slot="article-mid" %}
-    {% include ad-slot.html slot="podcast-player" %}
     {% include ad-slot.html slot="newsletter" %}
     {% include ad-slot.html slot="footer-sponsor" %}
   </div>
