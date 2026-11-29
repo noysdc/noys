@@ -128,12 +128,61 @@ bundle exec jekyll serve
 
 ## English
 
-**NOYS** is an independent Persian-language documentary storytelling publication and podcast. It investigates real-world cases involving shadow businesses, black markets, organized crime, smuggling, major fraud, conflict, security, and the hidden economies behind public events.
+# NOYS — Real Stories from Around the World
 
-The website brings together long-form editorial stories, podcast episodes, thematic collections, topic-based browsing, search, and a geographic view of stories. NOYS publishes material for general public information and documentary storytelling; it is not an educational platform and does not aim to provide practical instructions, training, or encouragement to imitate the activities it covers. Publication does not imply endorsement. Content should not be treated as professional advice or as a substitute for specialist guidance.
+**NOYS** is an independent Persian-language documentary storytelling publication and podcast created by **unes**. It explores real events, people, organizations, and systems that often remain outside the public spotlight — particularly the hidden structures behind money, power, crime, conflict, and the global economy.
 
-Official website: **[https://noysdc.ir/](https://noysdc.ir/)**
+NOYS covers a broad range of subjects, including:
 
-**Creator and narrator:** Younes Shojaei
+- Shadow businesses and underground economies
+- Black markets, smuggling, and organized crime
+- Major fraud cases, scams, and financial deception
+- War, security, military affairs, and private contractors
+- The connections between money, politics, influence, and power
+- Contemporary history, social cases, and overlooked cultural stories
+
+The aim is to go beyond the surface of a headline and examine the mechanisms behind a story: how a network operates, who benefits, what forces shape an event, and what its wider consequences may be. Each story is approached through research, available documents, reports, historical context, and narrative reconstruction. The focus is on making complex real-world subjects understandable through clear, engaging, and carefully structured storytelling.
+
+## What You Can Find on NOYS
+
+The NOYS website brings its content together in several formats and sections:
+
+- **Editorial stories:** Long-form articles and documentary narratives about cases, people, events, and hidden systems.
+- **Podcast:** Audio documentaries and narrated stories, available through the website and podcast platforms.
+- **Case collections:** Related articles grouped into broader files or series, allowing readers to follow a subject across multiple stories.
+- **Topics and categories:** Subject-based navigation for exploring the archive.
+- **Search:** A way to find published stories and other site content.
+- **Story map:** A geographic view that connects stories with the countries and regions they concern.
+
+Some audio-visual productions may use cinematic sound design, visual reconstruction, or 3D imagery to help communicate the setting and context of a story. Such visual elements are illustrative tools; they are not presented as documentary evidence or as a replacement for original sources.
+
+## Editorial Purpose and Disclaimer
+
+NOYS is a publication for **public information, documentation, and storytelling**. It is not an educational service, training platform, or instructional resource. Its purpose is not to teach practical methods, provide operational guidance, or encourage readers or listeners to reproduce the activities described in its stories.
+
+Subjects such as crime, smuggling, fraud, and other illegal activities are covered for documentary, analytical, and public-interest purposes. Their inclusion does not mean that NOYS endorses, supports, promotes, or recommends the people, organizations, actions, or viewpoints discussed.
+
+All published material is intended for general public access and information. It should not be understood as professional, legal, financial, security, or other specialist advice, nor as a substitute for consulting qualified professionals. Readers and listeners are responsible for how they interpret and use the information. NOYS aims to rely on accessible and verifiable sources; however, stories may be updated, corrected, or expanded when new documents, evidence, or reliable information become available.
+
+## Official Links
+
+**Website and publications**
+- [Official website](https://noysdc.ir/)
+- [Magazine and articles](https://noysdc.ir/magazine/)
+- [Substack newsletter](https://noysdc.substack.com/)
+
+**Podcast and video**
+- [Apple Podcasts](https://podcasts.apple.com/us/podcast/%D9%86%D9%88%DB%8C%D8%B2-noys/id6832026824)
+- [Castbox](https://castbox.fm/vh/7361321)
+- [YouTube](https://www.youtube.com/@NOYS-DC/videos)
+
+**Social media**
+- [Telegram](https://t.me/NOYSDC)
+- [Instagram](https://instagram.com/noysdc)
+- [Threads](https://www.threads.com/@noysdc)
+
+**Contact:** [noysdc.media@gmail.com](mailto:noysdc.media@gmail.com)
+
+**Creator and narrator:** unes
 
 *NOYS — Real stories from around the world.*
