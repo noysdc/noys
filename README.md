@@ -61,7 +61,7 @@ NOYS یک رسانهٔ روایی و تحلیلی مستقل است؛ مطالب
 - **وب‌سایت:** https://noysdc.ir/
 - **یوتیوب:** https://www.youtube.com/@NOYS-DC/videos
 - **پادکست در Castbox:** https://castbox.fm/vh/7361321
-- **پادکست در Apple Podcasts:** https://podcasts.apple.com/us/podcast/%D9%86%D9%88%DB%8C%D8%B2-|-noys/id6832026824
+- **پادکست در Apple Podcasts:** https://podcasts.apple.com/us/podcast/%D9%86%D9%88%DB%8C%D8%B2-noys/id6832026824
 - **تلگرام:** https://t.me/NOYSDC
 - **اینستاگرام:** https://instagram.com/noysdc
 - **Threads:** https://www.threads.com/@noysdc
