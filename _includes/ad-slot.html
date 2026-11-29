@@ -8,21 +8,21 @@
 {% endcase %}
 {% capture ad_url %}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{% endcapture %}
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
-  <span class="noys-ad-label">تبلیغ</span>
-  <a class="noys-ad-link" href="{{ ad_url | strip }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
+  <span class="noys-ad-label">{{ ad.label | default: "تبلیغ" | escape }}</span>
+  <a class="noys-ad-link" href="{{ ad_url | strip | escape }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
     {% if ad.media_type == "image" or ad.media_type == "gif" %}
-      <img class="noys-ad-media" src="{{ ad.media_src | relative_url }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy">
+      {% if ad.media_src %}<img class="noys-ad-media" src="{{ ad.media_src | relative_url }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy">{% endif %}
     {% elsif ad.media_type == "video" %}
-      <video class="noys-ad-media" controls muted playsinline preload="metadata" {% if ad.poster %}poster="{{ ad.poster | relative_url }}"{% endif %}>
-        <source src="{{ ad.media_src }}" type="video/{{ ad.video_format | default: 'mp4' }}">
+      {% if ad.media_src %}<video class="noys-ad-media" controls muted playsinline preload="metadata" {% if ad.poster %}poster="{{ ad.poster | relative_url }}"{% endif %}>
+        <source src="{{ ad.media_src | relative_url }}" type="video/{{ ad.video_format | default: 'mp4' }}">
         مرورگر شما از پخش این ویدئو پشتیبانی نمی‌کند.
-      </video>
+      </video>{% endif %}
     {% endif %}
     <span class="noys-ad-copy">
-      {% if ad.eyebrow %}<span class="noys-ad-eyebrow">{{ ad.eyebrow }}</span>{% endif %}
-      <strong class="noys-ad-title">{{ ad.title }}</strong>
-      {% if ad.description %}<span class="noys-ad-description">{{ ad.description }}</span>{% endif %}
-      {% if ad.cta %}<span class="noys-ad-cta">{{ ad.cta }} ←</span>{% endif %}
+      {% if ad.eyebrow %}<span class="noys-ad-eyebrow">{{ ad.eyebrow | escape }}</span>{% endif %}
+      <strong class="noys-ad-title">{{ ad.title | escape }}</strong>
+      {% if ad.description %}<span class="noys-ad-description">{{ ad.description | escape }}</span>{% endif %}
+      {% if ad.cta %}<span class="noys-ad-cta">{{ ad.cta | escape }} ←</span>{% endif %}
     </span>
   </a>
 </section>
