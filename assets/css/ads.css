@@ -162,7 +162,18 @@ html[data-theme="dark"] .noys-ad-link {
 }
 html[data-theme="dark"] .noys-ad-title { color: #fff200; }
 html[data-theme="dark"] .noys-ad-description { color: #d0d0d0; }
-html[data-theme="dark"] .noys-ad-label { color: #ddd; background: rgba(30,30,30,.94); border-color: rgba(255,255,255,.12); }
+html[data-theme="dark"] .noys-ad-label {
+  color: #fff7a6;
+  background: rgba(255, 242, 0, .15);
+  border-color: rgba(255, 242, 0, .42);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, .2),
+    inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+html[data-theme="dark"] .noys-ad-label::before {
+  background: #fff200;
+  box-shadow: 0 0 0 2px rgba(255, 242, 0, .2), 0 0 8px rgba(255, 242, 0, .45);
+}
 
 @keyframes noys-ad-drift {
   from { transform: translateY(0); }
