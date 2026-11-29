@@ -6,10 +6,6 @@
 
   {% include noys-header.html %}
 
-  {% unless page.url == '/podcast/' %}
-  {% include ad-slot.html slot="sitewide-top" %}
-  {% endunless %}
-
   <!-- پخش‌کننده‌ی شناور — عمداً بیرون از wrapper، تا موقع تعویض صفحه دست‌نخورده بمونه -->
   <div class="noys-floating-player" id="noysFloatingPlayer" hidden>
     <div class="noys-floating-player-bar">
@@ -75,7 +71,6 @@
 
   <!-- چهار جایگاه تکمیلی؛ اسکریپت آن‌ها را به محل مناسب هر صفحه منتقل می‌کند. -->
   <div id="noys-ad-staging" hidden>
-    {% include ad-slot.html slot="magazine-listing" %}
     {% include ad-slot.html slot="article-mid" %}
     {% include ad-slot.html slot="article-after" %}
   </div>
@@ -111,8 +106,6 @@
     move('podcast-player', podcastIntro, 'after');
 
     {% unless page.url == "/" %}
-    var posts = document.querySelectorAll('.posts-list > .post');
-    if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
     {% endunless %}
 
     /* تبلیغ جداگانه‌ی قبل از فوتر عمداً حذف شده؛ پایان مقاله فقط یک تبلیغ دارد. */
