@@ -30,8 +30,8 @@ description: توضیح کوتاه تبلیغ
 cta: متن دعوت به کلیک
 url: "https://example.com/"
 
-start_date: 2026-11-29
-end_date: 2027-02-28
+start_date: "2026-11-29"
+end_date: "2027-02-28"
 
 placements:
   homepage-feed: true
