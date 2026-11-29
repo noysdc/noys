@@ -78,7 +78,7 @@ series_part: 2
 برای همین، بهترین راه مواجهه با این داستان آن است که کتاب را به‌عنوان رمان بخوانیم، فیلم را به‌عنوان اقتباس سینمایی ببینیم و شهادت نجیب را از مصاحبه‌های مستقیمش بشنویم.
 
 ## منابع
-- [The News Minute – Meet Najeeb, the real life hero behind The Goat Life](https://www.thenewsminute.com/kerala/meet-najeeb-real-life-hero-behind-prithviraj-film-goat-life-177407)
+- [The News Minute – Meet Najeeb, the real life hero behind The Goat Life](https://www.thenewsminute.com/amp/story/flix/meet-najeeb-the-real-life-hero-behind-prithviraj-film-the-goat-life)
 - [Human Rights Watch – تحلیل فیلم و مسئله حقوق کارگران مهاجر](https://www.hrw.org/news/2024/09/03/movie-based-migrant-workers-life-faces-backlash-saudi-arabia)
 - [Onmanorama – واکنش نجیب به جنجال پیرامون فیلم](https://www.onmanorama.com/entertainment/entertainment-news/2024/04/02/najeeb-aadujeevitham-on-social-media-controversy-blessy-benyamin-statement.html)
 - [Kerala Kaumudi – توضیح بن‌یامین درباره شخصیت ادبی نجیب](https://keralakaumudi.com/en/cinema/cine-news/goat-life-hero-is-najeeb-not-shukoor-benyamin-hits-back-at-critics-over-aadujeevitham-issue-1278760)
