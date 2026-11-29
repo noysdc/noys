@@ -618,3 +618,54 @@ html[data-theme="gray"] .noys-ad-cta {
     align-items: stretch !important;
   }
 }
+
+
+/* Mobile refinement: enlarge the brand panel and bring both columns close to the card edges. */
+@media (max-width: 600px) {
+  .noys-ad-slot .noys-ad-link,
+  .noys-ad-slot .noys-ad--leaderboard .noys-ad-link,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-link,
+  .noys-ad-slot .noys-ad--article .noys-ad-link {
+    gap: 9px !important;
+    padding-inline: 7px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+    flex: 0 0 168px !important;
+    width: 168px !important;
+    max-width: 168px !important;
+    min-height: 112px !important;
+    height: 112px !important;
+    padding: 8px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand-wordmark {
+    max-height: 44px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand-icon {
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .noys-ad-slot .noys-ad-link,
+  .noys-ad-slot .noys-ad--leaderboard .noys-ad-link,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-link,
+  .noys-ad-slot .noys-ad--article .noys-ad-link {
+    gap: 7px !important;
+    padding-inline: 7px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+    flex: 0 0 138px !important;
+    width: 138px !important;
+    max-width: 138px !important;
+    min-height: 104px !important;
+    height: 104px !important;
+  }
+}
