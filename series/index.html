@@ -9,10 +9,10 @@ permalink: /series/
   <h1>پرونده‌ها و سری‌ها</h1>
   <p class="noys-series-page-lead">بعضی داستان‌ها توی یک مطلب جا نمی‌شن. این‌جا پرونده‌های چندقسمتی نویز رو به ترتیب پیدا می‌کنی.</p>
 
+  {% include ad-slot.html slot="case-page" %}
+
   {% assign noys_series_pages = site.pages | where_exp: "item", "item.series_id" | sort: "series_order" %}
   {% for s in noys_series_pages %}
     {% include series-list.html series=s compact=true %}
   {% endfor %}
 </div>
-
-{% include ad-slot.html slot="case-page" %}
