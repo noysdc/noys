@@ -1220,3 +1220,39 @@ html[data-theme="gray"] .noys-ad-placeholder-card {
   .noys-ad-placeholder-copy { font-size: 10px; }
   .noys-ad-placeholder-id { font-size: 7px; }
 }
+
+
+/* Explicit placeholder rendering: keep the empty slot visible as a dashed card. */
+.noys-ad-slot.noys-ad-placeholder {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-card {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 88px !important;
+  padding: 15px 18px 11px !important;
+  border: 1px dashed rgba(120, 128, 138, .42) !important;
+  border-radius: 12px !important;
+  background: rgba(128, 136, 148, .055) !important;
+  color: #737b86 !important;
+  text-align: center !important;
+}
+.noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-title,
+.noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-copy,
+.noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-id {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+}
+html[data-theme="dark"] .noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-card {
+  border-color: rgba(190, 198, 210, .30) !important;
+  background: rgba(190, 198, 210, .055) !important;
+}
+@media (max-width: 600px) {
+  .noys-ad-slot.noys-ad-placeholder .noys-ad-placeholder-card {
+    min-height: 76px !important;
+    padding: 12px 12px 9px !important;
+  }
+}
