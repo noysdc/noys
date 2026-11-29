@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 NOYS ad image preparer
-Reads original image files from assets/img/ads/source and writes responsive
+Reads original image files from _ads-source and writes responsive
 WebP variants (and animated GIF/WebP variants when supported) to generated/.
 Original files are never modified or deleted.
 """
@@ -17,7 +17,7 @@ except ImportError:
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parents[1]
-SOURCE_DIR = ROOT / "assets" / "img" / "ads" / "source"
+SOURCE_DIR = ROOT / "_ads-source"
 OUTPUT_DIR = ROOT / "assets" / "img" / "ads" / "generated"
 
 # اندازه‌های خروجی پیشنهادی برای اجزای تصویری تبلیغات.
