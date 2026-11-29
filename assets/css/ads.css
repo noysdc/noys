@@ -854,3 +854,123 @@ html[data-theme="gray"] .noys-ad-cta {
     min-height: 146px !important;
   }
 }
+
+
+/* FINAL FIX — every ad placement uses one horizontal card layout.
+   Legacy "rectangle" placement names remain for compatibility with ad data,
+   but they no longer create square/vertical cards. */
+.noys-ad-slot,
+.noys-ad-slot.noys-ad--rectangle {
+  width: min(700px, calc(100% - 36px)) !important;
+  max-width: 700px !important;
+  margin-inline: auto !important;
+}
+.noys-ad-slot .noys-ad-link,
+.noys-ad-slot.noys-ad--rectangle .noys-ad-link {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+.noys-ad-slot .noys-ad-copy,
+.noys-ad-slot.noys-ad--rectangle .noys-ad-copy {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.noys-ad-slot .noys-ad-brand,
+.noys-ad-slot.noys-ad--rectangle .noys-ad-brand {
+  flex: 0 0 258px !important;
+  width: 258px !important;
+  max-width: 258px !important;
+  min-width: 0 !important;
+  min-height: 150px !important;
+  height: auto !important;
+  align-self: stretch !important;
+}
+.noys-ad-slot .noys-ad-media {
+  flex: 0 1 22% !important;
+  width: 22% !important;
+  max-width: 22% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: 150px !important;
+  object-fit: contain !important;
+}
+
+@media (max-width: 600px) {
+  .noys-ad-slot,
+  .noys-ad-slot.noys-ad--rectangle {
+    width: calc(100% - 24px) !important;
+    max-width: 460px !important;
+    margin: 13px auto !important;
+  }
+  .noys-ad-slot .noys-ad-link,
+  .noys-ad-slot.noys-ad--rectangle .noys-ad-link {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 32px 8px 13px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+  }
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot.noys-ad--rectangle .noys-ad-brand {
+    flex: 0 0 38% !important;
+    width: 38% !important;
+    max-width: 38% !important;
+    min-width: 0 !important;
+    min-height: 124px !important;
+    height: auto !important;
+    align-self: stretch !important;
+    padding: 8px !important;
+  }
+  .noys-ad-slot .noys-ad-copy,
+  .noys-ad-slot.noys-ad--rectangle .noys-ad-copy {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+  .noys-ad-slot .noys-ad-title,
+  .noys-ad-slot.noys-ad--rectangle .noys-ad-title {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+  }
+  .noys-ad-slot .noys-ad-description {
+    display: block !important;
+    font-size: 10px !important;
+    line-height: 1.55 !important;
+  }
+  .noys-ad-slot .noys-ad-cta {
+    width: fit-content !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    font-size: 9px !important;
+  }
+  .noys-ad-slot .noys-ad-media {
+    flex: 0 1 24% !important;
+    width: 24% !important;
+    max-width: 24% !important;
+    max-height: 120px !important;
+  }
+}
+@media (max-width: 380px) {
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot.noys-ad--rectangle .noys-ad-brand {
+    flex-basis: 36% !important;
+    width: 36% !important;
+    max-width: 36% !important;
+    min-height: 112px !important;
+  }
+  .noys-ad-slot .noys-ad-description {
+    font-size: 9px !important;
+  }
+}
