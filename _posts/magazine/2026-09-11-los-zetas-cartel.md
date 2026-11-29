@@ -3,7 +3,7 @@ layout: post
 title: "کارتل لوس زتاس چیست؟ از نیروهای ویژه مکزیک تا امپراتوری خون"
 description: "کارتل لوس زتاس چگونه از نیروهای ویژه‌ی سابق مکزیک شکل گرفت و به یکی از خشن‌ترین گروه‌های تبهکار این کشور تبدیل شد؟ تاریخچه و ساختار این کارتل."
 date: 2026-09-11
-img: magazine/makabelico una foto que queda con todas las rolas.webp
+img: magazine/los-zetas-cartel/noys-los-zetas-cartel-cover.webp
 fig-caption: میراث لوس زتاس هنوز روی نقشه‌ی جرم سازمان‌یافته‌ی مکزیک سنگینی می‌کند
 podcast_channel_id:
 podcast_episode_id:

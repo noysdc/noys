@@ -3,7 +3,7 @@ layout: post
 title: "نارکو رپ و نارکوکوریدو چیست؟ از آکاردئون‌های قدیمی تا ابزار پول‌شویی کارتل‌ها"
 description: "نارکو رپ و نارکوکوریدو چیست؟ از آکاردئون‌های قدیمی مکزیک تا موسیقی‌ای که امروز در تحریم‌ها و پول‌شویی کارتل‌ها دیده می‌شود."
 date: 2026-09-11
-img: magazine/El Makabelico El del comando exclusivo.webp
+img: magazine/narco-rap-narcocorrido/noys-narco-rap-narcocorrido-cover.webp
 fig-caption: از آکاردئون‌های نارکوکوریدوی سنتی تا بیت‌های نارکو رپ؛ یک ژانر، دو نسل
 podcast_channel_id:
 podcast_episode_id:

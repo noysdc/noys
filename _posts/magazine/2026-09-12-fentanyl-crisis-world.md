@@ -3,7 +3,7 @@ layout: post
 title: "بحران فنتانیل در جهان: چطور یک مسکّن آزمایشگاهی به مرگبارترین ماده‌ی مخدر تاریخ تبدیل شد"
 description: "بحران فنتانیل در جهان؛ چطور یک مسکن آزمایشگاهی به مرگبارترین ماده‌ی مخدر تبدیل شد و چرا کارتل‌ها هدف تحریم‌اند."
 date: 2026-09-11
-img: magazine/fffmin.webp
+img: magazine/fentanyl-crisis-world/noys-fentanyl-crisis-world-cover.webp
 fig-caption: فنتانیل، از یک داروی بیهوشی نظارت‌شده تا محور بزرگ‌ترین بحران مرگ‌ومیر دارویی دهه‌های اخیر
 podcast_channel_id:
 podcast_episode_id:
