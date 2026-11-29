@@ -1,10 +1,9 @@
-# مدیریت ساده‌ی کمپین تبلیغاتی NOYS
-# خاموش‌کردن همه‌ی تبلیغات: enabled را false کن.
+# مدیریت تبلیغات NOYS — فقط همین فایل را برای تغییر تبلیغ و جایگاه‌ها ویرایش کن.
 enabled: true
+
+# مشخصات تبلیغ
 advertiser: پرشین‌پاد
 campaign: persianpod-intro
-
-# متن، برچسب و لینک تبلیغ را فقط از همین قسمت تغییر بده.
 label: تبلیغ
 eyebrow: خانه‌ی پادکست‌های فارسی
 title: دنبال یه پادکست خوب می‌گردی؟
@@ -12,29 +11,33 @@ description: توی پرشین‌پاد بین کلی پادکست فارسی ب
 cta: بریم پرشین‌پاد
 url: "https://persianpod.ir/"
 
-# روشن/خاموش کردن هر محل نمایش؛ true یعنی روشن و false یعنی خاموش.
+# هر جایگاه را با true روشن و با false خاموش کن.
 placements:
   homepage-feed: true
   article-mid: true
   article-podcast: true
   article-after: true
 
-# هویت بصری رسمی پرشین‌پاد: لوگوی نوشتاری + نشان تصویری، هر دو با انیمیشن اصلی
-# فایل‌ها مستقیماً از دامنه‌ی رسمی پرشین‌پاد بارگذاری می‌شوند تا انیمیشن SVG حفظ شود.
-brand_logo_src: "https://persianpod.ir/assets/img/persianpod-logo-fa-animated.svg"
-brand_logo_dark_src: "https://persianpod.ir/assets/img/persianpod-logo-fa-animated-dark.svg"
-brand_icon_src: "https://persianpod.ir/assets/img/persianpod-icon-animated.svg"
-brand_icon_dark_src: "https://persianpod.ir/assets/img/persianpod-icon-animated-dark.svg"
+# لوگوهای انیمیشنی اصلی پرشین‌پاد — بدون تصویرسازی یا کاور ساختگی.
+# این مسیرها در مخزن خود پرشین‌پاد وجود دارند.
+brand:
+  wordmark_light: "https://persianpod.ir/assets/img/persianpod-logo-fa-animated.svg"
+  wordmark_dark: "https://persianpod.ir/assets/img/persianpod-logo-fa-animated-dark.svg"
+  icon_light: "https://persianpod.ir/assets/img/persianpod-icon-animated.svg"
+  icon_dark: "https://persianpod.ir/assets/img/persianpod-icon-animated-dark.svg"
 
-# تصویر مکمل اختصاصی هر جایگاه؛ لوگوی رسمی در همه حفظ می‌شود.
-# این تصاویر سبک و برداری‌اند و برای موبایل هم بدون فایل جداگانه مقیاس می‌شوند.
-placement_media:
-  homepage-feed: /assets/img/ads/pp-home-discover.svg
-  article-mid: /assets/img/ads/pp-article-mid.svg
-  article-podcast: /assets/img/ads/pp-podcast-player.svg
-  article-after: /assets/img/ads/pp-article-after.svg
+# ترکیب لوگو در هر جایگاه:
+# wordmark = لوگوی نوشتاری متحرک
+# icon = نشان مربعی متحرک
+# combo = هر دو لوگوی متحرک کنار هم
+placement_brand:
+  homepage-feed: combo
+  article-mid: wordmark
+  article-podcast: icon
+  article-after: combo
 
-# در صورت نیاز به رسانه‌ی عمومی برای جایگاه‌های دیگر، media_type را روی image، gif یا video بگذار.
-# media_src: /assets/img/ads/campaign-image.gif
-# video_format: mp4
-# poster: /assets/img/ads/campaign-poster.webp
+# تبلیغ تصویری مستقل اختیاری؛ فقط اگر واقعاً تصویر تبلیغ داری فعالش کن.
+# این قسمت فعلاً خالی است تا هیچ تصویر تزئینی ناخواسته نمایش داده نشود.
+# media_type: image
+# media_src: /assets/img/ads/نام-فایل.webp
+# media_alt: توضیح کوتاه عکس
