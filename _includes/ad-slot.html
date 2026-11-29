@@ -3,9 +3,8 @@
 {% if ad.enabled and placement_enabled %}
 {% assign ad_layout = "article" %}
 {% case include.slot %}
-  {% when "sitewide-top" or "article-after" %}{% assign ad_layout = "leaderboard" %}
-  {% when "homepage-feed" or "article-mid" %}{% assign ad_layout = "rectangle" %}
-  {% when "footer-sponsor" %}{% assign ad_layout = "sponsor" %}
+  {% when "sitewide-top", "article-after" %}{% assign ad_layout = "leaderboard" %}
+  {% when "homepage-feed", "article-mid" %}{% assign ad_layout = "rectangle" %}
 {% endcase %}
 {% capture ad_url %}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{% endcapture %}
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
