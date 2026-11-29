@@ -568,3 +568,53 @@ html[data-theme="gray"] .noys-ad-cta {
     white-space: nowrap !important;
   }
 }
+
+
+/* Desktop correction: compact ad badge, CTA at physical left, larger brand panel. */
+@media (min-width: 601px) {
+  .noys-ad-slot .noys-ad-label {
+    display: inline-flex !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 26px) !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    inset-inline-start: auto !important;
+    inset-inline-end: 13px !important;
+  }
+
+  .noys-ad-slot .noys-ad-copy .noys-ad-cta {
+    align-self: flex-end !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+    flex: 0 0 216px !important;
+    width: 216px !important;
+    max-width: 216px !important;
+    min-height: 136px !important;
+    height: 136px !important;
+    align-self: stretch !important;
+    padding: 12px 14px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand-wordmark {
+    max-height: 58px !important;
+  }
+
+  .noys-ad-slot .noys-ad-brand-icon {
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    height: 58px !important;
+    max-width: 30% !important;
+  }
+
+  .noys-ad-slot .noys-ad-link {
+    align-items: stretch !important;
+  }
+}
