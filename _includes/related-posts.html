@@ -17,9 +17,11 @@
   <div class="noys-related-grid">
     {% if page.related_posts %}
       {% for requested_slug in page.related_posts %}
+        {% if noys_manual_count >= 4 %}{% break %}{% endif %}
         {% assign requested_slug = requested_slug | strip %}
         {% for p in site.posts %}
           {% if p.url == page.url %}{% continue %}{% endif %}
+          {% if p.categories contains "podcast" %}{% continue %}{% endif %}
           {% if p.slug == requested_slug or p.url == requested_slug or p.name == requested_slug %}
             {% unless noys_manual_urls contains p.url %}
               {% assign noys_manual_urls = noys_manual_urls | push: p.url %}
