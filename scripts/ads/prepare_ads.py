@@ -7,7 +7,6 @@ WebP variants (and animated GIF/WebP variants when supported) to generated/.
 Original files are never modified or deleted.
 """
 from pathlib import Path
-import sys
 
 try:
     from PIL import Image, ImageOps, ImageSequence, features
@@ -43,7 +42,7 @@ def prepare_static(image: Image.Image, target: tuple[int, int], mode: str) -> Im
     return ImageOps.contain(image, target, method=Image.Resampling.LANCZOS)
 
 
-def save_still(source: Path, out_base: Path) -> int:
+def save_still(source: Path, out_base: str) -> int:
     with Image.open(source) as original:
         frame = ImageOps.exif_transpose(original).convert("RGBA")
         count = 0
@@ -72,7 +71,7 @@ def resized_frames(source: Path, target: tuple[int, int], mode: str):
     return frames, durations, loop
 
 
-def save_animated(source: Path, out_base: Path) -> int:
+def save_animated(source: Path, out_base: str) -> int:
     count = 0
     webp_anim = features.check("webp_anim")
     for preset, size in PRESETS.items():
@@ -89,10 +88,24 @@ def save_animated(source: Path, out_base: Path) -> int:
                 )
             # GIF is also retained as a widely compatible animated format.
             gif_destination = OUTPUT_DIR / f"{out_base}-{preset}-{mode}.gif"
-            gif_frames = [frame.convert("P", palette=Image.Palette.ADAPTIVE, colors=255) for frame in frames]
+            gif_frames = []
+            for frame in frames:
+                rgba = frame.convert("RGBA")
+                alpha = rgba.getchannel("A")
+                rgb = Image.new("RGB", rgba.size, (255, 255, 255))
+                rgb.paste(rgba, mask=alpha)
+                pal = rgb.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+                palette = pal.getpalette() or []
+                palette += [0] * (768 - len(palette))
+                pal.putpalette(palette[:768])
+                transparent = alpha.point(lambda value: 255 if value < 128 else 0)
+                pal.paste(255, mask=transparent)
+                pal.info["transparency"] = 255
+                gif_frames.append(pal)
             gif_frames[0].save(
                 gif_destination, "GIF", save_all=True, append_images=gif_frames[1:],
-                duration=durations, loop=loop, optimize=True, disposal=2
+                duration=durations, loop=loop, optimize=True, disposal=2,
+                transparency=255
             )
             count += 1 + (1 if webp_anim else 0)
     if not webp_anim:
