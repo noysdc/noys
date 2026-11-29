@@ -339,13 +339,6 @@ html[data-theme="dark"] .noys-ad-brand-dark { display: block !important; }
   .noys-ad-brand img { animation: none !important; }
 }
 
-/* صفحه‌ی پادکست: فقط تبلیغ پایینیِ فوتر نمایش داده شود.
-   جایگاه بالای سایت و جایگاه داخل معرفی پادکست در این صفحه پنهان‌اند؛
-   در سایر صفحات، هر دو جایگاه طبق تنظیمات کمپین فعال می‌مانند. */
-body:has(.podcast-page) > .noys-ad-slot[data-ad-slot="sitewide-top"],
-body:has(.podcast-page) .podcast-page [data-ad-slot="podcast-player"] {
-  display: none !important;
-}
 
 /* ---------- Balanced ad card: desktop + mobile ---------- */
 .noys-ad-slot {
@@ -554,3 +547,24 @@ html[data-theme="gray"] .noys-ad-cta {
   border-color: rgba(8, 145, 0, .25) !important;
 }
 
+
+
+/* Mobile ad controls: keep the label compact and move the CTA to the far side of the copy. */
+@media (max-width: 600px) {
+  .noys-ad-slot .noys-ad-label {
+    inset-inline-start: 11px !important;
+    inset-inline-end: auto !important;
+    width: max-content !important;
+    max-width: calc(100% - 22px) !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    align-self: flex-start !important;
+  }
+  .noys-ad-slot .noys-ad-cta {
+    align-self: flex-end !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+}
