@@ -1133,3 +1133,20 @@ html[data-theme="gray"] .noys-ad-cta {
     font-size: 9px !important;
   }
 }
+
+
+/* NOYS ad visibility: every configured placement remains visible on desktop and mobile. */
+.noys-ad-slot {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+@media (max-width: 768px) {
+  .noys-ad-slot {
+    display: block !important;
+    visibility: visible !important;
+    width: calc(100% - 24px) !important;
+    max-width: 460px !important;
+    margin-inline: auto !important;
+  }
+}
