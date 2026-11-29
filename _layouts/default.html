@@ -71,7 +71,7 @@
 
   <!-- جایگاه تبلیغ میانی مقاله؛ تبلیغ انتهایی بعد از هشتگ‌ها در قالب خود مقاله قرار دارد. -->
   <div id="noys-ad-staging" hidden>
-    {% include ad-slot.html slot="article-mid" %}
+    {% include ad-slot.html slot="article-middle" %}
   </div>
   <script>
   (function () {
@@ -90,23 +90,14 @@
     var articleBody = document.querySelector('.post-markdown-body');
     if (articleBody) {
       var paragraphs = articleBody.querySelectorAll(':scope > p');
-      if (paragraphs.length >= 3) {
-        var midIndex = Math.max(1, Math.floor(paragraphs.length / 2) - 1);
-        move('article-mid', paragraphs[midIndex], 'after');
-      } else {
-        var headings = articleBody.querySelectorAll(':scope > h2');
-        var midTarget = headings.length ? headings[0] : articleBody.querySelector(':scope > p');
-        if (midTarget) move('article-mid', midTarget, 'after');
+      /* جایگاه میانی فقط برای مقاله‌های بلند فعال است؛ مقاله‌ی کوتاه تبلیغ وسط متن نمی‌گیرد. */
+      if (paragraphs.length >= 6) {
+        var midIndex = Math.floor(paragraphs.length / 2) - 1;
+        move('article-middle', paragraphs[midIndex], 'after');
       }
     }
 
-    var podcastIntro = document.querySelector('.podcast-page-desc');
-    move('podcast-player', podcastIntro, 'after');
-
-    {% unless page.url == "/" %}
-    {% endunless %}
-
-    /* تبلیغ جداگانه‌ی قبل از فوتر عمداً حذف شده؛ پایان مقاله فقط یک تبلیغ دارد. */
+    /* جایگاه فهرست پادکست داخل خودِ قالب podcast.html قرار دارد. */
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', placeAds, { once: true });
@@ -117,6 +108,7 @@
   </script>
   </div>
 
+  {% include ad-slot.html slot="footer-banner" %}
   {% include noys-footer.html %}
 
   {% include analytics.html %}
