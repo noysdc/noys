@@ -831,3 +831,26 @@ html[data-theme="gray"] .noys-ad-cta {
     height: 116px !important;
   }
 }
+
+
+/* Let the PersianPod cover panel fill the ad card vertically on all screens. */
+.noys-ad-slot .noys-ad-brand,
+.noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+  height: auto !important;
+  min-height: 190px !important;
+  align-self: stretch !important;
+}
+@media (max-width: 600px) {
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+    height: auto !important;
+    min-height: 158px !important;
+    align-self: stretch !important;
+  }
+}
+@media (max-width: 380px) {
+  .noys-ad-slot .noys-ad-brand,
+  .noys-ad-slot .noys-ad--rectangle .noys-ad-brand {
+    min-height: 146px !important;
+  }
+}
