@@ -1,6 +1,6 @@
 {% assign ad = site.data.ads %}
 {% assign placement_enabled = ad.placements[include.slot] %}
-{% assign slot_media_src = ad.placement_media[include.slot] %}
+{% assign brand_mode = ad.placement_brand[include.slot] | default: "combo" %}
 {% if ad.enabled and placement_enabled %}
 {% assign ad_layout = "article" %}
 {% case include.slot %}
@@ -11,18 +11,23 @@
 <section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
   <span class="noys-ad-label">{{ ad.label | default: "تبلیغ" | escape }}</span>
   <a class="noys-ad-link" href="{{ ad_url | strip | escape }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
-    {% if ad.brand_logo_src or ad.brand_icon_src %}
-    <span class="noys-ad-brand" aria-label="هویت بصری پرشین‌پاد">
-      {% if ad.brand_logo_src %}<img class="noys-ad-brand-wordmark noys-ad-brand-light" src="{{ ad.brand_logo_src | escape }}" alt="لوگوی نوشتاری پرشین‌پاد" loading="lazy" decoding="async">{% endif %}
-      {% if ad.brand_logo_dark_src %}<img class="noys-ad-brand-wordmark noys-ad-brand-dark" src="{{ ad.brand_logo_dark_src | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}
-      {% if ad.brand_icon_src %}<img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand_icon_src | escape }}" alt="نشان تصویری پرشین‌پاد" loading="lazy" decoding="async">{% endif %}
-      {% if ad.brand_icon_dark_src %}<img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand_icon_dark_src | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}
+    {% if brand_mode == "wordmark" or brand_mode == "combo" %}
+    <span class="noys-ad-brand noys-ad-brand--{{ brand_mode }}" aria-label="لوگوی متحرک پرشین‌پاد">
+      <img class="noys-ad-brand-wordmark noys-ad-brand-light" src="{{ ad.brand.wordmark_light | escape }}" alt="لوگوی نوشتاری متحرک پرشین‌پاد" loading="lazy" decoding="async">
+      <img class="noys-ad-brand-wordmark noys-ad-brand-dark" src="{{ ad.brand.wordmark_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+      {% if brand_mode == "combo" %}
+      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان متحرک پرشین‌پاد" loading="lazy" decoding="async">
+      <img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand.icon_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+      {% endif %}
+    </span>
+    {% elsif brand_mode == "icon" %}
+    <span class="noys-ad-brand noys-ad-brand--icon" aria-label="نشان متحرک پرشین‌پاد">
+      <img class="noys-ad-brand-icon noys-ad-brand-light" src="{{ ad.brand.icon_light | escape }}" alt="نشان متحرک پرشین‌پاد" loading="lazy" decoding="async">
+      <img class="noys-ad-brand-icon noys-ad-brand-dark" src="{{ ad.brand.icon_dark | escape }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
     </span>
     {% endif %}
-    {% if slot_media_src %}
-      <img class="noys-ad-media noys-ad-media--{{ include.slot }}" src="{{ slot_media_src | relative_url | escape }}" alt="تصویر اختصاصی تبلیغ پرشین‌پاد" loading="lazy" decoding="async">
-    {% elsif ad.media_type == "image" or ad.media_type == "gif" %}
-      {% if ad.media_src %}<img class="noys-ad-media" src="{{ ad.media_src | relative_url }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy">{% endif %}
+    {% if ad.media_type == "image" or ad.media_type == "gif" %}
+      {% if ad.media_src %}<img class="noys-ad-media" src="{{ ad.media_src | relative_url | escape }}" alt="{{ ad.media_alt | default: ad.title | escape }}" loading="lazy" decoding="async">{% endif %}
     {% elsif ad.media_type == "video" %}
       {% if ad.media_src %}<video class="noys-ad-media" controls muted playsinline preload="metadata" {% if ad.poster %}poster="{{ ad.poster | relative_url }}"{% endif %}>
         <source src="{{ ad.media_src | relative_url }}" type="video/{{ ad.video_format | default: 'mp4' }}">
