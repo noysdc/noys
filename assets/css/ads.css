@@ -22,7 +22,7 @@
   width: 100%;
   min-width: 0;
   min-height: 104px;
-  padding: 22px 20px 16px;
+  padding: 42px 20px 16px;
   overflow: hidden;
   color: #242424;
   text-decoration: none;
@@ -70,6 +70,7 @@
 .noys-ad-title {
   display: block;
   max-width: 100%;
+  min-width: 0;
   margin: 0;
   color: #263959;
   font-size: 19px;
@@ -89,7 +90,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: fit-content;
   max-width: 100%;
+  min-width: 0;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  box-sizing: border-box;
   margin-top: 4px;
   padding: 6px 13px;
   border-radius: 7px;
@@ -99,7 +105,9 @@
   line-height: 1.6;
   font-weight: 700;
   white-space: normal;
+  text-align: center;
   overflow-wrap: anywhere;
+  word-break: normal;
 }
 .noys-ad-media {
   display: block;
@@ -120,7 +128,7 @@
   justify-content: center;
   align-items: stretch;
   gap: 10px;
-  padding: 28px 18px 18px;
+  padding: 42px 18px 18px;
   text-align: right;
 }
 .noys-ad--rectangle .noys-ad-copy { flex: 0 1 auto; align-items: flex-start; }
@@ -152,7 +160,7 @@ html[data-theme="dark"] .noys-ad-label { color: #ddd; background: rgba(30,30,30,
     min-height: 0;
     height: auto;
     gap: 10px;
-    padding: 28px 13px 14px;
+    padding: 40px 13px 14px;
     border-radius: 12px;
     align-items: flex-start;
   }
@@ -170,7 +178,7 @@ html[data-theme="dark"] .noys-ad-label { color: #ddd; background: rgba(30,30,30,
   .noys-ad-cta,
   .noys-ad--leaderboard .noys-ad-cta { padding: 5px 10px; font-size: 11px; }
   .noys-ad--rectangle { width: calc(100% - 28px); max-width: 340px; }
-  .noys-ad--rectangle .noys-ad-link { min-height: 0; padding: 28px 15px 16px; }
+  .noys-ad--rectangle .noys-ad-link { min-height: 0; padding: 40px 15px 16px; }
   .noys-ad-media { max-width: 32%; max-height: 120px; }
 }
 
