@@ -70,6 +70,52 @@
 
   <div class="wrapper" id="noysWrapper">
     {{ content }}
+
+  <!-- شش جایگاه تکمیلی؛ اسکریپت آن‌ها را به محل مناسب هر صفحه منتقل می‌کند. -->
+  <div id="noys-ad-staging" hidden>
+    {% include ad-slot.html slot="magazine-listing" %}
+    {% include ad-slot.html slot="article-before" %}
+    {% include ad-slot.html slot="article-mid" %}
+    {% include ad-slot.html slot="podcast-player" %}
+    {% include ad-slot.html slot="newsletter" %}
+    {% include ad-slot.html slot="footer-sponsor" %}
+  </div>
+  <script>
+  (function () {
+    var stage = document.getElementById('noys-ad-staging');
+    if (!stage || stage.dataset.ready) return;
+    stage.dataset.ready = '1';
+    function move(slot, target, position) {
+      var ad = stage.querySelector('[data-ad-slot="' + slot + '"]');
+      if (!ad || !target) return;
+      if (position === 'before') target.parentNode.insertBefore(ad, target);
+      else if (position === 'after') target.parentNode.insertBefore(ad, target.nextSibling);
+      else target.appendChild(ad);
+    }
+
+    var articleHeader = document.querySelector('.header-page');
+    move('article-before', articleHeader, 'after');
+
+    var articleBody = document.querySelector('.post-markdown-body');
+    if (articleBody) {
+      var paragraphs = articleBody.querySelectorAll(':scope > p');
+      var midTarget = paragraphs.length >= 3 ? paragraphs[2] : articleBody.querySelector(':scope > h2');
+      if (midTarget) move('article-mid', midTarget, 'after');
+    }
+
+    var podcastIntro = document.querySelector('.podcast-page-desc');
+    move('podcast-player', podcastIntro, 'after');
+
+    var newsletter = document.querySelector('.footer-subscription');
+    move('newsletter', newsletter, 'before');
+
+    var posts = document.querySelectorAll('.posts-list > .post');
+    if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
+
+    var footer = document.querySelector('.nf');
+    move('footer-sponsor', footer, 'before');
+  })();
+  </script>
   </div>
 
   {% include noys-footer.html %}

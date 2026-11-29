@@ -1,34 +1,30 @@
-# مدیریت تبلیغات NOYS
-# برای خاموش کردن کل سیستم: enabled: false
-# برای خاموش کردن یک جایگاه: enabled: false را در همان جایگاه قرار بده.
+# مدیریت ساده‌ی کمپین تبلیغاتی NOYS
+# خاموش‌کردن همه‌ی تبلیغات: enabled را false کن.
 enabled: true
-campaign: persianpod-intro
 advertiser: پرشین‌پاد
-slots:
-  sitewide-top:
-    enabled: true
-    layout: leaderboard
-    media_type: none
-    eyebrow: خانه‌ی پادکست‌های فارسی
-    title: پرشین‌پاد؛ پادکست بعدی‌ات را پیدا کن
-    description: جست‌وجو و کشف پادکست‌های فارسی؛ همه در یک‌جا.
-    cta: کشف پادکست‌ها
-    url: "https://persianpod.ir/?utm_source=noysdc&utm_medium=display&utm_campaign=persianpod-intro&utm_content=sitewide-top"
-  homepage-feed:
-    enabled: true
-    layout: rectangle
-    media_type: none
-    eyebrow: دنیای پادکست‌های فارسی
-    title: هنوز نمی‌دانی چی گوش بدهی؟
-    description: در پرشین‌پاد میان پادکست‌های فارسی جست‌وجو کن، دسته‌ها را ببین و برنامه‌ی بعدی‌ات را پیدا کن.
-    cta: رفتن به پرشین‌پاد
-    url: "https://persianpod.ir/?utm_source=noysdc&utm_medium=display&utm_campaign=persianpod-intro&utm_content=homepage-feed"
-  article-after:
-    enabled: true
-    layout: article
-    media_type: none
-    eyebrow: معرفی یک پروژه‌ی مستقل
-    title: پرشین‌پاد؛ راهی ساده‌تر برای پیدا کردن پادکست فارسی
-    description: فهرست پادکست‌های فارسی را بگرد، جست‌وجو کن و با برنامه‌های تازه آشنا شو.
-    cta: پرشین‌پاد را ببین
-    url: "https://persianpod.ir/?utm_source=noysdc&utm_medium=display&utm_campaign=persianpod-intro&utm_content=article-after"
+campaign: persianpod-intro
+
+# متن و لینک تبلیغ را فقط یک بار، در همین قسمت تغییر بده.
+eyebrow: خانه‌ی پادکست‌های فارسی
+title: پرشین‌پاد؛ پادکست بعدی‌ات را پیدا کن
+description: در میان پادکست‌های فارسی جست‌وجو کن، دسته‌ها را ببین و برنامه‌ی بعدی‌ات را پیدا کن.
+cta: کشف پادکست‌ها
+url: "https://persianpod.ir/"
+
+# روشن/خاموش کردن هر محل نمایش؛ true یعنی روشن و false یعنی خاموش.
+placements:
+  sitewide-top: true
+  homepage-feed: true
+  magazine-listing: true
+  article-before: true
+  article-mid: true
+  article-after: true
+  podcast-player: true
+  newsletter: true
+  footer-sponsor: true
+
+# برای تبلیغ تصویری، GIF یا ویدئویی این فیلدها را از حالت توضیح خارج و تکمیل کن:
+# media_type: image
+# media_src: /assets/img/ads/persianpod.webp
+# media_alt: معرفی پرشین‌پاد
+# video_format: mp4
