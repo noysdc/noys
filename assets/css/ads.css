@@ -372,7 +372,7 @@ body:has(.podcast-page) .podcast-page [data-ad-slot="podcast-player"] {
 }
 .noys-ad-label {
   top: 7px;
-  inset-inline-start: 13px;
+  inset-inline-end: 13px;
   padding: 2px 8px;
   font-size: 9px;
   line-height: 1.45;
@@ -441,7 +441,7 @@ body:has(.podcast-page) .podcast-page [data-ad-slot="podcast-player"] {
   line-height: 1.5;
   font-weight: 700;
   white-space: nowrap;
-  align-self: flex-end;
+  align-self: flex-start;
 }
 .noys-ad-media { max-width: 22%; max-height: 84px; flex-basis: 22%; }
 html[data-theme="dark"] .noys-ad-link,
