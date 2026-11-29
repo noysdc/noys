@@ -3,7 +3,7 @@ layout: post
 title: "۸۵ میلیون دلار برای یک آهن‌پاره: شبکه‌ی رشوه‌ی ژنرال‌های عراقی و جیم مک‌کورمیک"
 description: "۸۵ میلیون دلار برای یک آهن‌پاره؛ شبکه‌ی رشوه‌ی ژنرال‌های عراقی و جیم مک‌کورمیک پشت خرید بمب‌یاب تقلبی ADE 651."
 date: 2026-09-09
-img: magazine/02+.webp
+img: magazine/ade651-baghdad-network/noys-ade651-baghdad-network-cover.webp
 fig-caption: یک ایست‌بازرسی در بغداد؛ همین دستگاه‌ها بودند که گیت‌های ورودی شهر را «کنترل» می‌کردند
 podcast_channel_id:
 podcast_episode_id:
