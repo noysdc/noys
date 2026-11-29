@@ -17,6 +17,12 @@
 
 **سازنده و راوی: یونس شجاعی**
 
+## ماهیت محتوا و حدود مسئولیت
+
+NOYS یک رسانهٔ اطلاع‌رسانی، مستندسازی و روایت است؛ نه یک پلتفرم آموزشی، دورهٔ مهارتی یا مرجع ارائهٔ دستورالعمل. هدف نویز آموزش انجام کارها، انتقال روش‌های اجرایی یا تشویق مخاطب به تقلید از رفتارها و فعالیت‌های روایت‌شده نیست. مطالب سایت برای آگاهی عمومی منتشر می‌شوند و موضوعاتی مانند جرم، قاچاق، کلاهبرداری یا فعالیت‌های غیرقانونی صرفاً از منظر مستند، تحلیلی و روایی بررسی می‌شوند.
+
+محتوای منتشرشده در وب‌سایت برای عموم قابل‌مطالعه است. انتشار یک مطلب به معنای تأیید، توصیه یا حمایت از اشخاص، گروه‌ها، اقدامات یا دیدگاه‌های مطرح‌شده در آن نیست. همچنین مطالب نباید به‌عنوان آموزش عملی یا جایگزین مشاورهٔ تخصصی حقوقی، مالی، امنیتی یا حرفه‌ای تلقی شوند. مسئولیت برداشت و نحوهٔ استفاده از اطلاعات بر عهدهٔ مخاطب است. تلاش می‌شود مطالب بر پایهٔ منابع در دسترس و قابل‌بررسی تهیه شوند؛ بااین‌حال ممکن است اطلاعات یک پرونده با انتشار اسناد یا شواهد تازه نیازمند اصلاح یا تکمیل باشد.
+
 ## موضوعات و حوزه‌های پوشش
 
 - کسب‌وکارهای سایه و تجارت‌های ممنوعه
@@ -54,19 +60,31 @@
 
 نویز تلاش می‌کند میان جذابیت روایت و دقت مستند تعادل برقرار کند. موضوعات بر پایهٔ منابع قابل‌بررسی، گزارش‌ها و اسناد در دسترس مطالعه می‌شوند و روایت نهایی با توجه به زمینه و ارتباط میان جزئیات شکل می‌گیرد. بازسازی یا تصویرسازی سه‌بعدی، هرجا استفاده شود، ابزاری برای توضیح و تجسم است و جای سند و واقعیت را نمی‌گیرد.
 
-NOYS یک رسانهٔ روایی و تحلیلی مستقل است؛ مطالب آن را باید در چارچوب منابع و توضیحات هر پرونده خواند، نه به‌عنوان جایگزین مشاورهٔ حقوقی، مالی یا امنیتی.
+نویز صرفاً روایت و اطلاعات عمومی منتشر می‌کند و قصد آموزش روش‌های اجرایی، ارائهٔ دستورالعمل یا توصیه برای اقدام ندارد. برای توضیحات کامل‌تر دربارهٔ ماهیت مطالب و حدود مسئولیت، بخش «ماهیت محتوا و حدود مسئولیت» را ببینید.
 
 ## پیوندهای رسمی
 
-- **وب‌سایت:** https://noysdc.ir/
-- **یوتیوب:** https://www.youtube.com/@NOYS-DC/videos
-- **پادکست در Castbox:** https://castbox.fm/vh/7361321
-- **پادکست در Apple Podcasts:** https://podcasts.apple.com/us/podcast/%D9%86%D9%88%DB%8C%D8%B2-noys/id6832026824
-- **تلگرام:** https://t.me/NOYSDC
-- **اینستاگرام:** https://instagram.com/noysdc
-- **Threads:** https://www.threads.com/@noysdc
-- **خبرنامه:** https://noysdc.substack.com/
-- **ایمیل:** noysdc.media@gmail.com
+### وب‌سایت و انتشار
+
+- [وب‌سایت رسمی NOYS](https://noysdc.ir/)
+- [مجله و مقاله‌ها](https://noysdc.ir/magazine/)
+- [خبرنامه در Substack](https://noysdc.substack.com/)
+
+### پادکست
+
+- [Apple Podcasts](https://podcasts.apple.com/us/podcast/%D9%86%D9%88%DB%8C%D8%B2-noys/id6832026824)
+- [Castbox](https://castbox.fm/vh/7361321)
+- [YouTube](https://www.youtube.com/@NOYS-DC/videos)
+
+### شبکه‌های اجتماعی
+
+- [تلگرام](https://t.me/NOYSDC)
+- [اینستاگرام](https://instagram.com/noysdc)
+- [Threads](https://www.threads.com/@noysdc)
+
+### ارتباط
+
+- **ایمیل:** [noysdc.media@gmail.com](mailto:noysdc.media@gmail.com)
 
 ---
 
@@ -112,7 +130,7 @@ bundle exec jekyll serve
 
 **NOYS** is an independent Persian-language documentary storytelling publication and podcast. It investigates real-world cases involving shadow businesses, black markets, organized crime, smuggling, major fraud, conflict, security, and the hidden economies behind public events.
 
-The website brings together long-form editorial stories, podcast episodes, thematic collections, topic-based browsing, search, and a geographic view of stories. Its editorial approach combines research and narrative storytelling; audio-visual productions may also use sound design and 3D visualization to help audiences understand the people, places, and systems behind each case.
+The website brings together long-form editorial stories, podcast episodes, thematic collections, topic-based browsing, search, and a geographic view of stories. NOYS publishes material for general public information and documentary storytelling; it is not an educational platform and does not aim to provide practical instructions, training, or encouragement to imitate the activities it covers. Publication does not imply endorsement. Content should not be treated as professional advice or as a substitute for specialist guidance.
 
 Official website: **[https://noysdc.ir/](https://noysdc.ir/)**
 
