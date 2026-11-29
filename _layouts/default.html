@@ -76,9 +76,8 @@
   <!-- چهار جایگاه تکمیلی؛ اسکریپت آن‌ها را به محل مناسب هر صفحه منتقل می‌کند. -->
   <div id="noys-ad-staging" hidden>
     {% include ad-slot.html slot="magazine-listing" %}
-    {% include ad-slot.html slot="article-before" %}
     {% include ad-slot.html slot="article-mid" %}
-    {% include ad-slot.html slot="footer-sponsor" %}
+    {% include ad-slot.html slot="article-after" %}
   </div>
   <script>
   (function () {
@@ -94,14 +93,18 @@
       else target.appendChild(ad);
     }
 
-    var articleHeader = document.querySelector('.header-page');
-    move('article-before', articleHeader, 'after');
-
     var articleBody = document.querySelector('.post-markdown-body');
     if (articleBody) {
       var paragraphs = articleBody.querySelectorAll(':scope > p');
-      var midTarget = paragraphs.length >= 3 ? paragraphs[2] : articleBody.querySelector(':scope > h2');
-      if (midTarget) move('article-mid', midTarget, 'after');
+      if (paragraphs.length >= 3) {
+        var midIndex = Math.max(1, Math.floor(paragraphs.length / 2) - 1);
+        move('article-mid', paragraphs[midIndex], 'after');
+      } else {
+        var headings = articleBody.querySelectorAll(':scope > h2');
+        var midTarget = headings.length ? headings[0] : articleBody.querySelector(':scope > p');
+        if (midTarget) move('article-mid', midTarget, 'after');
+      }
+      move('article-after', articleBody, 'append');
     }
 
     var podcastIntro = document.querySelector('.podcast-page-desc');
@@ -112,12 +115,7 @@
     if (posts.length >= 7) move('magazine-listing', posts[6], 'after');
     {% endunless %}
 
-    var footer = document.querySelector('.nf');
-    if (footer && footer.previousElementSibling &&
-        footer.previousElementSibling.getAttribute('data-ad-slot') === 'footer-sponsor') {
-      footer.previousElementSibling.remove();
-    }
-    move('footer-sponsor', footer, 'before');
+    /* تبلیغ جداگانه‌ی قبل از فوتر عمداً حذف شده؛ پایان مقاله فقط یک تبلیغ دارد. */
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', placeAds, { once: true });
