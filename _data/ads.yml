@@ -24,11 +24,11 @@ placements:
   newsletter: true
   footer-sponsor: true
 
-# برای تبلیغ تصویری، GIF یا ویدئویی این فیلدها را تکمیل کن.
-# لوگوی اصلی پرشین‌پاد هنوز در این مخزن شناسایی نشده؛ media_src را تا یافتن فایل اصلی تنظیم نکن.
-# media_type: image
-# media_src: /assets/img/ads/persianpod.webp
-# media_alt: لوگوی پرشین‌پاد
+# تصویر رسمی پرشین‌پاد برای نمایش در تمام جایگاه‌های فعال کمپین
+media_type: image
+media_src: /assets/img/ads/persianpod-icon.svg
+media_alt: نشان رسمی پرشین‌پاد
+
 # media_type می‌تواند image، gif یا video باشد.
 # video_format: mp4
 # poster: /assets/img/ads/persianpod-poster.webp
