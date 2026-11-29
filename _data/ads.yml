@@ -20,7 +20,6 @@ placements:
   article-before: true
   article-mid: true
   article-after: true
-  podcast-player: true
   newsletter: true
   footer-sponsor: true
 
