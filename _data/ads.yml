@@ -14,7 +14,7 @@ url: "https://persianpod.ir/"
 
 # روشن/خاموش کردن هر محل نمایش؛ true یعنی روشن و false یعنی خاموش.
 placements:
-  sitewide-top: true
+  sitewide-top: false
   homepage-feed: true
   magazine-listing: true
   article-before: true
