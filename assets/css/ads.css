@@ -347,10 +347,10 @@ body:has(.podcast-page) .podcast-page [data-ad-slot="podcast-player"] {
   display: none !important;
 }
 
-/* ---------- Compact minimal ad card ---------- */
+/* ---------- Balanced ad card: desktop + mobile ---------- */
 .noys-ad-slot {
-  width: min(620px, calc(100% - 36px));
-  margin: 16px auto;
+  width: min(700px, calc(100% - 36px));
+  margin: 18px auto;
   animation: none;
 }
 .noys-ad-link,
@@ -361,91 +361,88 @@ body:has(.podcast-page) .podcast-page [data-ad-slot="podcast-player"] {
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 13px;
+  gap: 18px;
   min-height: 0;
   height: auto;
-  padding: 13px 15px;
-  border-radius: 13px;
+  padding: 34px 18px 16px;
+  border-radius: 14px;
   border-color: rgba(8, 203, 0, .20);
   background: linear-gradient(110deg, #fff 0%, #f8fbf7 100%);
   box-shadow: 0 3px 14px rgba(20, 55, 25, .055);
 }
 .noys-ad-label {
-  top: -8px;
+  top: 7px;
   inset-inline-start: 13px;
   padding: 2px 8px;
   font-size: 9px;
-  line-height: 1.4;
+  line-height: 1.45;
   box-shadow: none;
 }
-.noys-ad-label::before {
-  width: 5px;
-  height: 5px;
-  flex-basis: 5px;
-}
+.noys-ad-label::before { width: 5px; height: 5px; flex-basis: 5px; }
 .noys-ad-brand,
 .noys-ad--rectangle .noys-ad-brand {
-  flex: 0 0 112px;
-  width: 112px;
-  max-width: 112px;
-  min-height: 62px;
-  height: 62px;
-  gap: 7px;
-  padding: 7px 9px;
-  border-radius: 11px;
+  flex: 0 0 138px;
+  width: 138px;
+  max-width: 138px;
+  min-height: 78px;
+  height: 78px;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
   box-shadow: 0 3px 10px rgba(15, 45, 22, .07), inset 0 1px 0 rgba(255,255,255,.9);
 }
-.noys-ad-brand::before { inset: 4px; border-radius: 8px; }
+.noys-ad-brand::before { inset: 4px; border-radius: 9px; }
 .noys-ad-brand-wordmark,
-.noys-ad--rectangle .noys-ad-brand-wordmark {
-  max-height: 31px;
-  max-width: 72%;
-}
+.noys-ad--rectangle .noys-ad-brand-wordmark { max-height: 38px; max-width: 72%; }
 .noys-ad-brand-icon,
 .noys-ad--rectangle .noys-ad-brand-icon {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   max-width: 28%;
-  border-radius: 8px;
+  border-radius: 9px;
   filter: none;
 }
 .noys-ad-copy,
 .noys-ad--rectangle .noys-ad-copy {
   flex: 1 1 auto;
   min-width: 0;
-  gap: 2px;
+  gap: 4px;
   align-items: flex-start;
 }
-.noys-ad-eyebrow { font-size: 9px; line-height: 1.4; }
+.noys-ad-eyebrow { color: #718075; font-size: 10px; line-height: 1.45; }
 .noys-ad-title,
 .noys-ad--rectangle .noys-ad-title {
-  font-size: 14px;
+  margin: 0;
+  font-size: 16px;
   line-height: 1.55;
   font-weight: 750;
+  letter-spacing: -.15px;
 }
 .noys-ad-description {
-  font-size: 11px;
-  line-height: 1.6;
+  max-width: 46em;
+  font-size: 12px;
+  line-height: 1.7;
   color: #626b63;
 }
 .noys-ad-cta,
 .noys-ad--leaderboard .noys-ad-cta {
   display: inline-flex;
   flex: 0 0 auto;
-  align-self: center;
+  align-self: flex-start;
   width: auto;
-  margin: 0 4px 0 0;
-  padding: 6px 10px;
+  margin: 3px 0 0;
+  padding: 5px 11px;
   border: 1px solid rgba(8, 150, 0, .18);
   border-radius: 999px;
   color: #087d05;
   background: rgba(8, 203, 0, .09);
   font-size: 10px;
   line-height: 1.5;
+  font-weight: 700;
   white-space: nowrap;
 }
-.noys-ad-media { max-width: 22%; max-height: 72px; flex-basis: 22%; }
+.noys-ad-media { max-width: 22%; max-height: 84px; flex-basis: 22%; }
 html[data-theme="dark"] .noys-ad-link,
 html[data-theme="dark"] .noys-ad--leaderboard .noys-ad-link,
 html[data-theme="dark"] .noys-ad--rectangle .noys-ad-link,
@@ -454,6 +451,7 @@ html[data-theme="dark"] .noys-ad--article .noys-ad-link {
   border-color: rgba(8, 203, 0, .28);
   box-shadow: 0 4px 16px rgba(0,0,0,.16);
 }
+html[data-theme="dark"] .noys-ad-eyebrow { color: #aab8ad; }
 html[data-theme="dark"] .noys-ad-description { color: #c1ccc3; }
 html[data-theme="dark"] .noys-ad-cta {
   color: #8bea83;
@@ -470,48 +468,57 @@ html[data-theme="dark"] .noys-ad-cta {
   .noys-ad--leaderboard .noys-ad-link,
   .noys-ad--rectangle .noys-ad-link,
   .noys-ad--article .noys-ad-link {
-    gap: 9px;
-    padding: 12px 10px 10px;
-    border-radius: 11px;
+    gap: 11px;
+    padding: 32px 11px 12px;
+    border-radius: 12px;
   }
   .noys-ad-brand,
   .noys-ad--rectangle .noys-ad-brand {
-    flex-basis: 82px;
-    width: 82px;
-    max-width: 82px;
-    min-height: 52px;
-    height: 52px;
-    gap: 4px;
-    padding: 6px;
+    flex: 0 0 104px;
+    width: 104px;
+    max-width: 104px;
+    min-height: 76px;
+    height: 76px;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 11px;
   }
   .noys-ad-brand-wordmark,
-  .noys-ad--rectangle .noys-ad-brand-wordmark { max-height: 25px; }
+  .noys-ad--rectangle .noys-ad-brand-wordmark { max-height: 34px; }
   .noys-ad-brand-icon,
   .noys-ad--rectangle .noys-ad-brand-icon {
-    flex-basis: 25px;
-    width: 25px;
-    height: 25px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
   }
-  .noys-ad-eyebrow { font-size: 8px; }
+  .noys-ad-copy,
+  .noys-ad--rectangle .noys-ad-copy { gap: 3px; }
+  .noys-ad-eyebrow { font-size: 9px; }
   .noys-ad-title,
-  .noys-ad--rectangle .noys-ad-title { font-size: 12px; line-height: 1.5; }
-  .noys-ad-description { font-size: 10px; line-height: 1.5; }
+  .noys-ad--rectangle .noys-ad-title { font-size: 13px; line-height: 1.55; }
+  .noys-ad-description { font-size: 10px; line-height: 1.55; }
   .noys-ad-cta,
-  .noys-ad--leaderboard .noys-ad-cta {
-    padding: 5px 8px;
-    font-size: 9px;
-  }
+  .noys-ad--leaderboard .noys-ad-cta { margin-top: 3px; padding: 4px 9px; font-size: 9px; }
 }
 @media (max-width: 380px) {
   .noys-ad-link,
   .noys-ad--leaderboard .noys-ad-link,
   .noys-ad--rectangle .noys-ad-link,
-  .noys-ad--article .noys-ad-link { gap: 7px; padding-inline: 8px; }
+  .noys-ad--article .noys-ad-link { gap: 8px; padding-inline: 9px; }
   .noys-ad-brand,
   .noys-ad--rectangle .noys-ad-brand {
-    flex-basis: 68px;
-    width: 68px;
-    max-width: 68px;
+    flex-basis: 88px;
+    width: 88px;
+    max-width: 88px;
+    min-height: 68px;
+    height: 68px;
+    padding: 6px;
+  }
+  .noys-ad-brand-icon,
+  .noys-ad--rectangle .noys-ad-brand-icon {
+    flex-basis: 27px;
+    width: 27px;
+    height: 27px;
   }
   .noys-ad-description { display: none; }
 }
