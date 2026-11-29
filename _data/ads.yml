@@ -16,6 +16,7 @@ url: "https://persianpod.ir/"
 placements:
   homepage-feed: true
   article-mid: true
+  article-podcast: true
   article-after: true
 
 # هویت بصری رسمی پرشین‌پاد: لوگوی نوشتاری + نشان تصویری، هر دو با انیمیشن اصلی
