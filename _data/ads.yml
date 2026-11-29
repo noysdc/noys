@@ -17,10 +17,10 @@ placements:
   sitewide-top: false
   homepage-feed: true
   magazine-listing: true
-  article-before: true
+  article-before: false
   article-mid: true
   article-after: true
-  footer-sponsor: true
+  footer-sponsor: false
 
 # هویت بصری رسمی پرشین‌پاد: لوگوی نوشتاری + نشان تصویری، هر دو با انیمیشن اصلی
 # فایل‌ها مستقیماً از دامنه‌ی رسمی پرشین‌پاد بارگذاری می‌شوند تا انیمیشن SVG حفظ شود.
