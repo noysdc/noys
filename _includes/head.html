@@ -7,7 +7,7 @@
 	  (function () {
 	    try {
 	      var saved = localStorage.getItem('noys-theme');
-	      if (saved === 'dark' || saved === 'light') {
+	      if (saved === 'dark' || saved === 'light' || saved === 'gray') {
 	        document.documentElement.setAttribute('data-theme', saved);
 	      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
 	        document.documentElement.setAttribute('data-theme', 'dark');
