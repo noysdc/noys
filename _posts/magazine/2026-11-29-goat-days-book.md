@@ -39,7 +39,7 @@ series_part: 1
 
 این جزئیات مهم‌اند؛ نه فقط به‌خاطر تلخی‌شان، بلکه چون نشان می‌دهند مهاجرت کاری از همان لحظه‌ای که فرد در کشور مبدأ پول قرض می‌کند یا دارایی خانواده را می‌فروشد، می‌تواند به زنجیره‌ای از وابستگی‌ها تبدیل شود. وقتی هزینه ورود به بازار کار بالا باشد، کارگر حتی پیش از شروع کار بدهکار است. وقتی شغل واقعی با وعده اولیه تفاوت دارد و کارفرما محل زندگی، رفت‌وآمد و مدارک را کنترل می‌کند، امکان خروج از رابطه ناعادلانه دشوارتر می‌شود.
 
-گزارش مصاحبه نجیب در [The News Minute](https://www.thenewsminute.com/kerala/meet-najeeb-real-life-hero-behind-prithviraj-film-goat-life-177407) منتشر شده است. این روایت را باید شهادت شخصی او دانست؛ نه سندی که به‌تنهایی تمام جزئیات یک نظام مهاجرتی را اثبات کند.
+گزارش مصاحبه نجیب در [The News Minute](https://www.thenewsminute.com/amp/story/flix/meet-najeeb-the-real-life-hero-behind-prithviraj-film-the-goat-life) منتشر شده است. این روایت را باید شهادت شخصی او دانست؛ نه سندی که به‌تنهایی تمام جزئیات یک نظام مهاجرتی را اثبات کند.
 
 ## بن‌یامین چه چیزی را به داستان اضافه کرد؟
 
@@ -85,7 +85,7 @@ series_part: 1
 
 ## منابع و مطالعه بیشتر
 - [Human Rights Watch – Movie Based on Migrant Worker’s Life Faces Backlash in Saudi Arabia، ۳ سپتامبر ۲۰۲۴](https://www.hrw.org/news/2024/09/03/movie-based-migrant-workers-life-faces-backlash-saudi-arabia)
-- [The News Minute – Meet Najeeb, the real life hero behind The Goat Life](https://www.thenewsminute.com/kerala/meet-najeeb-real-life-hero-behind-prithviraj-film-goat-life-177407)
+- [The News Minute – Meet Najeeb, the real life hero behind The Goat Life](https://www.thenewsminute.com/amp/story/flix/meet-najeeb-the-real-life-hero-behind-prithviraj-film-the-goat-life)
 - [New Lines Magazine – A Film About a Goatherding Indian Migrant Sparks a Gulf Controversy](https://newlinesmag.com/spotlight/a-film-about-a-goatherding-indian-migrant-sparks-a-gulf-controversy/)
 - [Onmanorama – واکنش نجیب به جنجال‌های فیلم](https://www.onmanorama.com/entertainment/entertainment-news/2024/04/02/najeeb-aadujeevitham-on-social-media-controversy-blessy-benyamin-statement.html)
 
