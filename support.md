@@ -16,7 +16,7 @@ description: حمایت مستقیم از تولید مستندهای NOYS
       <div class="bank-card">
         <div class="bank-card-top"><span class="bank-brand">NOYS</span><span class="bank-chip" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
         <div class="bank-card-number" dir="ltr" lang="en">6219&nbsp;8619&nbsp;1465&nbsp;3471</div>
-        <div class="bank-card-bottom"><span class="bank-card-holder"><strong>یونس شجاعی</strong><small>CARDHOLDER</small></span><span class="bank-card-mark">✦</span></div>
+        <div class="bank-card-bottom"><span class="bank-card-holder"><strong>یونس شجاعی</strong></span><span class="bank-card-mark">✦</span></div>
       </div>
     </div>
     <div class="account-panel">
