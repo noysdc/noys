@@ -17,7 +17,7 @@ layout: main
     {% assign groupRem = groupRem | modulo: 3 %}
     {% if groupRem == 0 %}
       {% assign decorIndex = decorCounter | modulo: 4 %}
-      <div class="noys-decor" data-noys-parallax>
+      <div class="noys-decor">
         {% include decor-svg.html icon=decorIndex %}
       </div>
       {% assign decorCounter = decorCounter | plus: 1 %}
