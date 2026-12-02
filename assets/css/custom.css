@@ -1554,28 +1554,31 @@ html[data-theme="gray"] .tag-list a { color:#4d5560 !important; }
 
 
 /* =========================================================
-   NOYS — زوم بسیار ظریفِ خودِ باکس‌های مطلب در صفحه اصلی
-   شدت زوم عمداً کمتر از زوم کاورهاست؛ بدون جابه‌جایی عمودی.
+   NOYS — زوم بسیار نرمِ باکس هر مطلب در صفحه اصلی
+   سلکتور واقعی کارت‌ها: .posts-list > .post
+   زوم کارت از کاور کمتر است و هیچ جابه‌جایی عمودی ندارد.
    ========================================================= */
 
-.content-box > .post {
+.posts-list > .post {
   transform: none !important;
   transform-origin: center center;
   transition:
-    transform 1.4s cubic-bezier(0.22, 0.61, 0.36, 1),
-    box-shadow 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+    transform 1.7s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 1.7s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+  will-change: transform;
 }
 
-.content-box > .post:hover {
+.posts-list > .post:hover {
   transform: scale(1.006) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .content-box > .post {
+  .posts-list > .post {
     transition: none !important;
+    will-change: auto;
   }
 
-  .content-box > .post:hover {
+  .posts-list > .post:hover {
     transform: none !important;
   }
 }
