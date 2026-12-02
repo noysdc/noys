@@ -1551,3 +1551,31 @@ html[data-theme="gray"] .tag-list a { color:#4d5560 !important; }
     transform: none !important;
   }
 }
+
+
+/* =========================================================
+   NOYS — زوم بسیار ظریفِ خودِ باکس‌های مطلب در صفحه اصلی
+   شدت زوم عمداً کمتر از زوم کاورهاست؛ بدون جابه‌جایی عمودی.
+   ========================================================= */
+
+.content-box > .post {
+  transform: none !important;
+  transform-origin: center center;
+  transition:
+    transform 1.4s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+.content-box > .post:hover {
+  transform: scale(1.006) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-box > .post {
+    transition: none !important;
+  }
+
+  .content-box > .post:hover {
+    transform: none !important;
+  }
+}
