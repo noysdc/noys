@@ -53,7 +53,7 @@
 }
 
 .posts-list > .post:hover {
-  transform: translateY(-4px);
+  transform: none;
   box-shadow: 0 15px 45px -10px rgba(var(--noys-brand-color), 0.45);
 }
 
@@ -956,22 +956,32 @@ html[data-theme="dark"] .noys-decor {
   }
 }
 
-/* =========================================================
-   افکت پارالاکس ملایم روی عکس کاور پست (اسکرول‌محور)
-   ========================================================= */
-
-.page-cover-image {
+/* تصاویر کاور بدون پارالاکس؛ فقط زوم بسیار ظریف هنگام قرار گرفتن موس */
+.post-thumbnail-frame {
   overflow: hidden;
 }
 
-[data-noys-parallax] {
+.post-thumbnail {
+  overflow: hidden;
+  transform: none !important;
+}
+
+.post-thumbnail-image {
+  transform: none;
+  transition: transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
   will-change: transform;
-  transform: translateY(0) scale(1.08);
+}
+
+.post-thumbnail:hover .post-thumbnail-image {
+  transform: scale(1.018);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-noys-parallax] {
-    transform: none !important;
+  .post-thumbnail-image {
+    transition: none;
+  }
+  .post-thumbnail:hover .post-thumbnail-image {
+    transform: none;
   }
 }
 
@@ -1279,14 +1289,25 @@ html[data-theme="dark"] .podcast-card {
   animation: noysShineMove 12s ease infinite;
 }
 
-.article-page .page-cover-image img {
+.article-page .page-cover-media {
+  overflow: hidden;
   border-radius: 18px;
+}
+
+.article-page .page-cover-image img {
+  display: block;
+  border-radius: 18px;
+  transform: none !important;
 }
 
 @media (max-width: 768px) {
   .article-page .page-cover-image figure {
     padding: 3px;
     border-radius: 18px;
+  }
+
+  .article-page .page-cover-media {
+    border-radius: 14px;
   }
 
   .article-page .page-cover-image img {
@@ -1341,15 +1362,12 @@ html[data-theme="dark"] .podcast-card {
    از ویژگی مستقل «scale» استفاده شده تا با transform پارالاکس تداخل نکنه.
    فریم (figure) overflow:hidden داره پس عکس از قاب بیرون نمی‌زنه. */
 .article-page .page-cover-image img {
-  transition: scale 1.4s cubic-bezier(0.22, 0.61, 0.36, 1),
-              box-shadow 1.4s cubic-bezier(0.22, 0.61, 0.36, 1);
-  will-change: scale;
+  transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
 }
 
 .article-page .page-cover-image img:hover {
-  scale: 1.045;
-  /* بالا رفتنِ قبلی (translateY) حذف شد؛ فقط زوم ملایم */
-  box-shadow: none !important;
+  transform: scale(1.015) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1357,14 +1375,17 @@ html[data-theme="dark"] .podcast-card {
     transition: none;
   }
   .article-page .page-cover-image img:hover {
-    scale: 1;
+    transform: none !important;
   }
 }
 
 /* ---- کپشن زیر عکس کاور: نوار مستقل با پس‌زمینه‌ی ساده ----
    قبلاً کپشن روی گرادیانتِ قاب می‌افتاد و کم‌رنگ و ناخوانا بود. */
 .article-page .page-cover-image figure figcaption {
-  margin: 4px -4px -4px;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
   padding: 12px 16px;
   background: #fff;
   color: #2b2b2b;
@@ -1381,7 +1402,7 @@ html[data-theme="dark"] .article-page .page-cover-image figure figcaption {
 
 @media (max-width: 768px) {
   .article-page .page-cover-image figure figcaption {
-    margin: 3px -3px -3px;
+    margin: 0;
     padding: 10px 12px;
     font-size: 14px;
     border-radius: 0 0 14px 14px;
@@ -1483,3 +1504,50 @@ html[data-theme="gray"] .sidebar-podcast {
 }
 html[data-theme="gray"] .noys-nav-links a,
 html[data-theme="gray"] .tag-list a { color:#4d5560 !important; }
+
+
+/* =========================================================
+   NOYS — زوم نرم و بدون حرکت عمودی برای تمام تصاویر
+   ========================================================= */
+
+/* تصاویر کاور و تصاویر داخل متن مقاله: فقط زوم بسیار جزئی */
+.article-page .page-cover-image img,
+.article-page .post-markdown-body img {
+  transform: none !important;
+  transform-origin: center center;
+  transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+  will-change: transform;
+}
+
+.article-page .page-cover-image img:hover,
+.article-page .post-markdown-body img:hover {
+  transform: scale(1.015) !important;
+}
+
+/* تصویرهای داخل متن نباید با هاور به بالا حرکت کنند */
+.article-page .post-markdown-body img:hover {
+  box-shadow: 0 10px 24px rgba(255, 242, 0, 0.18) !important;
+}
+
+/* تصویر بندانگشتی صفحه اصلی نیز فقط زوم می‌شود */
+.post-thumbnail-image {
+  transform: none !important;
+  transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+.post-thumbnail:hover .post-thumbnail-image {
+  transform: scale(1.015) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-page .page-cover-image img,
+  .article-page .post-markdown-body img,
+  .post-thumbnail-image {
+    transition: none !important;
+  }
+  .article-page .page-cover-image img:hover,
+  .article-page .post-markdown-body img:hover,
+  .post-thumbnail:hover .post-thumbnail-image {
+    transform: none !important;
+  }
+}

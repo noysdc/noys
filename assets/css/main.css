@@ -458,7 +458,7 @@ footer .copyright {
 }
 
 .content-box > .post:hover {
-  transform: translate(0px, -2px);
+  transform: none;
 
   box-shadow:
     0 15px 45px -10px rgba(10, 16, 34, 0.2);
@@ -592,9 +592,8 @@ footer .copyright {
 }
 
 .article-page .page-cover-image img:hover {
-  transform: translateY(-5px) scale(1.008);
-
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+  transform: none;
+  box-shadow: none;
 }
 
 .article-page .page-cover-image figcaption {

@@ -9,12 +9,13 @@ layout: main
     {% if page.img %}
     <div class="page-cover-image">
       <figure>
-        <img
-          class="page-image"
-          data-noys-parallax
-          src="{{ page.img | prepend: '/assets/img/' | relative_url }}"
-          alt="{{ page.title }}"
-        >
+        <div class="page-cover-media">
+          <img
+            class="page-image"
+            src="{{ page.img | prepend: '/assets/img/' | relative_url }}"
+            alt="{{ page.title }}"
+          >
+        </div>
 
         {% if page.fig-caption %}
         <figcaption>
