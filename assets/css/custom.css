@@ -1504,3 +1504,50 @@ html[data-theme="gray"] .sidebar-podcast {
 }
 html[data-theme="gray"] .noys-nav-links a,
 html[data-theme="gray"] .tag-list a { color:#4d5560 !important; }
+
+
+/* =========================================================
+   NOYS — زوم نرم و بدون حرکت عمودی برای تمام تصاویر
+   ========================================================= */
+
+/* تصاویر کاور و تصاویر داخل متن مقاله: فقط زوم بسیار جزئی */
+.article-page .page-cover-image img,
+.article-page .post-markdown-body img {
+  transform: none !important;
+  transform-origin: center center;
+  transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+  will-change: transform;
+}
+
+.article-page .page-cover-image img:hover,
+.article-page .post-markdown-body img:hover {
+  transform: scale(1.015) !important;
+}
+
+/* تصویرهای داخل متن نباید با هاور به بالا حرکت کنند */
+.article-page .post-markdown-body img:hover {
+  box-shadow: 0 10px 24px rgba(255, 242, 0, 0.18) !important;
+}
+
+/* تصویر بندانگشتی صفحه اصلی نیز فقط زوم می‌شود */
+.post-thumbnail-image {
+  transform: none !important;
+  transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+.post-thumbnail:hover .post-thumbnail-image {
+  transform: scale(1.015) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-page .page-cover-image img,
+  .article-page .post-markdown-body img,
+  .post-thumbnail-image {
+    transition: none !important;
+  }
+  .article-page .page-cover-image img:hover,
+  .article-page .post-markdown-body img:hover,
+  .post-thumbnail:hover .post-thumbnail-image {
+    transform: none !important;
+  }
+}
