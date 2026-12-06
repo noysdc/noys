@@ -15,7 +15,7 @@ Never put secret values in GitHub, source files, chat, or plaintext Worker varia
 Apply `migrations/0001_initial.sql` first, then `migrations/0002_page_views.sql` to the dedicated D1 database. The second migration is additive and preserves the existing `events` table.
 
 ## Routes
-- `POST /api/v1/analytics/page-view`: accepts privacy-minimized page-view events from `https://persianpod.ir` only; stores HMAC identifiers, page path, referrer hostname, and UTM labels (never raw IP or full URL)
+- `POST /api/v1/analytics/page-view`: accepts privacy-minimized page-view events from `https://noysdc.ir` only; stores HMAC identifiers, page path, referrer hostname, and UTM labels (never raw IP or full URL)
 - `OPTIONS /api/v1/analytics/page-view`: CORS preflight
 - `GET /admin/login/`: login page
 - `POST /admin/api/login`: validates PIN and creates a D1-backed session
