@@ -12,9 +12,11 @@ A single-file Cloudflare Worker for the private NOYS admin area. The login page,
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
 ## Required database
-Apply `migrations/0001_initial.sql` to the dedicated D1 database before deploying.
+Apply `migrations/0001_initial.sql` first, then `migrations/0002_page_views.sql` to the dedicated D1 database. The second migration is additive and preserves the existing `events` table.
 
 ## Routes
+- `POST /api/v1/analytics/page-view`: accepts privacy-minimized page-view events from `https://persianpod.ir` only; stores HMAC identifiers, page path, referrer hostname, and UTM labels (never raw IP or full URL)
+- `OPTIONS /api/v1/analytics/page-view`: CORS preflight
 - `GET /admin/login/`: login page
 - `POST /admin/api/login`: validates PIN and creates a D1-backed session
 - `POST /admin/api/logout`: revokes current session
@@ -23,4 +25,4 @@ Apply `migrations/0001_initial.sql` to the dedicated D1 database before deployin
 - `GET /admin/ads/`: advertising overview
 
 ## Important current limitation
-The overview and advertising pages are currently design previews. They do not yet display live analytics, edit campaigns, or save changes. The Worker has not been deployed. Test on the `workers.dev` address first; do not attach the production `noysd c.ir/admin*` route until staging and security tests pass.
+The overview and advertising pages are still design previews and do not yet display live analytics, edit campaigns, or save changes. The page-view collection endpoint is implemented but requires migration `0002_page_views.sql` and a test event before it is considered operational. Test on the `workers.dev` address first; do not attach a production custom-domain route until staging and security tests pass.
