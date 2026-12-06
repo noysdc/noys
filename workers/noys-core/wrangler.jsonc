@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "noys-core-db",
-      "database_id": "REPLACE_AFTER_CREATING_DEDICATED_D1",
+      "database_id": "a659b8e9-e234-49c8-a258-35a5ea2bf0fa",
       "migrations_dir": "migrations"
     }
   ],
