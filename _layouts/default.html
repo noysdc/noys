@@ -46,7 +46,7 @@
     {%- if ep.audio and ep.audio != "" and noys_pl_dup == false -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ ep.url | default: "/podcast/" | jsonify }}}
+      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }}}
     {%- endif -%}
   {%- endfor -%}
   {%- for p in site.posts -%}
