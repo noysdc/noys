@@ -138,10 +138,10 @@ async function analyticsOverview(request, env) {
   const since = now - range * 86400;
   try {
     const [totals, daily, topPages, sources] = await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=?").bind(since).first(),
-      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
-      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
-      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY source ORDER BY views DESC LIMIT 6").bind(since).all()
+      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%'").bind(since).first(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
+      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
+      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY source ORDER BY views DESC LIMIT 6").bind(since).all()
     ]);
     const totalViews = Number(totals?.total_views || 0);
     return json({
