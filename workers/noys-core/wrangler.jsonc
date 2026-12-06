@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "noys-core",
+  "name": "noysdc-ir-core",
   "main": "src/index.js",
   "compatibility_date": "2026-12-06",
   "assets": {
