@@ -13,7 +13,6 @@ D1 binding: `DB` → `noys-core-db`
 
 Required Worker Secrets:
 - `ADMIN_PIN`: the owner's fixed 8-digit PIN
-- `SESSION_SECRET`: independent random secret, at least 32 random bytes
 - `RATE_LIMIT_SECRET`: another independent random secret, at least 32 random bytes
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
