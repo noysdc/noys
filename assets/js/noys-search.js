@@ -210,7 +210,6 @@
     var index = null;
     var timer = null;
     var trackTimer = null;
-    var lastTrackedQuery = "";
 
     function setStatus(msg) { status.textContent = msg; }
 
@@ -227,8 +226,7 @@
       if (trackTimer) clearTimeout(trackTimer);
       trackTimer = setTimeout(function () {
         var cleanQuery = String(q || '').trim();
-        if (!cleanQuery || cleanQuery === lastTrackedQuery) return;
-        lastTrackedQuery = cleanQuery;
+        if (!cleanQuery) return;
         if (root.NOYS_ANALYTICS) {
           var bucket = cleanQuery.length < 4 ? 'short' : (cleanQuery.length < 10 ? 'medium' : 'long');
           root.NOYS_ANALYTICS.track('search_used', {
