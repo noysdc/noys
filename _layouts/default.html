@@ -581,8 +581,11 @@
       audioEl.addEventListener('error', function () { msg.hidden = false; });
       var playEventSent = false;
       var progressSent = {};
+      var lastAudioTime = 0;
+      var listenedSeconds = 0;
       audioEl.addEventListener('playing', function () {
         msg.hidden = true;
+        lastAudioTime = audioEl.currentTime || 0;
         if (!playEventSent && window.NOYS_ANALYTICS) {
           playEventSent = true;
           window.NOYS_ANALYTICS.track('audio_play', {
@@ -592,8 +595,23 @@
         }
       });
       audioEl.addEventListener('timeupdate', function () {
-        if (!window.NOYS_ANALYTICS || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
-        var percent = Math.floor((audioEl.currentTime / audioEl.duration) * 100);
+        if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        var delta = audioEl.currentTime - lastAudioTime;
+        if (!audioEl.paused && !audioEl.seeking && delta > 0 && delta <= 2.5) listenedSeconds += delta;
+        lastAudioTime = audioEl.currentTime;
+        var percent = Math.max(1, Math.min(100, Math.floor((audioEl.currentTime / audioEl.duration) * 100)));
+        if (listenedSeconds >= 30 && window.NOYS_ANALYTICS) {
+          var chunks = Math.floor(listenedSeconds / 30);
+          listenedSeconds -= chunks * 30;
+          for (var c = 0; c < chunks; c++) {
+            window.NOYS_ANALYTICS.track('audio_progress', {
+              content_id: contentId || window.location.pathname || '/podcast/',
+              progress_percent: percent,
+              metadata: { player: 'floating', listened_seconds_bucket: 30 }
+            });
+          }
+        }
+        if (!window.NOYS_ANALYTICS) return;
         [25, 50, 75, 90, 100].forEach(function (mark) {
           if (percent >= mark && !progressSent[mark]) {
             progressSent[mark] = true;
