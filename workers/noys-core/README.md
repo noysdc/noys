@@ -28,7 +28,8 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Event payloads are size-limited (4 KiB), field-validated, and metadata-allowlisted. Event requests are limited to 90/minute and page views to 180/minute per HMAC-hashed IP; the raw IP is not stored.
 - The floating podcast player records one start per playback instance, active listening in 30-second increments, and progress milestones at 25/50/75/90/100%. The listening-time total is an estimate of active playback time, not proof that the audio was heard attentively.
 - Search tracking records the number of results and a coarse query-length bucket only; it never sends or stores the search phrase.
-- Page-view records contain timestamp, HMAC-hashed visitor/session identifiers, pathname, referrer hostname, and UTM labels.
+- Page-view records contain timestamp, HMAC-hashed visitor/session identifiers, pathname, referrer hostname, and UTM labels (`utm_source`, `utm_medium`, `utm_campaign`).
+- Standard UTM campaign-link templates for Telegram, Substack, Threads, and Instagram are maintained in `docs/analytics/utm-links.md`. Google organic traffic is identified through referrer data and Search Console, not manually tagged.
 - Raw IP addresses, full referrer URLs, full query strings, and user-agent strings are not stored.
 - The website keeps its random anonymous visitor identifier in local storage for up to 365 days; its session identifier is separate and has a 12-hour expiry.
 - The authenticated overview API provides totals, distinct visitor hashes, daily counts, top paths, and traffic sources for 7/30/90/365-day ranges.
@@ -47,7 +48,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 ## Still pending
 - Advertising impression/click collection and campaign reporting belong to the next project stage.
 - Telegram notifications and scheduled reports are not yet implemented.
-- Google Search Console ownership verification and account-level indexing review must be completed by the site owner.
+- Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
 
 ## Deployment and security
