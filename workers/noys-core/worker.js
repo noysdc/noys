@@ -130,6 +130,84 @@ async function analyticsPageView(request, env) {
   return json({ ok: true }, 202, cors);
 }
 
+
+const ANALYTICS_EVENT_TYPES = new Set(["audio_play", "audio_progress", "search_used"]);
+const EVENT_METADATA_KEYS = new Set(["player", "source", "duration_bucket", "query_length_bucket"]);
+async function analyticsEvent(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const cors = {
+    "access-control-allow-origin": ANALYTICS_ORIGIN,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "Analytics is not configured" }, 503, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid payload" }, 400, cors); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
+  const eventType = typeof body.event_type === "string" ? body.event_type : "";
+  const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  if (!ANALYTICS_EVENT_TYPES.has(eventType) ||
+      !/^[A-Za-z0-9-]{16,64}$/.test(visitorId) ||
+      !/^[A-Za-z0-9-]{16,64}$/.test(sessionId)) {
+    return json({ error: "Invalid event fields" }, 400, cors);
+  }
+  const contentId = analyticsLabel(body.content_id, 180);
+  if ((eventType === "audio_play" || eventType === "audio_progress") &&
+      (!contentId || !/^\/[A-Za-z0-9\/_-]*$/.test(contentId))) {
+    return json({ error: "Invalid content identifier" }, 400, cors);
+  }
+  let progress = null;
+  if (eventType === "audio_progress") {
+    progress = Number(body.progress_percent);
+    if (!Number.isInteger(progress) || progress < 1 || progress > 100) return json({ error: "Invalid progress" }, 400, cors);
+  }
+  let resultCount = null;
+  if (eventType === "search_used") {
+    resultCount = Number(body.result_count);
+    if (!Number.isInteger(resultCount) || resultCount < 0 || resultCount > 10000) return json({ error: "Invalid result count" }, 400, cors);
+  }
+  const metadata = {};
+  if (body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)) {
+    for (const [key, value] of Object.entries(body.metadata)) {
+      if (!EVENT_METADATA_KEYS.has(key)) continue;
+      if (typeof value === "string") metadata[key] = value.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 40);
+      else if (Number.isInteger(value) && value >= 0 && value <= 100000) metadata[key] = value;
+    }
+  }
+  const metadataJson = Object.keys(metadata).length ? JSON.stringify(metadata) : null;
+  const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
+  const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const ipHash = ip ? await hmac("event-ip:" + ip, env.RATE_LIMIT_SECRET) : null;
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    if (ipHash) {
+      const limit = await env.DB.prepare(
+        "INSERT INTO analytics_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+        "ON CONFLICT(ip_hash) DO UPDATE SET " +
+        "request_count=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN 1 ELSE analytics_rate_limits.request_count+1 END, " +
+        "window_start=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN excluded.window_start ELSE analytics_rate_limits.window_start END " +
+        "RETURNING request_count"
+      ).bind(ipHash, now).first();
+      if (Number(limit?.request_count || 0) > 90) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
+    }
+    await env.DB.prepare(
+      "INSERT INTO events(event_type,occurred_at,content_id,progress_percent,result_count,visitor_hash,session_hash,metadata_json) VALUES(?,?,?,?,?,?,?,?)"
+    ).bind(eventType, now, contentId, progress, resultCount, visitorHash, sessionHash, metadataJson).run();
+  } catch {
+    return json({ error: "Event could not be stored" }, 503, cors);
+  }
+  return json({ ok: true }, 202, cors);
+}
+
 async function analyticsOverview(request, env) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
@@ -250,6 +328,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
+    if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
     if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
     if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
 
