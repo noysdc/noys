@@ -9,7 +9,7 @@ eyebrow: خانه‌ی پادکست‌های فارسی
 title: دنبال یه پادکست خوب می‌گردی؟
 description: توی پرشین‌پاد بین کلی پادکست فارسی بگرد، موضوعی که دوست داری رو پیدا کن و پادکست بعدیت رو انتخاب کن.
 cta: بریم پرشین‌پاد
-url: "https://persianpod.ir/"
+url: "https://noysdc.ir/ads/persianpod/"
 
 placements:
   homepage-feed: true
