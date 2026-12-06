@@ -81,10 +81,60 @@ function loginPage() {
   return html("<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>ورود مدیریت | NOYS</title>\n<style>\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.25),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.10),transparent 32%),#090b12;color:#f5f6fa;font:14px/2 'Vazirmatn RD',sans-serif}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%)}\n.box{position:relative;width:min(92vw,420px);padding:38px 34px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.065);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);text-align:center}\n.logo{display:block;width:min(210px,75%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 24px;filter:brightness(0) invert(1)}\n.muted{color:#a8adbb;font-size:12px}\nh1{font-size:22px;margin:0 0 4px;font-weight:800}\nlabel{display:block;text-align:right;margin:24px 0 7px}\ninput{width:100%;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.22);color:white;font:22px 'Vazirmatn RD',sans-serif;letter-spacing:7px;text-align:center;outline:none}\ninput:focus{border-color:rgba(255,242,0,.6);box-shadow:0 0 0 3px rgba(255,242,0,.10)}\nbutton{width:100%;margin-top:17px;padding:12px;border:1px solid rgba(255,242,0,.55);border-radius:13px;background:rgba(255,242,0,.94);color:#111;font:700 15px 'Vazirmatn RD',sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(255,242,0,.12)}\nbutton:hover{transform:translateY(-1px);background:#fff76b}\n.error{color:#ff9999;min-height:25px;font-size:12px;margin-top:8px}\n@media(max-width:480px){.box{padding:30px 22px;border-radius:22px}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.box{background:#171a23}}\n</style>\n</head>\n<body>\n<main class=\"box\">\n<img class=\"logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\">\n<h1>ورود به پنل مدیریت</h1>\n<div class=\"muted\">دسترسی خصوصی · NOYS Core</div>\n<form id=\"f\">\n<label for=\"pin\">کد امنیتی هشت‌رقمی</label>\n<input id=\"pin\" name=\"pin\" type=\"password\" inputmode=\"numeric\" pattern=\"[0-9]{8}\" maxlength=\"8\" autocomplete=\"one-time-code\" required>\n<div class=\"error\" id=\"err\" role=\"alert\"></div>\n<button type=\"submit\">ورود به پنل</button>\n</form>\n</main>\n<script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>\n</body></html>");
 }
 
+
+const ANALYTICS_ORIGIN = "https://persianpod.ir";
+function analyticsLabel(value, max = 100) {
+  if (typeof value !== "string") return null;
+  const cleaned = value.replace(/[\\u0000-\\u001f\\u007f]/g, "").trim().slice(0, max);
+  return cleaned || null;
+}
+async function analyticsPageView(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const cors = {
+    "access-control-allow-origin": ANALYTICS_ORIGIN,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "Analytics is not configured" }, 503, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid payload" }, 400, cors); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
+  const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  const path = analyticsLabel(body.path, 300);
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(visitorId) || !/^[A-Za-z0-9-]{16,64}$/.test(sessionId) ||
+      !path || !path.startsWith("/") || path.includes("?") || path.includes("#") || path.startsWith("//")) {
+    return json({ error: "Invalid event fields" }, 400, cors);
+  }
+  let referrerHost = analyticsLabel(body.referrer_host, 253);
+  if (referrerHost && (!/^[a-z0-9.-]+$/i.test(referrerHost) || referrerHost.toLowerCase() === "persianpod.ir")) referrerHost = null;
+  const source = analyticsLabel(body.utm_source, 100);
+  const medium = analyticsLabel(body.utm_medium, 100);
+  const campaign = analyticsLabel(body.utm_campaign, 120);
+  const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
+  const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    await env.DB.prepare("INSERT INTO page_views(occurred_at,visitor_hash,session_hash,path,referrer_host,utm_source,utm_medium,utm_campaign) VALUES(?,?,?,?,?,?,?,?)")
+      .bind(now, visitorHash, sessionHash, path, referrerHost, source, medium, campaign).run();
+  } catch {
+    return json({ error: "Event could not be stored" }, 503, cors);
+  }
+  return json({ ok: true }, 202, cors);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
     if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
 
