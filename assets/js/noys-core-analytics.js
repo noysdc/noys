@@ -97,6 +97,8 @@
       visitor_id: visitorId,
       session_id: sessionId,
       content_id: typeof fields.content_id === "string" ? fields.content_id : "",
+      campaign_id: typeof fields.campaign_id === "string" ? fields.campaign_id : "",
+      placement: typeof fields.placement === "string" ? fields.placement : "",
       progress_percent: fields.progress_percent,
       result_count: fields.result_count,
       metadata: fields.metadata || {}
