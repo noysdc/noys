@@ -132,7 +132,7 @@ async function analyticsPageView(request, env) {
 
 
 const ANALYTICS_EVENT_TYPES = new Set(["audio_play", "audio_progress", "search_used"]);
-const EVENT_METADATA_KEYS = new Set(["player", "source", "duration_bucket", "query_length_bucket"]);
+const EVENT_METADATA_KEYS = new Set(["player", "source", "duration_bucket", "query_length_bucket", "listened_seconds_bucket"]);
 async function analyticsEvent(request, env) {
   const origin = request.headers.get("origin") || "";
   if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
@@ -250,13 +250,14 @@ async function analyticsPodcastOverview(request, env) {
       env.DB.prepare("SELECT COUNT(DISTINCT visitor_hash) AS total FROM events WHERE event_type='audio_play' AND occurred_at>=?").bind(since).first(),
       env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(AVG(result_count),0) AS average_results FROM events WHERE event_type='search_used' AND occurred_at>=?").bind(since).first(),
       env.DB.prepare("SELECT content_id, COUNT(*) AS starts, COUNT(DISTINCT visitor_hash) AS listeners FROM events WHERE event_type='audio_play' AND occurred_at>=? GROUP BY content_id ORDER BY starts DESC, content_id ASC LIMIT 10").bind(since).all(),
-      env.DB.prepare("SELECT progress_percent, COUNT(*) AS events FROM events WHERE event_type='audio_progress' AND occurred_at>=? GROUP BY progress_percent ORDER BY progress_percent ASC").bind(since).all()
+      env.DB.prepare("SELECT progress_percent, COUNT(*) AS events FROM events WHERE event_type='audio_progress' AND occurred_at>=? AND json_extract(metadata_json,'$.listened_seconds_bucket') IS NULL GROUP BY progress_percent ORDER BY progress_percent ASC").bind(since).all()
     ]);
     return json({
       range,
       updated_at: Math.floor(Date.now() / 1000),
       audio_starts: Number(plays?.total || 0),
       unique_listeners: Number(listeners?.total || 0),
+      listened_seconds: Number((await env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(metadata_json,'$.listened_seconds_bucket') AS INTEGER)),0) AS total FROM events WHERE event_type='audio_progress' AND occurred_at>=?").bind(since).first())?.total || 0),
       searches: Number(searches?.total || 0),
       average_search_results: Math.round(Number(searches?.average_results || 0) * 10) / 10,
       top_episodes: topEpisodes.results || [],
