@@ -37,7 +37,7 @@
     }
   }
 
-  var visitorId = storedId(window.localStorage, "noys_core_visitor", 24 * 60 * 60 * 1000);
+  var visitorId = storedId(window.localStorage, "noys_core_visitor", 365 * 24 * 60 * 60 * 1000);
   var sessionId = storedId(window.sessionStorage, "noys_core_session", 12 * 60 * 60 * 1000);
   var lastPath = "";
 
