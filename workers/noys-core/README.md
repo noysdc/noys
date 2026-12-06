@@ -15,12 +15,17 @@ Never put secret values in GitHub, source files, chat, or plaintext Worker varia
 Apply migrations in order, only to the dedicated NOYS D1 database:
 1. `migrations/0001_initial.sql`
 2. `migrations/0002_page_views.sql`
+3. `migrations/0003_analytics_rate_limits.sql`
 
-Migration 0002 is additive and preserves the existing `events` table.
+Migration 0002 adds page views. Migration 0003 adds only a hashed-IP rate-limit table; it does not alter or delete existing analytics records.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
 - `OPTIONS /api/v1/analytics/page-view`: CORS preflight.
+- `POST /api/v1/analytics/event`: accepts the allowlisted `audio_play`, `audio_progress`, and `search_used` events from the NOYS website.
+- `OPTIONS /api/v1/analytics/event`: CORS preflight.
+- Event visitor/session identifiers are HMAC-hashed. The collector stores no raw search query, audio URL, IP address, or user-agent.
+- Event payloads are size-limited, field-validated, metadata-allowlisted, and rate-limited to 90 requests per minute per hashed IP.
 - Page-view records contain timestamp, HMAC-hashed visitor/session identifiers, pathname, referrer hostname, and UTM labels.
 - Raw IP addresses, full referrer URLs, full query strings, and user-agent strings are not stored.
 - The website keeps its random anonymous visitor identifier in local storage for up to 365 days; its session identifier is separate and has a 12-hour expiry.
@@ -32,13 +37,15 @@ Migration 0002 is additive and preserves the existing `events` table.
 - `POST /admin/api/login`: validates PIN and creates a D1-backed session
 - `POST /admin/api/logout`: revokes current session
 - `GET /admin/api/me`: session status
-- `GET /admin/api/analytics/overview?range=30`: authenticated analytics overview
+- `GET /admin/api/analytics/overview?range=30`: authenticated page-view analytics overview
+- `GET /admin/api/analytics/podcast?range=30`: authenticated audio starts, unique listeners, active listening seconds, listening milestones, top episodes, and search totals
 - `GET /admin/`: admin dashboard
 - `GET /admin/ads/`: advertising dashboard preview
 
-## Not implemented yet
-- The `events` table is reserved for audio, search, and advertising events; those event collectors and reporting APIs are not yet implemented.
+## Still pending
+- Advertising impression/click collection and campaign reporting belong to the next project stage.
 - Telegram notifications and scheduled reports are not yet implemented.
+- Google Search Console ownership verification and account-level indexing review must be completed by the site owner.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
 
 ## Deployment and security
