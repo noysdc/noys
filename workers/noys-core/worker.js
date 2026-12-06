@@ -357,6 +357,50 @@ function dashboardWithAnalytics() {
   const number = (value) => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
   const range = $('#analytics-range');
   const metrics = document.querySelectorAll('.grid .metric');
+  let latestOverview = null;
+  let latestPodcast = null;
+  const exportButton = document.createElement('button');
+  exportButton.type = 'button';
+  exportButton.className = 'pill';
+  exportButton.textContent = 'خروجی CSV';
+  exportButton.disabled = true;
+  document.querySelector('.actions')?.appendChild(exportButton);
+  function csvCell(value) {
+    let text = String(value ?? '');
+    if (/^[=+@-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  function downloadCsv(rows, filename) {
+    const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  exportButton.addEventListener('click', () => {
+    if (!latestOverview) return;
+    const rows = [['بخش','شاخص','مقدار','جزئیات']];
+    rows.push(['بازدید','کل بازدید',latestOverview.total_views,'']);
+    rows.push(['بازدید','بازدیدکننده یکتا',latestOverview.unique_visitors,'']);
+    rows.push(['بازدید','میانگین روزانه',latestOverview.average_per_day,'']);
+    rows.push(['بازدید','صفحات دارای بازدید',latestOverview.pages_count,'']);
+    (latestOverview.daily || []).forEach(item => rows.push(['روند روزانه',item.day,item.views,'بازدید']));
+    (latestOverview.top_pages || []).forEach(item => rows.push(['صفحات پربازدید',item.path,item.views,'بازدید']));
+    (latestOverview.sources || []).forEach(item => rows.push(['منابع ورودی',item.source,item.views,'بازدید']));
+    if (latestPodcast) {
+      rows.push(['پادکست','شروع پخش',latestPodcast.audio_starts,'']);
+      rows.push(['پادکست','شنونده یکتا',latestPodcast.unique_listeners,'']);
+      rows.push(['پادکست','ثانیه شنیده‌شده',latestPodcast.listened_seconds,'']);
+      rows.push(['جست‌وجو','تعداد جست‌وجو',latestPodcast.searches,'']);
+      (latestPodcast.top_episodes || []).forEach(item => rows.push(['اپیزودها',item.content_id,item.starts,'شروع پخش؛ شنونده یکتا: '+item.listeners]));
+      (latestPodcast.listening_milestones || []).forEach(item => rows.push(['پیشرفت شنیدن',item.progress_percent+'٪',item.events,'رویداد']));
+    }
+    downloadCsv(rows, 'noys-analytics-' + range.value + 'd.csv');
+  });
   const notice = $('.notice');
   const chart = $('.chart');
   const topBody = $('.two .card table tbody');
@@ -395,6 +439,8 @@ function dashboardWithAnalytics() {
       const response = await fetch('/admin/api/analytics/overview?range=' + encodeURIComponent(range.value), {credentials:'same-origin', cache:'no-store'});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'دریافت آمار ناموفق بود');
+      latestOverview = data;
+      exportButton.disabled = false;
       metrics[0].textContent = number(data.total_views);
       metrics[1].textContent = number(data.unique_visitors);
       metrics[2].textContent = number(data.average_per_day);
@@ -458,6 +504,7 @@ function dashboardWithAnalytics() {
       const response = await fetch('/admin/api/analytics/podcast?range=' + encodeURIComponent(range.value), { credentials:'same-origin', cache:'no-store' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'گزارش در دسترس نیست');
+      latestPodcast = data;
       cards[0].textContent = number(data.audio_starts);
       cards[1].textContent = number(data.unique_listeners);
       cards[2].textContent = number(Math.round((data.listened_seconds || 0) / 60));
@@ -497,6 +544,34 @@ function adsDashboardWithAnalytics() {
   if (actions) actions.prepend(range);
   const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let latestData = null;
+  const exportButton = root.createElement('button');
+  exportButton.type = 'button';
+  exportButton.className = 'btn';
+  exportButton.textContent = 'خروجی CSV';
+  exportButton.disabled = true;
+  if (actions) actions.appendChild(exportButton);
+  function csvCell(value) {
+    let text = String(value ?? '');
+    if (/^[=+@-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  exportButton.addEventListener('click', () => {
+    if (!latestData) return;
+    const rows = [['بخش','کمپین','جایگاه','نمایش','کلیک','CTR','تاریخ']];
+    (latestData.by_campaign || []).forEach(item => rows.push(['کمپین',item.campaign_id,'',item.impressions,item.clicks,item.ctr+'٪','']));
+    (latestData.by_placement || []).forEach(item => rows.push(['جایگاه','',item.placement,item.impressions,item.clicks,item.ctr+'٪','']));
+    (latestData.daily || []).forEach(item => rows.push(['روزانه','','',item.impressions,item.clicks,item.ctr+'٪',item.day]));
+    const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+    const link = root.createElement('a');
+    link.href = url;
+    link.download = 'noys-ads-' + range.value + 'd.csv';
+    root.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   const stats = root.querySelectorAll('.stats .card');
   const campaignSection = root.querySelector('.section:not(.card) .campaign');
   const campaignHeading = root.querySelector('.section:not(.card) .section-head .sub');
@@ -508,6 +583,8 @@ function adsDashboardWithAnalytics() {
       const response = await fetch('/admin/api/analytics/ads?range=' + encodeURIComponent(range.value), {credentials:'same-origin',cache:'no-store'});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'گزارش تبلیغات دریافت نشد');
+      latestData = data;
+      exportButton.disabled = false;
       if (stats[0]) {
         const label = stats[0].querySelector('.k');
         const value = stats[0].querySelector('.v');
