@@ -41,27 +41,31 @@
   var visitorId = storedId(window.localStorage, "noys_core_visitor", 365 * 24 * 60 * 60 * 1000);
   var sessionId = storedId(window.sessionStorage, "noys_core_session", 12 * 60 * 60 * 1000);
   var lastPath = "";
+  var attributionPending = true;
+  var initialAttribution = { referrer_host: "", utm_source: "", utm_medium: "", utm_campaign: "" };
+  try {
+    if (document.referrer) initialAttribution.referrer_host = new URL(document.referrer).hostname;
+    var initialParams = new URLSearchParams(window.location.search);
+    initialAttribution.utm_source = initialParams.get("utm_source") || "";
+    initialAttribution.utm_medium = initialParams.get("utm_medium") || "";
+    initialAttribution.utm_campaign = initialParams.get("utm_campaign") || "";
+  } catch (_) {}
 
   function sendPageView() {
     var path = window.location.pathname || "/";
     if (path === lastPath) return;
     lastPath = path;
 
-    var referrerHost = "";
-    try {
-      if (document.referrer) referrerHost = new URL(document.referrer).hostname;
-    } catch (_) {}
-
-    var params = new URLSearchParams(window.location.search);
     var payload = {
       visitor_id: visitorId,
       session_id: sessionId,
       path: path,
-      referrer_host: referrerHost,
-      utm_source: params.get("utm_source") || "",
-      utm_medium: params.get("utm_medium") || "",
-      utm_campaign: params.get("utm_campaign") || ""
+      referrer_host: attributionPending ? initialAttribution.referrer_host : "",
+      utm_source: attributionPending ? initialAttribution.utm_source : "",
+      utm_medium: attributionPending ? initialAttribution.utm_medium : "",
+      utm_campaign: attributionPending ? initialAttribution.utm_campaign : ""
     };
+    attributionPending = false;
     var body = JSON.stringify(payload);
 
     // Use fetch instead of sendBeacon so the server response is observable.
