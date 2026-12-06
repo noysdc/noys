@@ -161,7 +161,7 @@ async function analyticsEvent(request, env) {
   }
   const contentId = analyticsLabel(body.content_id, 180);
   if ((eventType === "audio_play" || eventType === "audio_progress") &&
-      (!contentId || !/^\/[A-Za-z0-9\/_-]*$/.test(contentId))) {
+      (!contentId || (!contentId.startsWith("/") || contentId.startsWith("//") || /[?#\\\u0000-\u001f\u007f]/.test(contentId)))) {
     return json({ error: "Invalid content identifier" }, 400, cors);
   }
   let progress = null;
