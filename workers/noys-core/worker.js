@@ -187,17 +187,13 @@ function dashboardWithAnalytics() {
     const line = points.length > 1 ? 'M' + points.join(' L') : '';
     const area = points.length > 1 ? line + ' L876 185 L24 185 Z' : '';
     const markers = coords.map(point =>
-      '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="5" fill="#fff200" stroke="#090b12" stroke-width="2"><title>' + number(point.value) + ' بازدید</title></circle>'
+      '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (coords.length === 1 ? '7' : '5') + '" fill="#fff200" stroke="#090b12" stroke-width="2"><title>' + number(point.value) + ' بازدید</title></circle>'
     ).join('');
     const grid = '<g stroke="rgba(255,255,255,.12)" stroke-width="1"><path d="M0 35H900M0 85H900M0 135H900M0 185H900"/></g>';
-    const singleDay = coords.length === 1
-      ? '<rect x="410" y="' + coords[0].y.toFixed(1) + '" width="80" height="' + (180 - coords[0].y).toFixed(1) + '" rx="9" fill="rgba(255,242,0,.28)" stroke="#fff200" stroke-width="2"/>' +
-        '<text x="450" y="' + Math.max(25, coords[0].y - 12).toFixed(1) + '" fill="#fff200" font-size="17" font-weight="700" text-anchor="middle">' + number(coords[0].value) + ' بازدید</text>'
-      : '';
     const plot = points.length > 1
       ? (area ? '<path d="' + area + '" fill="rgba(255,242,0,.09)"/>' : '') +
         '<path d="' + line + '" fill="none" stroke="#fff200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-      : singleDay;
+      : '';
     const empty = '<text x="450" y="112" fill="#a8adbb" font-size="15" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
     const summary = points.length
       ? '<text x="450" y="215" fill="#a8adbb" font-size="11" text-anchor="middle">' + safe(items.length) + ' روز دارای داده</text>'
