@@ -74,7 +74,8 @@ permalink: /podcast/
             onclick='NOYS_PLAY_PODCAST({
               audio: {{ post.podcast_audio | jsonify }},
               title: {{ post.title | jsonify }},
-              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify }}
+              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify }},
+              contentId: {{ post.url | jsonify }}
             })'
           >▶ پخش اپیزود</button>
           {% else %}
@@ -113,7 +114,8 @@ permalink: /podcast/
           onclick='NOYS_PLAY_PODCAST({
             audio: {{ ep.audio | jsonify }},
             title: {{ ep.title | jsonify }},
-            cover: {{ ep.img | prepend: "/assets/img/" | relative_url | jsonify }}
+            cover: {{ ep.img | prepend: "/assets/img/" | relative_url | jsonify }},
+            contentId: {{ ep.url | default: "/podcast/" | jsonify }}
           })'
         >▶ پخش اپیزود</button>
         {% endif %}
@@ -151,7 +153,8 @@ permalink: /podcast/
           onclick='NOYS_PLAY_PODCAST({
             audio: {{ ep.audio | jsonify }},
             title: {{ ep.title | jsonify }},
-            cover: {{ ep.img | jsonify }}
+            cover: {{ ep.img | jsonify }},
+            contentId: {{ ep.url | default: "/podcast/" | jsonify }}
           })'
         >▶ پخش اپیزود</button>
         {% endif %}
