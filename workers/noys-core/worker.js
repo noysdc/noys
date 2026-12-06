@@ -261,28 +261,37 @@ async function analyticsOverview(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const since = now - range * 86400;
   try {
-    const [totals, daily, topPages, sources] = await Promise.all([
+    const queries = await Promise.allSettled([
       env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%'").bind(since).first(),
       env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
       env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
-      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY source ORDER BY views DESC LIMIT 6").bind(since).all()
+      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END ORDER BY views DESC LIMIT 6").bind(since).all()
     ]);
-    const totalViews = Number(totals?.total_views || 0);
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const daily = queries[1].status === "fulfilled" ? queries[1].value : { results: [] };
+    const topPages = queries[2].status === "fulfilled" ? queries[2].value : { results: [] };
+    const sources = queries[3].status === "fulfilled" ? queries[3].value : { results: [] };
+    const totalViews = Number(totals.total_views || 0);
     return json({
       range,
       updated_at: now,
       total_views: totalViews,
-      unique_visitors: Number(totals?.unique_visitors || 0),
-      pages_count: Number(totals?.pages_count || 0),
+      unique_visitors: Number(totals.unique_visitors || 0),
+      pages_count: Number(totals.pages_count || 0),
       average_per_day: Math.round((totalViews / range) * 10) / 10,
       daily: daily.results || [],
       top_pages: topPages.results || [],
-      sources: sources.results || []
+      sources: sources.results || [],
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
     }, 200, { "cache-control": "no-store" });
-  } catch {
+  } catch (error) {
+    console.error("NOYS analytics overview query failed", error);
     return json({ error: "آمار در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
   }
 }
+
+
 
 
 
@@ -292,33 +301,42 @@ async function analyticsAdsOverview(request, env) {
   const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const since = Math.floor(Date.now() / 1000) - range * 86400;
   try {
-    const [totals, campaigns, placements, daily] = await Promise.all([
+    const queries = await Promise.allSettled([
       env.DB.prepare("SELECT SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=?").bind(since).first(),
       env.DB.prepare("SELECT campaign_id, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY campaign_id ORDER BY impressions DESC, clicks DESC, campaign_id ASC").bind(since).all(),
       env.DB.prepare("SELECT placement, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY placement ORDER BY impressions DESC, placement ASC").bind(since).all(),
       env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all()
     ]);
-    const impressions = Number(totals?.impressions || 0);
-    const clicks = Number(totals?.clicks || 0);
-    const withCtr = rows => (rows || []).map(row => {
-      const shown = Number(row.impressions || 0);
-      const clicked = Number(row.clicks || 0);
-      return { ...row, impressions: shown, clicks: clicked, ctr: shown ? Math.round(clicked * 10000 / shown) / 100 : 0 };
-    });
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const withCtr = result => {
+      const rows = result.status === "fulfilled" ? (result.value?.results || []) : [];
+      return rows.map(row => {
+        const shown = Number(row.impressions || 0);
+        const clicked = Number(row.clicks || 0);
+        return { ...row, impressions: shown, clicks: clicked, ctr: shown ? Math.round(clicked * 10000 / shown) / 100 : 0 };
+      });
+    };
+    const impressions = Number(totals.impressions || 0);
+    const clicks = Number(totals.clicks || 0);
     return json({
       range,
       updated_at: Math.floor(Date.now() / 1000),
       impressions,
       clicks,
       ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0,
-      by_campaign: withCtr(campaigns.results),
-      by_placement: withCtr(placements.results),
-      daily: withCtr(daily.results)
+      by_campaign: withCtr(queries[1]),
+      by_placement: withCtr(queries[2]),
+      daily: withCtr(queries[3]),
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
     }, 200, { "cache-control": "no-store" });
-  } catch {
+  } catch (error) {
+    console.error("NOYS analytics ads query failed", error);
     return json({ error: "گزارش تبلیغات در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
   }
 }
+
+
 
 async function analyticsPodcastOverview(request, env) {
   const url = new URL(request.url);
@@ -349,6 +367,76 @@ async function analyticsPodcastOverview(request, env) {
   }
 }
 
+
+async function analyticsCsvExport(request, env, reportType) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const csvCell = value => {
+    let cell = String(value ?? "");
+    if (/^[=+@-]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  };
+  const rows = reportType === "ads"
+    ? [["بخش","کمپین","جایگاه","نمایش","کلیک","CTR","تاریخ"]]
+    : [["بخش","شاخص","مقدار","جزئیات"]];
+  try {
+    const response = reportType === "ads"
+      ? await analyticsAdsOverview(request, env)
+      : await analyticsOverview(request, env);
+    const data = await response.json();
+    if (!response.ok) return json({ error: data.error || "گزارش آماده نیست." }, response.status);
+    if (reportType === "ads") {
+      rows.push(["جمع کل","","",data.impressions,data.clicks,String(data.ctr) + "٪",""]);
+      (data.by_campaign || []).forEach(item => rows.push(["کمپین",item.campaign_id,"",item.impressions,item.clicks,String(item.ctr) + "٪",""]));
+      (data.by_placement || []).forEach(item => rows.push(["جایگاه","",item.placement,item.impressions,item.clicks,String(item.ctr) + "٪",""]));
+      (data.daily || []).forEach(item => rows.push(["روزانه","","",item.impressions,item.clicks,String(item.ctr) + "٪",item.day]));
+    } else {
+      rows.push(["بازدید","کل بازدید",data.total_views,""]);
+      rows.push(["بازدید","بازدیدکننده یکتا",data.unique_visitors,""]);
+      rows.push(["بازدید","میانگین روزانه",data.average_per_day,""]);
+      rows.push(["بازدید","صفحات دارای بازدید",data.pages_count,""]);
+      (data.daily || []).forEach(item => rows.push(["روند روزانه",item.day,item.views,"بازدید"]));
+      (data.top_pages || []).forEach(item => rows.push(["صفحات پربازدید",item.path,item.views,"بازدید"]));
+      (data.sources || []).forEach(item => rows.push(["منابع ورودی",item.source,item.views,"بازدید"]));
+      const podcastResponse = await analyticsPodcastOverview(request, env);
+      if (podcastResponse.ok) {
+        const podcast = await podcastResponse.json();
+        rows.push(["پادکست","شروع پخش",podcast.audio_starts,""]);
+        rows.push(["پادکست","شنونده یکتا",podcast.unique_listeners,""]);
+        rows.push(["پادکست","ثانیه شنیده‌شده",podcast.listened_seconds,""]);
+        rows.push(["جست‌وجو","تعداد جست‌وجو",podcast.searches,""]);
+        (podcast.top_episodes || []).forEach(item => rows.push(["اپیزودها",item.content_id,item.starts,"شنونده یکتا: " + item.listeners]));
+        (podcast.listening_milestones || []).forEach(item => rows.push(["پیشرفت شنیدن",String(item.progress_percent) + "٪",item.events,"رویداد"]));
+      }
+      const adsResponse = await analyticsAdsOverview(request, env);
+      if (adsResponse.ok) {
+        const adsData = await adsResponse.json();
+        rows.push(["تبلیغات","نمایش",adsData.impressions,""]);
+        rows.push(["تبلیغات","کلیک",adsData.clicks,""]);
+        rows.push(["تبلیغات","نرخ کلیک",String(adsData.ctr) + "٪",""]);
+        (adsData.by_campaign || []).forEach(item => rows.push(["کمپین تبلیغاتی",item.campaign_id,item.impressions,"کلیک: " + item.clicks + "؛ CTR: " + item.ctr + "٪"]));
+        (adsData.by_placement || []).forEach(item => rows.push(["جایگاه تبلیغاتی",item.placement,item.impressions,"کلیک: " + item.clicks + "؛ CTR: " + item.ctr + "٪"]));
+        (adsData.daily || []).forEach(item => rows.push(["روند تبلیغات",item.day,item.impressions,"کلیک: " + item.clicks]));
+      }
+    }
+    const body = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+    const filename = reportType === "ads" ? "noys-ads-" + range + "d.csv" : "noys-analytics-" + range + "d.csv";
+    return new Response(body, {
+      status: 200,
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="' + filename + '"',
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      }
+    });
+  } catch (error) {
+    console.error("NOYS analytics CSV export failed", error);
+    return json({ error: "ساخت فایل خروجی ناموفق بود. گزارش را دوباره بارگذاری کنید." }, 503);
+  }
+}
+
 function dashboardWithAnalytics() {
   const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
   const script = `<script>
@@ -366,50 +454,8 @@ function dashboardWithAnalytics() {
   exportButton.textContent = 'خروجی CSV';
   exportButton.disabled = true;
   if (!exportButton.isConnected) document.querySelector('.actions')?.appendChild(exportButton);
-  function csvCell(value) {
-    let text = String(value ?? '');
-    if (/^[=+@-]/.test(text)) text = "'" + text;
-    return '"' + text.replace(/"/g, '""') + '"';
-  }
-  function downloadCsv(rows, filename) {
-    const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.style.display = 'none';
-    link.rel = 'noopener';
-    link.click();
-    setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 10000);
-  }
   exportButton.addEventListener('click', () => {
-    if (!latestOverview) return;
-    const rows = [['بخش','شاخص','مقدار','جزئیات']];
-    rows.push(['بازدید','کل بازدید',latestOverview.total_views,'']);
-    rows.push(['بازدید','بازدیدکننده یکتا',latestOverview.unique_visitors,'']);
-    rows.push(['بازدید','میانگین روزانه',latestOverview.average_per_day,'']);
-    rows.push(['بازدید','صفحات دارای بازدید',latestOverview.pages_count,'']);
-    (latestOverview.daily || []).forEach(item => rows.push(['روند روزانه',item.day,item.views,'بازدید']));
-    (latestOverview.top_pages || []).forEach(item => rows.push(['صفحات پربازدید',item.path,item.views,'بازدید']));
-    (latestOverview.sources || []).forEach(item => rows.push(['منابع ورودی',item.source,item.views,'بازدید']));
-    if (latestPodcast) {
-      rows.push(['پادکست','شروع پخش',latestPodcast.audio_starts,'']);
-      rows.push(['پادکست','شنونده یکتا',latestPodcast.unique_listeners,'']);
-      rows.push(['پادکست','ثانیه شنیده‌شده',latestPodcast.listened_seconds,'']);
-      rows.push(['جست‌وجو','تعداد جست‌وجو',latestPodcast.searches,'']);
-      (latestPodcast.top_episodes || []).forEach(item => rows.push(['اپیزودها',item.content_id,item.starts,'شروع پخش؛ شنونده یکتا: '+item.listeners]));
-      (latestPodcast.listening_milestones || []).forEach(item => rows.push(['پیشرفت شنیدن',item.progress_percent+'٪',item.events,'رویداد']));
-    }
-    if (latestAds) {
-      rows.push(['تبلیغات','نمایش',latestAds.impressions,'']);
-      rows.push(['تبلیغات','کلیک',latestAds.clicks,'']);
-      rows.push(['تبلیغات','نرخ کلیک',latestAds.ctr+'٪','']);
-      (latestAds.by_campaign || []).forEach(item => rows.push(['کمپین تبلیغاتی',item.campaign_id,item.impressions,'کلیک: '+item.clicks+'؛ CTR: '+item.ctr+'٪']));
-      (latestAds.by_placement || []).forEach(item => rows.push(['جایگاه تبلیغاتی',item.placement,item.impressions,'کلیک: '+item.clicks+'؛ CTR: '+item.ctr+'٪']));
-      (latestAds.daily || []).forEach(item => rows.push(['روند تبلیغات',item.day,item.impressions,'کلیک: '+item.clicks]));
-    }
-    downloadCsv(rows, 'noys-analytics-' + range.value + 'd.csv');
+    location.href = '/admin/api/analytics/export?range=' + encodeURIComponent(range.value);
   });
   const notice = $('.notice');
   const chart = $('.chart');
@@ -570,28 +616,8 @@ function adsDashboardWithAnalytics() {
   exportButton.textContent = 'خروجی CSV';
   exportButton.disabled = true;
   if (!exportButton.isConnected && actions) actions.appendChild(exportButton);
-  function csvCell(value) {
-    let text = String(value ?? '');
-    if (/^[=+@-]/.test(text)) text = "'" + text;
-    return '"' + text.replace(/"/g, '""') + '"';
-  }
   exportButton.addEventListener('click', () => {
-    if (!latestData) return;
-    const rows = [['بخش','کمپین','جایگاه','نمایش','کلیک','CTR','تاریخ']];
-    rows.push(['جمع کل','','',latestData.impressions,latestData.clicks,latestData.ctr+'٪','']);
-    (latestData.by_campaign || []).forEach(item => rows.push(['کمپین',item.campaign_id,'',item.impressions,item.clicks,item.ctr+'٪','']));
-    (latestData.by_placement || []).forEach(item => rows.push(['جایگاه','',item.placement,item.impressions,item.clicks,item.ctr+'٪','']));
-    (latestData.daily || []).forEach(item => rows.push(['روزانه','','',item.impressions,item.clicks,item.ctr+'٪',item.day]));
-    const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
-    const link = root.createElement('a');
-    link.href = url;
-    link.download = 'noys-ads-' + range.value + 'd.csv';
-    root.body.appendChild(link);
-    link.style.display = 'none';
-    link.rel = 'noopener';
-    link.click();
-    setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 10000);
+    location.href = '/admin/api/analytics/ads-export?range=' + encodeURIComponent(range.value);
   });
   const stats = root.querySelectorAll('.stats .card');
   const campaignSection = root.querySelector('.section:not(.card) .campaign');
@@ -690,6 +716,8 @@ export default {
     if (!session) return redirect("/admin/login/");
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
+    if (path === "/admin/api/analytics/ads-export" && request.method === "GET") return analyticsCsvExport(request, env, "ads");
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
     if (path === "/admin/api/analytics/ads" && request.method === "GET") return analyticsAdsOverview(request, env);
