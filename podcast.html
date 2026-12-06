@@ -154,7 +154,7 @@ permalink: /podcast/
             audio: {{ ep.audio | jsonify }},
             title: {{ ep.title | jsonify }},
             cover: {{ ep.img | jsonify }},
-            contentId: {{ ep.url | default: "/podcast/" | jsonify }}
+            contentId: {{ ep.title | slugify | prepend: "/podcast/episodes/" | jsonify }}
           })'
         >▶ پخش اپیزود</button>
         {% endif %}
