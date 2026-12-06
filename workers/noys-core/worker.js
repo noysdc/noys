@@ -178,17 +178,27 @@ function dashboardWithAnalytics() {
   function renderChart(items) {
     const values = items.map(item => Number(item.views || 0));
     const max = Math.max(1, ...values);
-    const points = values.map((value, index) => {
-      const x = values.length < 2 ? 450 : 20 + (index * 860 / (values.length - 1));
-      const y = 185 - (value / max) * 145;
-      return x.toFixed(1) + ',' + y.toFixed(1);
-    });
-    const line = points.length ? 'M' + points.join(' L') : 'M0 185 L900 185';
-    const area = points.length ? line + ' L900 185 L0 185 Z' : '';
-    chart.innerHTML = '<g stroke="rgba(255,255,255,.12)" stroke-width="1"><path d="M0 35H900M0 85H900M0 135H900M0 185H900"/></g>' +
-      (area ? '<path d="' + area + '" fill="rgba(255,242,0,.09)"/>' : '') +
-      '<path d="' + line + '" fill="none" stroke="#fff200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-      (points.length ? '<text x="450" y="215" fill="#a8adbb" font-size="11" text-anchor="middle">' + safe(items.length) + ' روز دارای داده/بازه</text>' : '<text x="450" y="112" fill="#a8adbb" font-size="15" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>');
+    const coords = values.map((value, index) => ({
+      x: values.length < 2 ? 450 : 24 + (index * 852 / (values.length - 1)),
+      y: 180 - (value / max) * 135,
+      value
+    }));
+    const points = coords.map(point => point.x.toFixed(1) + ',' + point.y.toFixed(1));
+    const line = points.length > 1 ? 'M' + points.join(' L') : '';
+    const area = points.length > 1 ? line + ' L876 185 L24 185 Z' : '';
+    const markers = coords.map(point =>
+      '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="5" fill="#fff200" stroke="#090b12" stroke-width="2"><title>' + number(point.value) + ' بازدید</title></circle>'
+    ).join('');
+    const grid = '<g stroke="rgba(255,255,255,.12)" stroke-width="1"><path d="M0 35H900M0 85H900M0 135H900M0 185H900"/></g>';
+    const plot = points.length > 1
+      ? (area ? '<path d="' + area + '" fill="rgba(255,242,0,.09)"/>' : '') +
+        '<path d="' + line + '" fill="none" stroke="#fff200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '';
+    const empty = '<text x="450" y="112" fill="#a8adbb" font-size="15" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
+    const summary = points.length
+      ? '<text x="450" y="215" fill="#a8adbb" font-size="11" text-anchor="middle">' + safe(items.length) + ' روز دارای داده</text>'
+      : empty;
+    chart.innerHTML = grid + plot + markers + summary;
   }
   async function load() {
     notice.textContent = 'در حال دریافت آمار واقعی از NOYS Core…';
