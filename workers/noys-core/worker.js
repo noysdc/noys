@@ -380,7 +380,6 @@ function dashboardWithAnalytics() {
     document.body.appendChild(link);
     link.style.display = 'none';
     link.rel = 'noopener';
-    document.body.appendChild(link);
     link.click();
     setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 10000);
   }
@@ -591,7 +590,6 @@ function adsDashboardWithAnalytics() {
     root.body.appendChild(link);
     link.style.display = 'none';
     link.rel = 'noopener';
-    document.body.appendChild(link);
     link.click();
     setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 10000);
   });
