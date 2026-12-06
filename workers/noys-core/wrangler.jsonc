@@ -1,7 +1,7 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "noysdc-ir-core",
-  "main": "src/index.js",
+  "main": "worker.js",
   "compatibility_date": "2026-12-06",
   "assets": {
     "directory": "./public",
