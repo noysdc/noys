@@ -238,6 +238,35 @@ async function analyticsOverview(request, env) {
   }
 }
 
+
+async function analyticsPodcastOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const since = Math.floor(Date.now() / 1000) - range * 86400;
+  try {
+    const [plays, listeners, searches, topEpisodes, milestones] = await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS total FROM events WHERE event_type='audio_play' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT COUNT(DISTINCT visitor_hash) AS total FROM events WHERE event_type='audio_play' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(AVG(result_count),0) AS average_results FROM events WHERE event_type='search_used' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT content_id, COUNT(*) AS starts, COUNT(DISTINCT visitor_hash) AS listeners FROM events WHERE event_type='audio_play' AND occurred_at>=? GROUP BY content_id ORDER BY starts DESC, content_id ASC LIMIT 10").bind(since).all(),
+      env.DB.prepare("SELECT progress_percent, COUNT(*) AS events FROM events WHERE event_type='audio_progress' AND occurred_at>=? GROUP BY progress_percent ORDER BY progress_percent ASC").bind(since).all()
+    ]);
+    return json({
+      range,
+      updated_at: Math.floor(Date.now() / 1000),
+      audio_starts: Number(plays?.total || 0),
+      unique_listeners: Number(listeners?.total || 0),
+      searches: Number(searches?.total || 0),
+      average_search_results: Math.round(Number(searches?.average_results || 0) * 10) / 10,
+      top_episodes: topEpisodes.results || [],
+      listening_milestones: milestones.results || []
+    }, 200, { "cache-control": "no-store" });
+  } catch {
+    return json({ error: "گزارش پادکست در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
 function dashboardWithAnalytics() {
   const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
   const script = `<script>
@@ -375,6 +404,7 @@ export default {
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
+    if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
     if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
 
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
