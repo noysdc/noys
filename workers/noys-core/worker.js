@@ -387,9 +387,58 @@ function dashboardWithAnalytics() {
   load();
 })();
 </script>`;
+  const podcastSection = `
+<section class="section card">
+  <div class="section-head"><h2>عملکرد پادکست و جست‌وجو</h2><span class="sub">آمار رویدادهای واقعی · همان بازه زمانی</span></div>
+  <div class="grid" id="podcast-metrics">
+    <article class="card"><div class="metric-top"><span>شروع پخش</span></div><div class="metric">—</div><div class="sub">تعداد شروع پخش ثبت‌شده</div></article>
+    <article class="card"><div class="metric-top"><span>شنونده یکتا</span></div><div class="metric">—</div><div class="sub">بر اساس شناسه ناشناس</div></article>
+    <article class="card"><div class="metric-top"><span>زمان شنیدن</span></div><div class="metric">—</div><div class="sub">دقیقه فعال پخش</div></article>
+    <article class="card"><div class="metric-top"><span>جست‌وجوها</span></div><div class="metric">—</div><div class="sub">جلسه‌های جست‌وجوی ثبت‌شده</div></article>
+  </div>
+  <div class="two section">
+    <div class="card"><div class="section-head"><h2>اپیزودهای پربازدید</h2></div><div class="table-wrap"><table><thead><tr><th>صفحه اپیزود</th><th>شروع پخش</th><th>شنونده یکتا</th></tr></thead><tbody id="podcast-top-body"><tr><td colspan="3" class="muted">در انتظار داده</td></tr></tbody></table></div></div>
+    <div class="card"><div class="section-head"><h2>نقاط پیشرفت شنیدن</h2></div><div class="table-wrap"><table><thead><tr><th>پیشرفت</th><th>تعداد</th></tr></thead><tbody id="podcast-milestone-body"><tr><td colspan="2" class="muted">در انتظار داده</td></tr></tbody></table></div></div>
+  </div>
+  <p class="footnote" id="podcast-report-notice">پس از اجرای Migration 0003 و Deploy نسخه جدید Worker، داده‌های تازه اینجا نمایش داده می‌شوند.</p>
+</section>`;
+  const podcastScript = `<script>
+(() => {
+  const range = document.getElementById('analytics-range');
+  const cards = document.querySelectorAll('#podcast-metrics .metric');
+  const topBody = document.getElementById('podcast-top-body');
+  const milestoneBody = document.getElementById('podcast-milestone-body');
+  const notice = document.getElementById('podcast-report-notice');
+  const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function loadPodcast() {
+    try {
+      const response = await fetch('/admin/api/analytics/podcast?range=' + encodeURIComponent(range.value), { credentials:'same-origin', cache:'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'گزارش در دسترس نیست');
+      cards[0].textContent = number(data.audio_starts);
+      cards[1].textContent = number(data.unique_listeners);
+      cards[2].textContent = number(Math.round((data.listened_seconds || 0) / 60));
+      cards[3].textContent = number(data.searches);
+      topBody.innerHTML = (data.top_episodes || []).length ? data.top_episodes.map(item =>
+        '<tr><td>' + safe(item.content_id) + '</td><td>' + number(item.starts) + '</td><td>' + number(item.listeners) + '</td></tr>'
+      ).join('') : '<tr><td colspan="3" class="muted">هنوز شروع پخشی ثبت نشده است.</td></tr>';
+      milestoneBody.innerHTML = (data.listening_milestones || []).length ? data.listening_milestones.map(item =>
+        '<tr><td>' + number(item.progress_percent) + '٪</td><td>' + number(item.events) + '</td></tr>'
+      ).join('') : '<tr><td colspan="2" class="muted">هنوز پیشرفت شنیدن ثبت نشده است.</td></tr>';
+      notice.textContent = 'گزارش پادکست به‌روزرسانی شد · ' + range.options[range.selectedIndex].text;
+    } catch (error) {
+      notice.textContent = 'گزارش پادکست هنوز آماده نیست: ' + error.message;
+    }
+  }
+  range.addEventListener('change', loadPodcast);
+  loadPodcast();
+})();
+</script>`;
   return DASHBOARD_HTML
     .replace('<span class="pill">۳۰ روز گذشته⌄</span>', rangeControl)
-    .replace('</body>', script + '</body>');
+    .replace('<section class="section two">', podcastSection + '<section class="section two">')
+    .replace('</body>', script + podcastScript + '</body>');
 }
 
 export default {
