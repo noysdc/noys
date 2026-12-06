@@ -46,21 +46,21 @@
     {%- if ep.audio and ep.audio != "" and noys_pl_dup == false -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }}}
+      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ ep.url | default: "/podcast/" | jsonify }}}
     {%- endif -%}
   {%- endfor -%}
   {%- for p in site.posts -%}
     {%- if p.categories contains "podcast" and p.podcast_audio and p.podcast_audio != "" -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }}}
+      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }},"contentId":{{ p.url | jsonify }}}
     {%- endif -%}
   {%- endfor -%}
   {%- for ep in site.data.podcasts -%}
     {%- if ep.audio and ep.audio != "" -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ ep.title | strip | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{% if ep.img %}{{ ep.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ ep.date | jsonify }}}
+      {"title":{{ ep.title | strip | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{% if ep.img %}{{ ep.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ ep.date | jsonify }},"contentId":{{ ep.url | default: "/podcast/" | jsonify }}}
     {%- endif -%}
   {%- endfor -%}
   ]{% endcapture %}
@@ -319,6 +319,7 @@
 
     var fpAudio = null;      // المنت <audio> فعلی
     var fpCurrentSrc = '';   // آدرس فایلی که الان بارگذاری شده
+    var fpCurrentContentId = '/podcast/';
 
     // اسکرول‌بار این باکس را curved-scrollbar.js (از روی data-noys-scrollbar)
     // مدیریت می‌کند؛ بعد از هر تغییر محتوا فقط باید بهش بگیم دوباره اندازه بگیره.
@@ -527,7 +528,7 @@
         if (!b) return;
         var ep = fpEpisodes[parseInt(b.getAttribute('data-i'), 10)];
         if (!ep) return;
-        window.NOYS_PLAY_PODCAST({ audio: ep.audio, title: ep.title, cover: ep.cover });
+        window.NOYS_PLAY_PODCAST({ audio: ep.audio, title: ep.title, cover: ep.cover, contentId: ep.contentId });
       });
       fpMarkActive();
     }
@@ -559,7 +560,7 @@
       return true;
     };
 
-    function fpBuildAudio(src) {
+    function fpBuildAudio(src, contentId) {
       var wrap = document.createElement('div');
       wrap.style.cssText = 'padding:14px;direction:rtl;text-align:center;';
 
@@ -578,7 +579,32 @@
       msg.hidden = true;
       msg.textContent = 'فایل صوتی این اپیزود الان در دسترس نیست. چند لحظه دیگه دوباره امتحان کن.';
       audioEl.addEventListener('error', function () { msg.hidden = false; });
-      audioEl.addEventListener('playing', function () { msg.hidden = true; });
+      var playEventSent = false;
+      var progressSent = {};
+      audioEl.addEventListener('playing', function () {
+        msg.hidden = true;
+        if (!playEventSent && window.NOYS_ANALYTICS) {
+          playEventSent = true;
+          window.NOYS_ANALYTICS.track('audio_play', {
+            content_id: contentId || window.location.pathname || '/podcast/',
+            metadata: { player: 'floating' }
+          });
+        }
+      });
+      audioEl.addEventListener('timeupdate', function () {
+        if (!window.NOYS_ANALYTICS || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        var percent = Math.floor((audioEl.currentTime / audioEl.duration) * 100);
+        [25, 50, 75, 90, 100].forEach(function (mark) {
+          if (percent >= mark && !progressSent[mark]) {
+            progressSent[mark] = true;
+            window.NOYS_ANALYTICS.track('audio_progress', {
+              content_id: contentId || window.location.pathname || '/podcast/',
+              progress_percent: mark,
+              metadata: { player: 'floating' }
+            });
+          }
+        });
+      });
       audioEl.addEventListener('play', function () {
         var all = document.querySelectorAll('audio');
         for (var i = 0; i < all.length; i++) { if (all[i] !== audioEl) all[i].pause(); }
@@ -617,7 +643,8 @@
         return;
       }
       fpCurrentSrc = src;
-      fpBuildAudio(src);
+      fpCurrentContentId = opts.contentId || '/podcast/';
+      fpBuildAudio(src, fpCurrentContentId);
       fpMarkActive();
     };
 
@@ -635,6 +662,7 @@
       if (fpAudio) { fpAudio.pause(); }
       fpAudio = null;
       fpCurrentSrc = '';
+      fpCurrentContentId = '/podcast/';
       fpFrame.innerHTML = '';
       fpNow = null;
       fpListEl = null;
