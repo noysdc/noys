@@ -86,7 +86,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
-    if (!env.DB || !env.ADMIN_PIN || !env.SESSION_SECRET || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
+    if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
 
     if (path === "/admin/login" || path === "/admin/login/") return request.method === "GET" ? loginPage() : new Response("Method not allowed", { status: 405 });
 
