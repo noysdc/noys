@@ -320,6 +320,39 @@
     var fpAudio = null;      // المنت <audio> فعلی
     var fpCurrentSrc = '';   // آدرس فایلی که الان بارگذاری شده
     var fpCurrentContentId = '/podcast/';
+    var FP_RESUME_PREFIX = 'noys-podcast-resume:';
+    var fpLastResumeSave = 0;
+
+    function fpResumeKey(contentId, src) {
+      return FP_RESUME_PREFIX + encodeURIComponent(contentId || src || '/podcast/');
+    }
+
+    function fpSaveResume(audio, contentId, src, force) {
+      if (!audio || !isFinite(audio.currentTime) || audio.currentTime < 1) return;
+      var now = Date.now();
+      if (!force && now - fpLastResumeSave < 5000) return;
+      try {
+        localStorage.setItem(fpResumeKey(contentId, src), JSON.stringify({
+          time: audio.currentTime,
+          duration: isFinite(audio.duration) ? audio.duration : 0,
+          updatedAt: now
+        }));
+        fpLastResumeSave = now;
+      } catch (e) {}
+    }
+
+    function fpRestoreResume(audio, contentId, src) {
+      try {
+        var raw = localStorage.getItem(fpResumeKey(contentId, src));
+        if (!raw) return;
+        var saved = JSON.parse(raw);
+        var time = Number(saved && saved.time);
+        if (!isFinite(time) || time < 5) return;
+        if (isFinite(audio.duration) && audio.duration > 0 && time < audio.duration - 15) {
+          audio.currentTime = time;
+        }
+      } catch (e) {}
+    }
 
     // اسکرول‌بار این باکس را curved-scrollbar.js (از روی data-noys-scrollbar)
     // مدیریت می‌کند؛ بعد از هر تغییر محتوا فقط باید بهش بگیم دوباره اندازه بگیره.
@@ -604,6 +637,7 @@
       });
       audioEl.addEventListener('timeupdate', function () {
         if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        fpSaveResume(audioEl, contentId, src, false);
         var delta = audioEl.currentTime - lastAudioTime;
         if (!audioEl.paused && !audioEl.seeking && delta > 0 && delta <= 2.5) listenedSeconds += delta;
         lastAudioTime = audioEl.currentTime;
@@ -631,6 +665,12 @@
           }
         });
       });
+      audioEl.addEventListener('pause', function () {
+        fpSaveResume(audioEl, contentId, src, true);
+      });
+      audioEl.addEventListener('ended', function () {
+        try { localStorage.removeItem(fpResumeKey(contentId, src)); } catch (e) {}
+      });
       audioEl.addEventListener('play', function () {
         var all = document.querySelectorAll('audio');
         for (var i = 0; i < all.length; i++) { if (all[i] !== audioEl) all[i].pause(); }
@@ -644,7 +684,10 @@
       fpNow.innerHTML = '';
       fpNow.appendChild(wrap);
       fpAudio = audioEl;
-      audioEl.addEventListener('loadedmetadata', fpApplySpeed);
+      audioEl.addEventListener('loadedmetadata', function () {
+        fpRestoreResume(audioEl, contentId, src);
+        fpApplySpeed();
+      });
       fpApplySpeed();
       requestAnimationFrame(noysRefreshFPScrollbar);
     }
