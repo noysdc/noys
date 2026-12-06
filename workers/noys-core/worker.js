@@ -82,7 +82,7 @@ function loginPage() {
 }
 
 
-const ANALYTICS_ORIGIN = "https://persianpod.ir";
+const ANALYTICS_ORIGIN = "https://noysdc.ir";
 function analyticsLabel(value, max = 100) {
   if (typeof value !== "string") return null;
   const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -114,7 +114,7 @@ async function analyticsPageView(request, env) {
     return json({ error: "Invalid event fields" }, 400, cors);
   }
   let referrerHost = analyticsLabel(body.referrer_host, 253);
-  if (referrerHost && (!/^[a-z0-9.-]+$/i.test(referrerHost) || referrerHost.toLowerCase() === "persianpod.ir")) referrerHost = null;
+  if (referrerHost && (!/^[a-z0-9.-]+$/i.test(referrerHost) || ["noysdc.ir", "www.noysdc.ir"].includes(referrerHost.toLowerCase()))) referrerHost = null;
   const source = analyticsLabel(body.utm_source, 100);
   const medium = analyticsLabel(body.utm_medium, 100);
   const campaign = analyticsLabel(body.utm_campaign, 120);
