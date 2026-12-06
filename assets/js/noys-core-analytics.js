@@ -115,6 +115,14 @@
 
   window.NOYS_ANALYTICS = { track: sendEvent };
 
+  var pendingEvents = window.__NOYS_PENDING_ANALYTICS_EVENTS || [];
+  window.__NOYS_PENDING_ANALYTICS_EVENTS = [];
+  pendingEvents.forEach(function (item) {
+    if (item && typeof item.type === "string" && item.payload && typeof item.payload === "object") {
+      sendEvent(item.type, item.payload);
+    }
+  });
+
   sendPageView();
   window.addEventListener("noys:pageview", sendPageView);
   window.addEventListener("popstate", function () {
