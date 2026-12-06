@@ -321,37 +321,43 @@
     var fpCurrentSrc = '';   // آدرس فایلی که الان بارگذاری شده
     var fpCurrentContentId = '/podcast/';
     var FP_RESUME_PREFIX = 'noys-podcast-resume:';
-    var fpLastResumeSave = 0;
+    var fpLastResumeSave = {};
 
+    // آدرس فایل صوتی شناسه‌ی پایدارتر اپیزود است؛ شناسه‌ی صفحه ممکن است
+    // در فید RSS خالی یا برای چند اپیزود یکسان باشد.
     function fpResumeKey(contentId, src) {
-      return FP_RESUME_PREFIX + encodeURIComponent(contentId || src || '/podcast/');
+      return FP_RESUME_PREFIX + encodeURIComponent(src || contentId || '/podcast/');
     }
 
     function fpSaveResume(audio, contentId, src, force) {
       if (!audio || !isFinite(audio.currentTime) || audio.currentTime < 1) return;
+      var key = fpResumeKey(contentId, src);
       var now = Date.now();
-      if (!force && now - fpLastResumeSave < 5000) return;
+      if (!force && now - (fpLastResumeSave[key] || 0) < 5000) return;
       try {
-        localStorage.setItem(fpResumeKey(contentId, src), JSON.stringify({
+        localStorage.setItem(key, JSON.stringify({
           time: audio.currentTime,
           duration: isFinite(audio.duration) ? audio.duration : 0,
           updatedAt: now
         }));
-        fpLastResumeSave = now;
+        fpLastResumeSave[key] = now;
       } catch (e) {}
     }
 
     function fpRestoreResume(audio, contentId, src) {
       try {
         var raw = localStorage.getItem(fpResumeKey(contentId, src));
-        if (!raw) return;
+        if (!raw) return true;
         var saved = JSON.parse(raw);
         var time = Number(saved && saved.time);
-        if (!isFinite(time) || time < 5) return;
-        if (isFinite(audio.duration) && audio.duration > 0 && time < audio.duration - 15) {
-          audio.currentTime = time;
-        }
-      } catch (e) {}
+        if (!isFinite(time) || time < 5) return true;
+        // اگر metadata هنوز کامل نشده، در رویداد durationchange دوباره امتحان می‌کنیم.
+        if (!isFinite(audio.duration) || audio.duration <= 0) return false;
+        if (time < audio.duration - 15) audio.currentTime = time;
+        return true;
+      } catch (e) {
+        return true;
+      }
     }
 
     // اسکرول‌بار این باکس را curved-scrollbar.js (از روی data-noys-scrollbar)
@@ -684,9 +690,23 @@
       fpNow.innerHTML = '';
       fpNow.appendChild(wrap);
       fpAudio = audioEl;
+      var fpResumeRestored = false;
+      function fpTryRestoreResume() {
+        if (fpResumeRestored) return;
+        fpResumeRestored = fpRestoreResume(audioEl, contentId, src);
+      }
       audioEl.addEventListener('loadedmetadata', function () {
-        fpRestoreResume(audioEl, contentId, src);
+        fpTryRestoreResume();
         fpApplySpeed();
+      });
+      audioEl.addEventListener('durationchange', fpTryRestoreResume);
+      window.addEventListener('pagehide', function () {
+        if (fpAudio === audioEl) fpSaveResume(audioEl, contentId, src, true);
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && fpAudio === audioEl) {
+          fpSaveResume(audioEl, contentId, src, true);
+        }
       });
       fpApplySpeed();
       requestAnimationFrame(noysRefreshFPScrollbar);
