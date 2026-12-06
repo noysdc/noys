@@ -78,7 +78,7 @@ async function currentSession(request, env) {
   return { tokenHash, expiresAt: row.expires_at };
 }
 function loginPage() {
-  return html(\`<!doctype html>
+  return html(`<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -118,7 +118,7 @@ button:hover{transform:translateY(-1px);background:#fff76b}
 </form>
 </main>
 <script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>
-</body></html>\`);
+</body></html>`);
 }
 
 export default {
