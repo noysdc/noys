@@ -88,6 +88,47 @@ function analyticsLabel(value, max = 100) {
   const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
   return cleaned || null;
 }
+async function readLimitedJson(request, maxBytes) {
+  const reader = request.body && request.body.getReader ? request.body.getReader() : null;
+  if (!reader) {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) throw new RangeError("payload too large");
+    return JSON.parse(raw);
+  }
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch (_) {}
+      throw new RangeError("payload too large");
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function analyticsRateAllowed(request, env, limit) {
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  if (!ip) return true;
+  const ipHash = await hmac("analytics-ip:" + ip, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "INSERT INTO analytics_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "request_count=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN 1 ELSE analytics_rate_limits.request_count+1 END, " +
+    "window_start=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN excluded.window_start ELSE analytics_rate_limits.window_start END " +
+    "RETURNING request_count"
+  ).bind(ipHash, now).first();
+  return Number(row?.request_count || 0) <= limit;
+}
 async function analyticsPageView(request, env) {
   const origin = request.headers.get("origin") || "";
   if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
@@ -104,7 +145,11 @@ async function analyticsPageView(request, env) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid payload" }, 400, cors); }
+  try { body = await readLimitedJson(request, 4096); }
+  catch (error) {
+    if (error instanceof RangeError) return json({ error: "Payload too large" }, 413, cors);
+    return json({ error: "Invalid payload" }, 400, cors);
+  }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
   const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
   const sessionId = typeof body.session_id === "string" ? body.session_id : "";
@@ -122,6 +167,7 @@ async function analyticsPageView(request, env) {
   const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
   const now = Math.floor(Date.now() / 1000);
   try {
+    if (!await analyticsRateAllowed(request, env, 180)) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
     await env.DB.prepare("INSERT INTO page_views(occurred_at,visitor_hash,session_hash,path,referrer_host,utm_source,utm_medium,utm_campaign) VALUES(?,?,?,?,?,?,?,?)")
       .bind(now, visitorHash, sessionHash, path, referrerHost, source, medium, campaign).run();
   } catch {
@@ -149,7 +195,11 @@ async function analyticsEvent(request, env) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid payload" }, 400, cors); }
+  try { body = await readLimitedJson(request, 4096); }
+  catch (error) {
+    if (error instanceof RangeError) return json({ error: "Payload too large" }, 413, cors);
+    return json({ error: "Invalid payload" }, 400, cors);
+  }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
   const eventType = typeof body.event_type === "string" ? body.event_type : "";
   const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
@@ -185,20 +235,9 @@ async function analyticsEvent(request, env) {
   const metadataJson = Object.keys(metadata).length ? JSON.stringify(metadata) : null;
   const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
   const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
-  const ip = request.headers.get("cf-connecting-ip") || "";
-  const ipHash = ip ? await hmac("event-ip:" + ip, env.RATE_LIMIT_SECRET) : null;
   const now = Math.floor(Date.now() / 1000);
   try {
-    if (ipHash) {
-      const limit = await env.DB.prepare(
-        "INSERT INTO analytics_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
-        "ON CONFLICT(ip_hash) DO UPDATE SET " +
-        "request_count=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN 1 ELSE analytics_rate_limits.request_count+1 END, " +
-        "window_start=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN excluded.window_start ELSE analytics_rate_limits.window_start END " +
-        "RETURNING request_count"
-      ).bind(ipHash, now).first();
-      if (Number(limit?.request_count || 0) > 90) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
-    }
+    if (!await analyticsRateAllowed(request, env, 90)) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
     await env.DB.prepare(
       "INSERT INTO events(event_type,occurred_at,content_id,progress_percent,result_count,visitor_hash,session_hash,metadata_json) VALUES(?,?,?,?,?,?,?,?)"
     ).bind(eventType, now, contentId, progress, resultCount, visitorHash, sessionHash, metadataJson).run();
