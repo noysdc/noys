@@ -13,6 +13,7 @@
   } catch (_) {}
 
   var endpoint = "https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/analytics/page-view";
+  var eventEndpoint = "https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/analytics/event";
 
   function makeId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -84,6 +85,31 @@
       console.warn("[NOYS Core] Analytics request could not start:", error && error.message ? error.message : "Unknown error");
     }
   }
+
+  function sendEvent(eventType, fields) {
+    if (!eventType || !fields || typeof fields !== "object") return;
+    var payload = {
+      event_type: eventType,
+      visitor_id: visitorId,
+      session_id: sessionId,
+      content_id: typeof fields.content_id === "string" ? fields.content_id : "",
+      progress_percent: fields.progress_percent,
+      result_count: fields.result_count,
+      metadata: fields.metadata || {}
+    };
+    try {
+      fetch(eventEndpoint, {
+        method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
+  window.NOYS_ANALYTICS = { track: sendEvent };
 
   sendPageView();
   window.addEventListener("noys:pageview", sendPageView);
