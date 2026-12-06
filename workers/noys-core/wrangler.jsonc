@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "noysdc-ir-core",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-06",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noys-core-db",
+      "database_id": "a659b8e9-e234-49c8-a258-35a5ea2bf0fa",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

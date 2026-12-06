@@ -1,0 +1,190 @@
+const SESSION_TTL = 12 * 60 * 60;
+const LOGIN_WINDOW = 15 * 60;
+const IP_LIMIT = 5;
+const GLOBAL_LIMIT = 30;
+const COOKIE_NAME = "__Host-noys_admin";
+
+const encoder = new TextEncoder();
+const DASHBOARD_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>داشبورد مدیریتی | NOYS — پیش‌نمایش طراحی</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--red:#ff8b8b}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:.4px}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0}.nav-title{font-size:10px;color:#737a80;margin:0 10px 8px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2;display:flex;gap:10px;align-items:center}.nav a.active,.nav a:hover{background:#2b2d2b;color:#fff}.nav a.active{box-shadow:inset -3px 0 var(--yellow)}.nav .ico{width:20px;text-align:center;color:var(--yellow)}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0;font-weight:800}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:9px;color:#d9dddf;font:inherit}.avatar{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:#35383a;color:var(--yellow);font-weight:bold}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:20px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.metric-icon{width:30px;height:30px;border-radius:9px;background:#303022;color:var(--yellow);display:grid;place-items:center}.metric{font-size:27px;font-weight:800;line-height:1.3;margin:14px 0 4px;direction:ltr;text-align:right}.delta{font-size:11px;color:var(--green)}.muted{color:var(--muted)}.section{margin-top:20px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.chart-card{padding:20px}.chart{width:100%;height:210px;display:block}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-left:6px}.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td strong{font-weight:700}.status{display:inline-flex;padding:3px 9px;border-radius:20px;background:#1e3428;color:var(--green);font-size:10px}.status.wait{background:#34301b;color:#e9d875}.source{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.bar{height:5px;background:#34383b;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:9px}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.nav-title,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.nav a span:last-child{display:none}.main{padding:22px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}\n@media(max-width:480px){.top{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:space-between}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}.chart{height:165px}.side{overflow:hidden}.nav{min-width:0}.brand{font-size:16px}.mark{width:32px;height:32px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body>\n<div class=\"shell\">\n<aside class=\"side\">\n<a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a>\n<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a class=\"active\" href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"#\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"#\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"#\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"#\"><span class=\"ico\">⚙</span><span>تنظیمات</span></a></nav>\n<div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>نسخه‌ی پیش‌نمایش رابط کاربری</div>\n</aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / ANALYTICS</div><h1>نمای کلی عملکرد</h1><div class=\"sub\">نمایی از وضعیت بازدید و تعامل مخاطبان</div></div><div class=\"actions\"><span class=\"pill\">۳۰ روز گذشته⌄</span><span class=\"pill\">آخرین به‌روزرسانی: —</span><span class=\"avatar\">N</span></div></header>\n<div class=\"notice\">پیش‌نمایش طراحی — اعداد واقعی هنوز متصل نشده‌اند. پس از راه‌اندازی Worker و D1، این بخش با داده‌های معتبر پر می‌شود.</div>\n<section class=\"grid\">\n<article class=\"card\"><div class=\"metric-top\"><span>بازدید صفحه</span><span class=\"metric-icon\">▤</span></div><div class=\"metric\">—</div><div class=\"sub\">در بازه‌ی انتخاب‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>بازدیدکنندگان</span><span class=\"metric-icon\">◉</span></div><div class=\"metric\">—</div><div class=\"sub\">برآورد یکتای بازدیدکننده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>شروع پخش</span><span class=\"metric-icon\">▶</span></div><div class=\"metric\">—</div><div class=\"sub\">پخش‌های ثبت‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>کلیک تبلیغات</span><span class=\"metric-icon\">↗</span></div><div class=\"metric\">—</div><div class=\"sub\">کلیک‌های معتبر ثبت‌شده</div></article>\n</section>\n<section class=\"section card chart-card\"><div class=\"section-head\"><h2>روند بازدید</h2><span class=\"sub\">روزانه · داده پس از اتصال نمایش داده می‌شود</span></div><svg class=\"chart\" viewBox=\"0 0 900 220\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"جایگاه نمودار روند بازدید\"><g stroke=\"#303438\" stroke-width=\"1\"><path d=\"M0 35H900M0 85H900M0 135H900M0 185H900\"/></g><path d=\"M0 185 L900 185\" stroke=\"#555\" stroke-dasharray=\"4 6\" fill=\"none\"/><text x=\"450\" y=\"112\" fill=\"#8e969c\" font-size=\"15\" text-anchor=\"middle\">نمودار پس از اتصال منبع داده نمایش داده می‌شود</text></svg><div class=\"legend\"><span><i class=\"dot\"></i>بازدید صفحه</span><span>مقایسه با دوره‌ی قبل</span></div></section>\n<section class=\"section two\">\n<div class=\"card\"><div class=\"section-head\"><h2>محتوای پربازدید</h2><a class=\"sub\" href=\"#\">مشاهده همه</a></div><div class=\"table-wrap\"><table><thead><tr><th>عنوان</th><th>نوع</th><th>بازدید</th><th>وضعیت</th></tr></thead><tbody><tr><td colspan=\"4\" class=\"muted\">پس از جمع‌آوری داده، فهرست محتوای پربازدید اینجا نمایش داده می‌شود.</td></tr></tbody></table></div></div>\n<div class=\"card\"><div class=\"section-head\"><h2>منابع ورودی</h2><span class=\"sub\">سهم بازدید</span></div><div class=\"source\"><span>جست‌وجو</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>شبکه‌های اجتماعی</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>ورود مستقیم</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>سایر منابع</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div></div>\n</section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">این فایل صرفاً نمونه‌ی طراحی است؛ ورود امن، داده‌های زنده، فیلترها و خروجی گزارش در مراحل اتصال زیرساخت پیاده‌سازی می‌شوند.</p>\n</main></div>\n</body></html>";
+const ADS_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\">\n<title>مدیریت تبلیغات | NOYS — پیش‌نمایش طراحی</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--amber:#e9d875}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2}.nav a.active{background:#2b2d2b;color:#fff;box-shadow:inset -3px 0 var(--yellow)}.ico{color:var(--yellow);display:inline-block;width:24px}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0}.sub{color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:9px;color:#e5e7e8;font:inherit}.btn.primary{background:var(--yellow);color:#111;border-color:var(--yellow);font-weight:700}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:18px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.k{color:var(--muted);font-size:12px}.v{font-size:25px;font-weight:800;margin-top:6px}.section{margin-top:20px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.campaign{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(240px,1fr) auto;gap:18px;align-items:center}.campaign-title{font-size:16px;font-weight:800}.campaign-meta{font-size:11px;color:var(--muted);margin-top:3px}.badge{display:inline-flex;border-radius:20px;padding:3px 9px;font-size:10px;background:#1e3428;color:var(--green)}.badge.pending{background:#34301b;color:var(--amber)}.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.slot{border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:#c3c8cb;font-size:10px}.slot.on{border-color:#59612b;color:#e8e17d;background:#29291b}.actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.main{padding:22px 16px}.campaign{grid-template-columns:1fr 1fr}.campaign .actions{grid-column:1/-1}}\n@media(max-width:520px){.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}.campaign{grid-template-columns:1fr}.campaign .actions{grid-column:auto}.top h1{font-size:21px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body><div class=\"shell\">\n<aside class=\"side\"><a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a><nav class=\"nav\"><a href=\"/admin/\"><span class=\"ico\">▦</span>نمای کلی</a><a class=\"active\" href=\"/admin/ads/\"><span class=\"ico\">▣</span>تبلیغات</a><a href=\"#\"><span class=\"ico\">◉</span>محتوا</a><a href=\"#\"><span class=\"ico\">♫</span>پادکست</a><a href=\"#\"><span class=\"ico\">⚙</span>تنظیمات</a></nav><div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>نسخه‌ی پیش‌نمایش رابط کاربری</div></aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / CAMPAIGNS</div><h1>مدیریت تبلیغات</h1><div class=\"sub\">مدیریت کمپین‌ها، جایگاه‌ها و عملکرد تبلیغات</div></div><div class=\"actions\"><button class=\"btn\">راهنمای تبلیغات</button><button class=\"btn primary\">＋ کمپین جدید</button></div></header>\n<div class=\"notice\">پیش‌نمایش طراحی — این صفحه هنوز به فایل‌های کمپین، ذخیره‌سازی یا آمار زنده متصل نیست. هیچ دکمه‌ای در این نمونه تغییری ایجاد نمی‌کند.</div>\n<section class=\"stats\"><article class=\"card\"><div class=\"k\">کمپین‌های فعال</div><div class=\"v\">—</div><div class=\"sub\">از فایل‌های واقعی کمپین خوانده می‌شود</div></article><article class=\"card\"><div class=\"k\">نمایش تبلیغات</div><div class=\"v\">—</div><div class=\"sub\">پس از راه‌اندازی ثبت نمایش</div></article><article class=\"card\"><div class=\"k\">نرخ کلیک (CTR)</div><div class=\"v\">—</div><div class=\"sub\">کلیک معتبر ÷ نمایش معتبر</div></article></section>\n<section class=\"section\"><div class=\"section-head\"><h2>کمپین‌ها</h2><span class=\"sub\">اطلاعات نمونه برای نمایش چیدمان</span></div><article class=\"card campaign\"><div><div class=\"campaign-title\">پرشین‌پاد <span class=\"badge\">فعال در فایل فعلی</span></div><div class=\"campaign-meta\">persianpod-intro · اولویت ۱۰ · فایل: _ads/persianpod.md</div><div class=\"slots\"><span class=\"slot on\">صفحه اصلی</span><span class=\"slot on\">میانه مقاله</span><span class=\"slot on\">انتهای مقاله</span><span class=\"slot on\">فهرست پادکست</span><span class=\"slot\">فوتر</span><span class=\"slot\">صفحه پادکست</span><span class=\"slot\">صفحه پرونده‌ها</span></div></div><div><div class=\"k\">آمار عملکرد</div><div class=\"v\">—</div><div class=\"sub\">نمایش: — &nbsp; کلیک: — &nbsp; CTR: —</div></div><div class=\"actions\"><button class=\"btn\">مشاهده جزئیات</button><button class=\"btn\">ویرایش کمپین</button></div></article></section>\n<section class=\"section card\"><div class=\"section-head\"><h2>عملکرد جایگاه‌ها</h2><span class=\"sub\">پس از ثبت رویدادها فعال می‌شود</span></div><div class=\"table-wrap\"><table><thead><tr><th>جایگاه</th><th>محل نمایش</th><th>نمایش</th><th>کلیک</th><th>CTR</th></tr></thead><tbody><tr><td>homepage-feed</td><td>فید صفحه اصلی</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-middle</td><td>میانه مقاله بلند</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-after</td><td>انتهای مقاله</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-directory</td><td>فهرست پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>footer-banner</td><td>پیش از فوتر</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-page</td><td>صفحه پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>case-page</td><td>صفحه پرونده‌ها</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">وضعیت کمپین از Front Matter فایل‌ها خوانده خواهد شد. برای ثبت آمار، نمایش واقعی باید با معیار قابل مشاهده بودن سنجیده شود و کلیک‌ها از مسیر امن Worker عبور کنند.</p>\n</main></div></body></html>";
+
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+function html(body, status = 200) {
+  return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src https://noysdc.ir data:; font-src https://noysdc.ir; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+}
+function redirect(path, status = 303) {
+  return new Response(null, { status, headers: { location: path, "cache-control": "no-store" } });
+}
+function b64url(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return b64url(new Uint8Array(digest));
+}
+async function hmac(value, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value))));
+}
+function safeEqual(a, b) {
+  const aa = encoder.encode(a), bb = encoder.encode(b);
+  let diff = aa.length ^ bb.length;
+  const n = Math.max(aa.length, bb.length);
+  for (let i = 0; i < n; i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+function getCookie(request, name) {
+  const raw = request.headers.get("cookie") || "";
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > -1 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return "";
+}
+function originIsValid(request) {
+  const origin = request.headers.get("origin");
+  return typeof origin === "string" && origin === new URL(request.url).origin;
+}
+async function rateState(db, scope, keyHash, now) {
+  const row = await db.prepare("SELECT window_start, attempts, locked_until FROM auth_attempts WHERE scope=? AND key_hash=?").bind(scope, keyHash).first();
+  if (!row || now - row.window_start >= LOGIN_WINDOW) return { blocked: false, attempts: 0 };
+  return { blocked: row.locked_until > now, attempts: row.attempts };
+}
+async function recordFailure(db, scope, keyHash, now, limit) {
+  await db.prepare(`INSERT INTO auth_attempts(scope,key_hash,window_start,attempts,locked_until)
+    VALUES(?,?,?,1,?)
+    ON CONFLICT(scope,key_hash) DO UPDATE SET
+      attempts=CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN 1 ELSE auth_attempts.attempts+1 END,
+      window_start=CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN excluded.window_start ELSE auth_attempts.window_start END,
+      locked_until=CASE WHEN (CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN 1 ELSE auth_attempts.attempts+1 END)>=? THEN excluded.window_start+? ELSE auth_attempts.locked_until END`)
+    .bind(scope, keyHash, now, 0, LOGIN_WINDOW, LOGIN_WINDOW, LOGIN_WINDOW, limit, LOGIN_WINDOW).run();
+}
+async function currentSession(request, env) {
+  const token = getCookie(request, COOKIE_NAME);
+  if (!token || token.length > 128) return null;
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT token_hash, expires_at FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash, now).first();
+  if (!row) return null;
+  await env.DB.prepare("UPDATE admin_sessions SET last_seen_at=? WHERE token_hash=?").bind(now, tokenHash).run();
+  return { tokenHash, expiresAt: row.expires_at };
+}
+function loginPage() {
+  return html("<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>ورود مدیریت | NOYS</title>\n<style>\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.25),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.10),transparent 32%),#090b12;color:#f5f6fa;font:14px/2 'Vazirmatn RD',sans-serif}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%)}\n.box{position:relative;width:min(92vw,420px);padding:38px 34px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.065);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);text-align:center}\n.logo{display:block;width:min(210px,75%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 24px;filter:brightness(0) invert(1)}\n.muted{color:#a8adbb;font-size:12px}\nh1{font-size:22px;margin:0 0 4px;font-weight:800}\nlabel{display:block;text-align:right;margin:24px 0 7px}\ninput{width:100%;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.22);color:white;font:22px 'Vazirmatn RD',sans-serif;letter-spacing:7px;text-align:center;outline:none}\ninput:focus{border-color:rgba(255,242,0,.6);box-shadow:0 0 0 3px rgba(255,242,0,.10)}\nbutton{width:100%;margin-top:17px;padding:12px;border:1px solid rgba(255,242,0,.55);border-radius:13px;background:rgba(255,242,0,.94);color:#111;font:700 15px 'Vazirmatn RD',sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(255,242,0,.12)}\nbutton:hover{transform:translateY(-1px);background:#fff76b}\n.error{color:#ff9999;min-height:25px;font-size:12px;margin-top:8px}\n@media(max-width:480px){.box{padding:30px 22px;border-radius:22px}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.box{background:#171a23}}\n</style>\n</head>\n<body>\n<main class=\"box\">\n<img class=\"logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\">\n<h1>ورود به پنل مدیریت</h1>\n<div class=\"muted\">دسترسی خصوصی · NOYS Core</div>\n<form id=\"f\">\n<label for=\"pin\">کد امنیتی هشت‌رقمی</label>\n<input id=\"pin\" name=\"pin\" type=\"password\" inputmode=\"numeric\" pattern=\"[0-9]{8}\" maxlength=\"8\" autocomplete=\"one-time-code\" required>\n<div class=\"error\" id=\"err\" role=\"alert\"></div>\n<button type=\"submit\">ورود به پنل</button>\n</form>\n</main>\n<script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>\n</body></html>");
+}
+
+
+const ANALYTICS_ORIGIN = "https://noysdc.ir";
+function analyticsLabel(value, max = 100) {
+  if (typeof value !== "string") return null;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+  return cleaned || null;
+}
+async function analyticsPageView(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const cors = {
+    "access-control-allow-origin": ANALYTICS_ORIGIN,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "Analytics is not configured" }, 503, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid payload" }, 400, cors); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
+  const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  const path = analyticsLabel(body.path, 300);
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(visitorId) || !/^[A-Za-z0-9-]{16,64}$/.test(sessionId) ||
+      !path || !path.startsWith("/") || path.includes("?") || path.includes("#") || path.startsWith("//")) {
+    return json({ error: "Invalid event fields" }, 400, cors);
+  }
+  let referrerHost = analyticsLabel(body.referrer_host, 253);
+  if (referrerHost && (!/^[a-z0-9.-]+$/i.test(referrerHost) || ["noysdc.ir", "www.noysdc.ir"].includes(referrerHost.toLowerCase()))) referrerHost = null;
+  const source = analyticsLabel(body.utm_source, 100);
+  const medium = analyticsLabel(body.utm_medium, 100);
+  const campaign = analyticsLabel(body.utm_campaign, 120);
+  const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
+  const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    await env.DB.prepare("INSERT INTO page_views(occurred_at,visitor_hash,session_hash,path,referrer_host,utm_source,utm_medium,utm_campaign) VALUES(?,?,?,?,?,?,?,?)")
+      .bind(now, visitorHash, sessionHash, path, referrerHost, source, medium, campaign).run();
+  } catch {
+    return json({ error: "Event could not be stored" }, 503, cors);
+  }
+  return json({ ok: true }, 202, cors);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
+    if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
+    if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
+
+    if (path === "/admin/login" || path === "/admin/login/") return request.method === "GET" ? loginPage() : new Response("Method not allowed", { status: 405 });
+
+    if (path === "/admin/api/login" && request.method === "POST") {
+      if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+      const pin = typeof body.pin === "string" ? body.pin : "";
+      if (!/^\d{8}$/.test(pin)) return json({ error: "کد باید هشت رقم باشد." }, 400);
+
+      const ip = request.headers.get("cf-connecting-ip") || "unknown";
+      const ipHash = await hmac(ip, env.RATE_LIMIT_SECRET);
+      const now = Math.floor(Date.now() / 1000);
+      const ipState = await rateState(env.DB, "ip", ipHash, now);
+      const globalState = await rateState(env.DB, "global", "all", now);
+      if (ipState.blocked || ipState.attempts >= IP_LIMIT || globalState.blocked || globalState.attempts >= GLOBAL_LIMIT) {
+        return json({ error: "تعداد تلاش‌ها بیش از حد مجاز است. کمی بعد دوباره امتحان کنید." }, 429, { "retry-after": String(LOGIN_WINDOW) });
+      }
+      if (!safeEqual(pin, env.ADMIN_PIN)) {
+        await recordFailure(env.DB, "ip", ipHash, now, IP_LIMIT);
+        await recordFailure(env.DB, "global", "all", now, GLOBAL_LIMIT);
+        return json({ error: "کد واردشده صحیح نیست." }, 401);
+      }
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE scope='ip' AND key_hash=?").bind(ipHash).run();
+      const random = new Uint8Array(32); crypto.getRandomValues(random);
+      const token = b64url(random);
+      const tokenHash = await sha256(token);
+      const expires = now + SESSION_TTL;
+      await env.DB.prepare("INSERT INTO admin_sessions(token_hash,created_at,expires_at,last_seen_at) VALUES(?,?,?,?)").bind(tokenHash, now, expires, now).run();
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL}; HttpOnly; Secure; SameSite=Strict` });
+    }
+
+    if (path === "/admin/api/logout" && request.method === "POST") {
+      if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
+      const session = await currentSession(request, env);
+      if (session) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(session.tokenHash).run();
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+    }
+
+    const session = await currentSession(request, env);
+    if (!session) return redirect("/admin/login/");
+
+    if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
+
+    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    if (path === "/admin" || path === "/admin/") return html(DASHBOARD_HTML);
+    if (path === "/admin/ads" || path === "/admin/ads/") return html(ADS_HTML);
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  },
+};
