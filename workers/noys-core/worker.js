@@ -130,6 +130,111 @@ async function analyticsPageView(request, env) {
   return json({ ok: true }, 202, cors);
 }
 
+async function analyticsOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const now = Math.floor(Date.now() / 1000);
+  const since = now - range * 86400;
+  try {
+    const [totals, daily, topPages, sources] = await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
+      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
+      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? GROUP BY source ORDER BY views DESC LIMIT 6").bind(since).all()
+    ]);
+    const totalViews = Number(totals?.total_views || 0);
+    return json({
+      range,
+      updated_at: now,
+      total_views: totalViews,
+      unique_visitors: Number(totals?.unique_visitors || 0),
+      pages_count: Number(totals?.pages_count || 0),
+      average_per_day: Math.round((totalViews / range) * 10) / 10,
+      daily: daily.results || [],
+      top_pages: topPages.results || [],
+      sources: sources.results || []
+    }, 200, { "cache-control": "no-store" });
+  } catch {
+    return json({ error: "آمار در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+function dashboardWithAnalytics() {
+  const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
+  const script = `<script>
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const number = (value) => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const range = $('#analytics-range');
+  const metrics = document.querySelectorAll('.grid .metric');
+  const notice = $('.notice');
+  const chart = $('.chart');
+  const topBody = $('.two .card table tbody');
+  const sourceRows = document.querySelectorAll('.two .card:nth-child(2) .source');
+  const sourceBars = document.querySelectorAll('.two .card:nth-child(2) .bar i');
+  const updated = document.querySelector('.actions .pill:nth-child(2)');
+  const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function renderChart(items) {
+    const values = items.map(item => Number(item.views || 0));
+    const max = Math.max(1, ...values);
+    const points = values.map((value, index) => {
+      const x = values.length < 2 ? 450 : 20 + (index * 860 / (values.length - 1));
+      const y = 185 - (value / max) * 145;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    const line = points.length ? 'M' + points.join(' L') : 'M0 185 L900 185';
+    const area = points.length ? line + ' L900 185 L0 185 Z' : '';
+    chart.innerHTML = '<g stroke="rgba(255,255,255,.12)" stroke-width="1"><path d="M0 35H900M0 85H900M0 135H900M0 185H900"/></g>' +
+      (area ? '<path d="' + area + '" fill="rgba(255,242,0,.09)"/>' : '') +
+      '<path d="' + line + '" fill="none" stroke="#fff200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (points.length ? '<text x="450" y="215" fill="#a8adbb" font-size="11" text-anchor="middle">' + safe(items.length) + ' روز دارای داده/بازه</text>' : '<text x="450" y="112" fill="#a8adbb" font-size="15" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>');
+  }
+  async function load() {
+    notice.textContent = 'در حال دریافت آمار واقعی از NOYS Core…';
+    try {
+      const response = await fetch('/admin/api/analytics/overview?range=' + encodeURIComponent(range.value), {credentials:'same-origin', cache:'no-store'});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'دریافت آمار ناموفق بود');
+      metrics[0].textContent = number(data.total_views);
+      metrics[1].textContent = number(data.unique_visitors);
+      metrics[2].textContent = number(data.average_per_day);
+      metrics[3].textContent = number(data.pages_count);
+      const labels = document.querySelectorAll('.grid .sub');
+      if (labels[2]) labels[2].textContent = 'میانگین بازدید در هر روز';
+      if (labels[3]) labels[3].textContent = 'تعداد مسیرهای دارای بازدید';
+      const cards = document.querySelectorAll('.grid .metric-top span:first-child');
+      if (cards[2]) cards[2].textContent = 'میانگین روزانه';
+      if (cards[3]) cards[3].textContent = 'صفحات پربازدید';
+      renderChart(data.daily || []);
+      topBody.innerHTML = (data.top_pages || []).length ? data.top_pages.map(row =>
+        '<tr><td><strong>' + safe(row.path) + '</strong></td><td>صفحه</td><td>' + number(row.views) + '</td><td><span class="status">ثبت‌شده</span></td></tr>'
+      ).join('') : '<tr><td colspan="4" class="muted">در این بازه بازدیدی ثبت نشده است.</td></tr>';
+      const sourceList = data.sources || [];
+      sourceRows.forEach((row, index) => {
+        const item = sourceList[index];
+        row.innerHTML = '<span>' + (item ? safe(item.source) : '—') + '</span><b>' + (item ? number(item.views) : '—') + '</b>';
+        const bar = sourceBars[index];
+        if (bar) bar.style.width = item && data.total_views ? Math.max(0, Math.min(100, item.views * 100 / data.total_views)) + '%' : '0%';
+      });
+      const date = new Date(data.updated_at * 1000);
+      updated.textContent = 'به‌روزرسانی: ' + date.toLocaleTimeString('fa-IR', {hour:'2-digit',minute:'2-digit'});
+      notice.textContent = 'آمار زنده از دیتابیس NOYS Core · بازه: ' + range.options[range.selectedIndex].text;
+      const heading = document.querySelector('.chart-card .section-head .sub');
+      if (heading) heading.textContent = 'روند روزانه بازدید · ' + range.options[range.selectedIndex].text;
+    } catch (error) {
+      notice.textContent = 'خطا در دریافت آمار: ' + error.message;
+    }
+  }
+  range.addEventListener('change', load);
+  load();
+})();
+</script>`;
+  return DASHBOARD_HTML
+    .replace('<span class="pill">۳۰ روز گذشته⌄</span>', rangeControl)
+    .replace('</body>', script + '</body>');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -180,10 +285,11 @@ export default {
     if (!session) return redirect("/admin/login/");
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
 
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-    if (path === "/admin" || path === "/admin/") return html(DASHBOARD_HTML);
+    if (path === "/admin" || path === "/admin/") return html(dashboardWithAnalytics());
     if (path === "/admin/ads" || path === "/admin/ads/") return html(ADS_HTML);
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
