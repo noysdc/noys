@@ -78,47 +78,7 @@ async function currentSession(request, env) {
   return { tokenHash, expiresAt: row.expires_at };
 }
 function loginPage() {
-  return html(`<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>ورود مدیریت | NOYS</title>
-<style>
-@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.25),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.10),transparent 32%),#090b12;color:#f5f6fa;font:14px/2 'Vazirmatn RD',sans-serif}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%)}
-.box{position:relative;width:min(92vw,420px);padding:38px 34px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.065);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);text-align:center}
-.logo{display:block;width:min(210px,75%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 24px;filter:brightness(0) invert(1)}
-.muted{color:#a8adbb;font-size:12px}
-h1{font-size:22px;margin:0 0 4px;font-weight:800}
-label{display:block;text-align:right;margin:24px 0 7px}
-input{width:100%;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.22);color:white;font:22px 'Vazirmatn RD',sans-serif;letter-spacing:7px;text-align:center;outline:none}
-input:focus{border-color:rgba(255,242,0,.6);box-shadow:0 0 0 3px rgba(255,242,0,.10)}
-button{width:100%;margin-top:17px;padding:12px;border:1px solid rgba(255,242,0,.55);border-radius:13px;background:rgba(255,242,0,.94);color:#111;font:700 15px 'Vazirmatn RD',sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(255,242,0,.12)}
-button:hover{transform:translateY(-1px);background:#fff76b}
-.error{color:#ff9999;min-height:25px;font-size:12px;margin-top:8px}
-@media(max-width:480px){.box{padding:30px 22px;border-radius:22px}}
-@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.box{background:#171a23}}
-</style>
-</head>
-<body>
-<main class="box">
-<img class="logo" src="https://noysdc.ir/assets/img/template/noys-logo-wordmark.png" alt="NOYS">
-<h1>ورود به پنل مدیریت</h1>
-<div class="muted">دسترسی خصوصی · NOYS Core</div>
-<form id="f">
-<label for="pin">کد امنیتی هشت‌رقمی</label>
-<input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required>
-<div class="error" id="err" role="alert"></div>
-<button type="submit">ورود به پنل</button>
-</form>
-</main>
-<script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>
-</body></html>`);
+  return html("<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>ورود مدیریت | NOYS</title>\n<style>\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.25),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.10),transparent 32%),#090b12;color:#f5f6fa;font:14px/2 'Vazirmatn RD',sans-serif}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%)}\n.box{position:relative;width:min(92vw,420px);padding:38px 34px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.065);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);text-align:center}\n.logo{display:block;width:min(210px,75%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 24px;filter:brightness(0) invert(1)}\n.muted{color:#a8adbb;font-size:12px}\nh1{font-size:22px;margin:0 0 4px;font-weight:800}\nlabel{display:block;text-align:right;margin:24px 0 7px}\ninput{width:100%;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.22);color:white;font:22px 'Vazirmatn RD',sans-serif;letter-spacing:7px;text-align:center;outline:none}\ninput:focus{border-color:rgba(255,242,0,.6);box-shadow:0 0 0 3px rgba(255,242,0,.10)}\nbutton{width:100%;margin-top:17px;padding:12px;border:1px solid rgba(255,242,0,.55);border-radius:13px;background:rgba(255,242,0,.94);color:#111;font:700 15px 'Vazirmatn RD',sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(255,242,0,.12)}\nbutton:hover{transform:translateY(-1px);background:#fff76b}\n.error{color:#ff9999;min-height:25px;font-size:12px;margin-top:8px}\n@media(max-width:480px){.box{padding:30px 22px;border-radius:22px}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.box{background:#171a23}}\n</style>\n</head>\n<body>\n<main class=\"box\">\n<img class=\"logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\">\n<h1>ورود به پنل مدیریت</h1>\n<div class=\"muted\">دسترسی خصوصی · NOYS Core</div>\n<form id=\"f\">\n<label for=\"pin\">کد امنیتی هشت‌رقمی</label>\n<input id=\"pin\" name=\"pin\" type=\"password\" inputmode=\"numeric\" pattern=\"[0-9]{8}\" maxlength=\"8\" autocomplete=\"one-time-code\" required>\n<div class=\"error\" id=\"err\" role=\"alert\"></div>\n<button type=\"submit\">ورود به پنل</button>\n</form>\n</main>\n<script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>\n</body></html>");
 }
 
 export default {
