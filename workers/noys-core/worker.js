@@ -483,6 +483,66 @@ function dashboardWithAnalytics() {
     .replace('</body>', script + podcastScript + '</body>');
 }
 
+
+function adsDashboardWithAnalytics() {
+  const script = `<script>
+(() => {
+  const root = document;
+  const actions = root.querySelector('.top .actions');
+  const range = root.createElement('select');
+  range.id = 'ads-range';
+  range.className = 'btn';
+  range.setAttribute('aria-label', 'بازه گزارش تبلیغات');
+  range.innerHTML = '<option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option>';
+  if (actions) actions.prepend(range);
+  const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const stats = root.querySelectorAll('.stats .card');
+  const campaignSection = root.querySelector('.section:not(.card) .campaign');
+  const campaignHeading = root.querySelector('.section:not(.card) .section-head .sub');
+  const placementBody = root.querySelector('.section.card table tbody');
+  const notice = root.querySelector('.notice');
+  async function load() {
+    if (notice) notice.textContent = 'در حال دریافت آمار تبلیغات از NOYS Core…';
+    try {
+      const response = await fetch('/admin/api/analytics/ads?range=' + encodeURIComponent(range.value), {credentials:'same-origin',cache:'no-store'});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'گزارش تبلیغات دریافت نشد');
+      if (stats[0]) {
+        const label = stats[0].querySelector('.k');
+        const value = stats[0].querySelector('.v');
+        if (label) label.textContent = 'کمپین‌های دارای داده';
+        if (value) value.textContent = number((data.by_campaign || []).length);
+      }
+      if (stats[1] && stats[1].querySelector('.v')) stats[1].querySelector('.v').textContent = number(data.impressions);
+      if (stats[2] && stats[2].querySelector('.v')) stats[2].querySelector('.v').textContent = number(data.ctr) + '٪';
+      if (stats[1]) { const sub=stats[1].querySelector('.sub'); if(sub) sub.textContent='نمایش‌های واقعی و قابل مشاهده'; }
+      if (stats[2]) { const sub=stats[2].querySelector('.sub'); if(sub) sub.textContent=number(data.clicks)+' کلیک ÷ '+number(data.impressions)+' نمایش'; }
+      if (campaignHeading) campaignHeading.textContent = 'گزارش بر اساس شناسه کمپین';
+      if (campaignSection) {
+        campaignSection.innerHTML = (data.by_campaign || []).length ? data.by_campaign.map(item =>
+          '<div class="card" style="display:grid;gap:5px"><strong>' + safe(item.campaign_id || 'بدون شناسه') + '</strong><span class="sub">نمایش: ' + number(item.impressions) + ' · کلیک: ' + number(item.clicks) + ' · CTR: ' + number(item.ctr) + '٪</span></div>'
+        ).join('') : '<div class="empty">هنوز رویداد تبلیغاتی در این بازه ثبت نشده است.</div>';
+      }
+      if (placementBody) {
+        placementBody.innerHTML = (data.by_placement || []).length ? data.by_placement.map(item =>
+          '<tr><td>' + safe(item.placement || '—') + '</td><td>جایگاه سایت</td><td>' + number(item.impressions) + '</td><td>' + number(item.clicks) + '</td><td>' + number(item.ctr) + '٪</td></tr>'
+        ).join('') : '<tr><td colspan="5" class="empty">هنوز داده‌ای ثبت نشده است.</td></tr>';
+      }
+      if (notice) notice.textContent = 'گزارش زنده از NOYS Core · بازه: ' + range.options[range.selectedIndex].text + ' · نمایش و کلیک تبلیغات جدا از بازدید صفحه محاسبه می‌شوند.';
+    } catch (error) {
+      if (notice) notice.textContent = 'خطا در دریافت گزارش تبلیغات: ' + error.message;
+    }
+  }
+  range.addEventListener('change', load);
+  load();
+})();
+</script>`;
+  return ADS_HTML
+    .replace('پیش‌نمایش طراحی — این صفحه هنوز به فایل‌های کمپین، ذخیره‌سازی یا آمار زنده متصل نیست. هیچ دکمه‌ای در این نمونه تغییری ایجاد نمی‌کند.', 'آمار تبلیغات به‌صورت مستقل از بازدید صفحات ثبت می‌شود.')
+    .replace('</body>', script + '</body>');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -541,7 +601,7 @@ export default {
 
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     if (path === "/admin" || path === "/admin/") return html(dashboardWithAnalytics());
-    if (path === "/admin/ads" || path === "/admin/ads/") return html(ADS_HTML);
+    if (path === "/admin/ads" || path === "/admin/ads/") return html(adsDashboardWithAnalytics());
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
 };
