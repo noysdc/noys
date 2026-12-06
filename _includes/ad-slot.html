@@ -25,7 +25,7 @@
     {%- when "homepage-feed", "podcast-directory" -%}{%- assign ad_layout = "rectangle" -%}
   {%- endcase -%}
   {%- capture ad_url -%}{{ ad.url }}?utm_source=noysdc&utm_medium=display&utm_campaign={{ ad.campaign }}&utm_content={{ include.slot }}{%- endcapture -%}
-<section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" aria-label="جایگاه تبلیغاتی">
+<section class="noys-ad-slot noys-ad--{{ ad_layout }}" data-ad-slot="{{ include.slot }}" data-campaign-id="{{ ad.campaign | escape }}" aria-label="جایگاه تبلیغاتی">
   <span class="noys-ad-label">{{ ad.label | default: "تبلیغ" | escape }}</span>
   <a class="noys-ad-link" href="{{ ad_url | strip | escape }}" target="_blank" rel="sponsored noopener noreferrer" aria-label="{{ ad.title | escape }} — باز کردن وب‌سایت {{ ad.advertiser | escape }} در زبانه‌ی جدید">
     {% if brand_mode == "wordmark" or brand_mode == "combo" %}
