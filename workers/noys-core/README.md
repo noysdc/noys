@@ -17,7 +17,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 2. `migrations/0002_page_views.sql`
 3. `migrations/0003_analytics_rate_limits.sql`
 
-Migration 0002 adds page views. Migration 0003 adds only a hashed-IP rate-limit table; it does not alter or delete existing analytics records.
+Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
