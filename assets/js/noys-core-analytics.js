@@ -6,7 +6,10 @@
 
   try {
     if (navigator.doNotTrack === "1" || window.doNotTrack === "1" ||
-        navigator.globalPrivacyControl === true) return;
+        navigator.globalPrivacyControl === true) {
+      console.info("[NOYS Core] Analytics disabled by browser privacy preference.");
+      return;
+    }
   } catch (_) {}
 
   var endpoint = "https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/analytics/page-view";
@@ -60,11 +63,8 @@
     };
     var body = JSON.stringify(payload);
 
-    try {
-      var beacon = new Blob([body], { type: "text/plain;charset=UTF-8" });
-      if (navigator.sendBeacon && navigator.sendBeacon(endpoint, beacon)) return;
-    } catch (_) {}
-
+    // Use fetch instead of sendBeacon so the server response is observable.
+    // This makes rejected events diagnosable in DevTools without weakening privacy.
     try {
       fetch(endpoint, {
         method: "POST",
@@ -73,8 +73,16 @@
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: body,
         keepalive: true
-      }).catch(function () {});
-    } catch (_) {}
+      }).then(function (response) {
+        if (!response.ok) {
+          console.warn("[NOYS Core] Analytics request rejected:", response.status);
+        }
+      }).catch(function (error) {
+        console.warn("[NOYS Core] Analytics request failed:", error && error.message ? error.message : "Network error");
+      });
+    } catch (error) {
+      console.warn("[NOYS Core] Analytics request could not start:", error && error.message ? error.message : "Unknown error");
+    }
   }
 
   sendPageView();
