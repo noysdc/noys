@@ -856,6 +856,8 @@
           if (push) {
             history.pushState({ noysUrl: url }, '', url);
           }
+          // ثبت بازدید صفحه‌ی جدید پس از ناوبری داخلی AJAX
+          window.dispatchEvent(new Event('noys:pageview'));
         })
         .catch(function () {
           window.location.href = url; // در صورت خطا، رفتار عادی مرورگر
