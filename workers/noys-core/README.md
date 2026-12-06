@@ -1,12 +1,12 @@
-# NOYS Core Worker
+# NOYS Core Worker — noysdc-ir-core
 
 Dedicated Worker for the private NOYS admin area and first-party analytics API. It is independent from PersianPod and Ghotbnama.
 
 ## Current state
-- Source and initial D1 migration are prepared.
-- Not deployed; no Cloudflare Worker or D1 resource has been created by these files.
-- Replace the placeholder D1 database ID in `wrangler.jsonc` only after creating the dedicated `noys-core-db`.
-- Do not configure a production route until authentication and staging tests pass.
+- Source, admin assets, and initial D1 migration are prepared in this folder.
+- Cloudflare Worker name: `noysdc-ir-core`.
+- D1 database: `noys-core-db` (database ID is already configured in `wrangler.jsonc`).
+- The Worker must still be deployed and tested on its `workers.dev` address; no production route should be configured until authentication and staging tests pass.
 
 ## Cloudflare bindings and secrets
 D1 binding: `DB` → `noys-core-db`
