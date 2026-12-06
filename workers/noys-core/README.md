@@ -22,7 +22,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
 - `OPTIONS /api/v1/analytics/page-view`: CORS preflight.
-- `POST /api/v1/analytics/event`: accepts the allowlisted `audio_play`, `audio_progress`, and `search_used` events from the NOYS website.
+- `POST /api/v1/analytics/event`: accepts the allowlisted `audio_play`, `audio_progress`, `search_used`, `ad_impression`, and `ad_click` events from the NOYS website.
 - `OPTIONS /api/v1/analytics/event`: CORS preflight.
 - Event visitor/session identifiers are HMAC-hashed. The collector stores no raw search query, audio URL, IP address, or user-agent.
 - Event payloads are size-limited (4 KiB), field-validated, and metadata-allowlisted. Event requests are limited to 90/minute and page views to 180/minute per HMAC-hashed IP; the raw IP is not stored.
@@ -33,6 +33,8 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Raw IP addresses, full referrer URLs, full query strings, and user-agent strings are not stored.
 - The website keeps its random anonymous visitor identifier in local storage for up to 365 days; its session identifier is separate and has a 12-hour expiry.
 - The authenticated overview API provides totals, distinct visitor hashes, daily counts, top paths, and traffic sources for 7/30/90/365-day ranges.
+- Advertising events are counted separately from page views. The authenticated advertising report provides impression/click totals, CTR, campaign and placement breakdowns, and daily trends for 7/30/90/365-day ranges.
+- The overview CSV includes page-view, podcast/search, and advertising summaries when their respective reports are available; the advertising CSV includes totals and campaign/placement/day breakdowns.
 - Legacy `/podcasts/%` paths are excluded from the current NOYS overview.
 
 ## Admin routes
@@ -42,11 +44,12 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/me`: session status
 - `GET /admin/api/analytics/overview?range=30`: authenticated page-view analytics overview
 - `GET /admin/api/analytics/podcast?range=30`: authenticated audio starts, unique listeners, active listening seconds, listening milestones, top episodes, and search totals
-- `GET /admin/`: admin dashboard
-- `GET /admin/ads/`: advertising dashboard preview
+- `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends
+- `GET /admin/`: live analytics dashboard
+- `GET /admin/ads/`: advertising performance dashboard
 
 ## Still pending
-- Advertising impression/click collection and campaign reporting belong to the next project stage.
+- Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
 - Telegram notifications and scheduled reports are not yet implemented.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
