@@ -68,7 +68,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var searchData = null;
   var searchDataPromise = null;
   var analyticsTrackTimer = null;
-  var analyticsLastTracked = "";
 
   function loadSearchData() {
     if (searchDataPromise) return searchDataPromise;
@@ -152,8 +151,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (analyticsTrackTimer) window.clearTimeout(analyticsTrackTimer);
       analyticsTrackTimer = window.setTimeout(function () {
         var cleanQuery = query.trim();
-        if (!cleanQuery || cleanQuery === analyticsLastTracked) return;
-        analyticsLastTracked = cleanQuery;
+        if (!cleanQuery) return;
         if (window.NOYS_ANALYTICS) {
           var bucket = cleanQuery.length < 4 ? "short" : (cleanQuery.length < 10 ? "medium" : "long");
           window.NOYS_ANALYTICS.track("search_used", {
