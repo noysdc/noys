@@ -109,7 +109,15 @@
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify(payload),
         keepalive: true
-      }).catch(function () {});
+      }).then(function (response) {
+        if (!response.ok) {
+          console.warn("[NOYS Core] Event request rejected:", eventType, response.status);
+        } else {
+          console.info("[NOYS Core] Event accepted:", eventType, response.status);
+        }
+      }).catch(function (error) {
+        console.warn("[NOYS Core] Event request failed:", eventType, error && error.message ? error.message : "Network/CORS error");
+      });
     } catch (_) {}
   }
 
