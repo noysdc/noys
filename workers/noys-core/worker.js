@@ -177,8 +177,9 @@ async function analyticsPageView(request, env) {
 }
 
 
-const ANALYTICS_EVENT_TYPES = new Set(["audio_play", "audio_progress", "search_used"]);
+const ANALYTICS_EVENT_TYPES = new Set(["audio_play", "audio_progress", "search_used", "ad_impression", "ad_click"]);
 const EVENT_METADATA_KEYS = new Set(["player", "source", "duration_bucket", "query_length_bucket", "listened_seconds_bucket"]);
+const AD_PLACEMENTS = new Set(["homepage-feed", "article-middle", "article-after", "podcast-directory", "podcast-page", "case-page", "footer-banner"]);
 async function analyticsEvent(request, env) {
   const origin = request.headers.get("origin") || "";
   if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
@@ -210,6 +211,12 @@ async function analyticsEvent(request, env) {
     return json({ error: "Invalid event fields" }, 400, cors);
   }
   const contentId = analyticsLabel(body.content_id, 180);
+  const campaignId = (eventType === "ad_impression" || eventType === "ad_click") ? analyticsLabel(body.campaign_id, 80) : null;
+  const placement = (eventType === "ad_impression" || eventType === "ad_click") ? analyticsLabel(body.placement, 80) : null;
+  if ((eventType === "ad_impression" || eventType === "ad_click") &&
+      (!campaignId || !/^[a-z0-9][a-z0-9_-]{1,79}$/.test(campaignId) || !placement || !AD_PLACEMENTS.has(placement))) {
+    return json({ error: "Invalid advertising fields" }, 400, cors);
+  }
   if ((eventType === "audio_play" || eventType === "audio_progress") &&
       (!contentId || (!contentId.startsWith("/") || contentId.startsWith("//") || /[?#\\\u0000-\u001f\u007f]/.test(contentId)))) {
     return json({ error: "Invalid content identifier" }, 400, cors);
@@ -239,8 +246,8 @@ async function analyticsEvent(request, env) {
   try {
     if (!await analyticsRateAllowed(request, env, 90)) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
     await env.DB.prepare(
-      "INSERT INTO events(event_type,occurred_at,content_id,progress_percent,result_count,visitor_hash,session_hash,metadata_json) VALUES(?,?,?,?,?,?,?,?)"
-    ).bind(eventType, now, contentId, progress, resultCount, visitorHash, sessionHash, metadataJson).run();
+      "INSERT INTO events(event_type,occurred_at,content_id,campaign_id,placement,progress_percent,result_count,visitor_hash,session_hash,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)"
+    ).bind(eventType, now, contentId, campaignId, placement, progress, resultCount, visitorHash, sessionHash, metadataJson).run();
   } catch {
     return json({ error: "Event could not be stored" }, 503, cors);
   }
@@ -277,6 +284,41 @@ async function analyticsOverview(request, env) {
   }
 }
 
+
+
+async function analyticsAdsOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const since = Math.floor(Date.now() / 1000) - range * 86400;
+  try {
+    const [totals, campaigns, placements, daily] = await Promise.all([
+      env.DB.prepare("SELECT SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT campaign_id, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY campaign_id ORDER BY impressions DESC, clicks DESC, campaign_id ASC").bind(since).all(),
+      env.DB.prepare("SELECT placement, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY placement ORDER BY impressions DESC, placement ASC").bind(since).all(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all()
+    ]);
+    const impressions = Number(totals?.impressions || 0);
+    const clicks = Number(totals?.clicks || 0);
+    const withCtr = rows => (rows || []).map(row => {
+      const shown = Number(row.impressions || 0);
+      const clicked = Number(row.clicks || 0);
+      return { ...row, impressions: shown, clicks: clicked, ctr: shown ? Math.round(clicked * 10000 / shown) / 100 : 0 };
+    });
+    return json({
+      range,
+      updated_at: Math.floor(Date.now() / 1000),
+      impressions,
+      clicks,
+      ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0,
+      by_campaign: withCtr(campaigns.results),
+      by_placement: withCtr(placements.results),
+      daily: withCtr(daily.results)
+    }, 200, { "cache-control": "no-store" });
+  } catch {
+    return json({ error: "گزارش تبلیغات در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
 
 async function analyticsPodcastOverview(request, env) {
   const url = new URL(request.url);
@@ -494,6 +536,7 @@ export default {
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
+    if (path === "/admin/api/analytics/ads" && request.method === "GET") return analyticsAdsOverview(request, env);
     if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
 
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
