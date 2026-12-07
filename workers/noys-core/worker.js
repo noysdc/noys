@@ -1188,7 +1188,7 @@ async function handleCommentsRequest(request, env) {
     if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
     return contactRequestsPage(request, env);
   }
-  if (path === "/admin/api/requests" || /^\\/admin\\/api\\/requests\\/\\d+$/.test(path)) {
+  if (path === "/admin/api/requests" || /^\/admin\/api\/requests\/\d+$/.test(path)) {
     if (!env.DB) return json({ error: "Database unavailable" }, 503);
     return contactRequestsApi(request, env);
   }
