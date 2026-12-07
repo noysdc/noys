@@ -1007,7 +1007,7 @@ async function handleTelegramCommand(update, env) {
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
-    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها (new/progress/answered/archived یا شماره)",
+    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها (all/new/progress/answered/archived یا شماره)",
     "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
   try {
@@ -1090,14 +1090,17 @@ async function handleTelegramCommand(update, env) {
       }
     } else if (command === "feedback" || command === "inbox") {
       const arg = rawText.split(/\s+/).slice(1).join(" ").trim();
-      const statusMap = {new:"pending",pending:"pending",progress:"in_progress",in_progress:"in_progress",answered:"answered",archived:"archived"};
+      const statusMap = {all:"all",new:"pending",pending:"pending",progress:"in_progress",in_progress:"in_progress",answered:"answered",archived:"archived"};
       let items = [];
       if (/^\d+$/.test(arg)) {
         const item = await env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE id=?").bind(Number(arg)).first();
         if (item) items = [item];
       } else {
         const status = statusMap[arg] || "pending";
-        const r = await env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE status=? ORDER BY created_at ASC LIMIT 8").bind(status).all();
+        const query = status === "all"
+          ? env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests ORDER BY created_at ASC LIMIT 8")
+          : env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE status=? ORDER BY created_at ASC LIMIT 8").bind(status);
+        const r = await query.all();
         items = r.results || [];
       }
       if (!items.length) await send("✅ درخواستی در این فیلتر وجود ندارد.\\nبرای همه درخواست‌ها /inbox all را در پنل ببین.");
