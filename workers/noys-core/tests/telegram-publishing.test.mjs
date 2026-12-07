@@ -60,7 +60,6 @@ function makeDb() {
           }
           return { meta: { changes: 1 } };
         }
-        }
       };
     }
   };
