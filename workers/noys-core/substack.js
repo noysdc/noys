@@ -68,8 +68,9 @@ async function articles(){
  return parseNoysFeed(await r.text());
 }
 async function insertDraft(env,item,now,automatic){
+ const cover=item.image||await articleCover(item.url);
  await env.DB.prepare("INSERT INTO substack_drafts (title,subtitle,body_html,cover_image,source_url,source_title,status,auto_generated,created_at,updated_at) VALUES(?,?,?,?,?,?,'draft',?,?,?)")
- .bind(item.title,"روایتی از پرونده‌های نویز",generatedHtml(item),item.image||null,item.url,item.title,automatic?1:0,now,now).run();
+ .bind(item.title,"روایتی از پرونده‌های نویز",generatedHtml(item),cover||null,item.url,item.title,automatic?1:0,now,now).run();
  return env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=?").bind(item.url).first();
 }
 export async function createSubstackAutoDraft(env,options={}){
@@ -84,7 +85,7 @@ export async function createSubstackAutoDraft(env,options={}){
 }
 export async function handleSubstackApi(request,env,path){
  if(request.method==="GET"&&path==="/admin/api/substack/drafts"){
-  try{const r=await env.DB.prepare("SELECT id,title,subtitle,body_html,source_url,cover_image,status,auto_generated,scheduled_for,published_url,created_at,updated_at FROM substack_drafts ORDER BY updated_at DESC LIMIT 60").all();return json({drafts:r.results||[]})}
+  try{const r=await env.DB.prepare("SELECT id,title,subtitle,body_html,source_url,cover_image,status,auto_generated,scheduled_for,published_url,created_at,updated_at FROM substack_drafts ORDER BY updated_at DESC LIMIT 60").all();const drafts=r.results||[];for(const draft of drafts.filter(x=>!x.cover_image&&x.source_url).slice(0,10)){const cover=await articleCover(draft.source_url);if(cover){await env.DB.prepare("UPDATE substack_drafts SET cover_image=? WHERE id=? AND cover_image IS NULL").bind(cover,draft.id).run();draft.cover_image=cover}}return json({drafts})}
   catch(_){return json({error:"جدول پیش‌نویس‌های Substack آماده نیست؛ migration جدید باید اجرا شود."},503)}
  }
  if(request.method==="GET"&&path==="/admin/api/substack/published"){
