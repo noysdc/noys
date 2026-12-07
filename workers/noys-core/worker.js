@@ -1442,6 +1442,38 @@ async function handleTelegramReply(update, env) {
   await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:saved.meta?.changes?"پاسخ با موفقیت در سایت نویز ثبت و منتشر شد.":"پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.",reply_to_message_id:message.message_id});
   await telegramAudit(env, update.update_id, "comment_reply", message.from?.id, message.chat.id, "comment", id, saved.meta?.changes ? "ok" : "conflict", {});
 }
+async function moderateTelegramGroupMessage(update, env) {
+  const message = update.message;
+  if (!message || !env.TELEGRAM_GROUP_ID || String(message.chat?.id) !== String(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
+  const actorId = String(message.from?.id || "");
+  const ownerId = String(env.TELEGRAM_ADMIN_USER_ID || "");
+  const body = String(message.text || message.caption || "").trim();
+  const entities = [...(message.entities || []), ...(message.caption_entities || [])];
+  const hasEntityLink = entities.some(entity => entity.type === "url" || entity.type === "text_link");
+  const hasUrl = /(?:https?:\/\/|www\.|t\.me\/|telegram\.me\/)/i.test(body);
+  if ((hasEntityLink || hasUrl) && (!ownerId || actorId !== ownerId)) {
+    const deletion = await telegramApiRequest(env, "deleteMessage", { chat_id: message.chat.id, message_id: message.message_id });
+    await telegramAudit(env, update.update_id, "group_link_blocked", message.from?.id, message.chat.id, "message", message.message_id, deletion.ok ? "deleted" : "delete_failed", { error: deletion.ok ? null : String(deletion.error || "").slice(0, 180) });
+    if (!deletion.ok) console.error("NOYS Telegram moderation could not delete unauthorized link", deletion.error);
+    return true;
+  }
+  if (!body || body.startsWith("/")) return false;
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const hash = await sha256(body.toLowerCase().replace(/\s+/g, " ").trim());
+    const duplicate = await env.DB.prepare("SELECT id FROM telegram_group_moderation WHERE chat_id=? AND user_id=? AND content_hash=? AND created_at>? LIMIT 1").bind(String(message.chat.id), actorId, hash, now - 600).first();
+    if (duplicate) {
+      const deletion = await telegramApiRequest(env, "deleteMessage", { chat_id: message.chat.id, message_id: message.message_id });
+      await telegramAudit(env, update.update_id, "group_duplicate_blocked", message.from?.id, message.chat.id, "message", message.message_id, deletion.ok ? "deleted" : "delete_failed", { error: deletion.ok ? null : String(deletion.error || "").slice(0, 180) });
+      return true;
+    }
+    await env.DB.prepare("INSERT INTO telegram_group_moderation(chat_id,user_id,content_hash,created_at) VALUES(?,?,?,?)").bind(String(message.chat.id), actorId, hash, now).run();
+    await env.DB.prepare("DELETE FROM telegram_group_moderation WHERE created_at<?").bind(now - 86400).run();
+  } catch (error) {
+    console.error("NOYS Telegram duplicate moderation check failed", String(error));
+  }
+  return false;
+}
 async function telegramWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" },405,{allow:"POST"});
   const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -1452,8 +1484,11 @@ async function telegramWebhook(request, env) {
   try {
     if (update.callback_query) await handleTelegramCallback(update,env);
     else if (update.message) {
-      const handled = await handleTelegramCommand(update,env);
-      if (!handled) await handleTelegramReply(update,env);
+      const removed = await moderateTelegramGroupMessage(update, env);
+      if (!removed) {
+        const handled = await handleTelegramCommand(update,env);
+        if (!handled) await handleTelegramReply(update,env);
+      }
     }
     return json({ok:true});
   } catch (error) {
