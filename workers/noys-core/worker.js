@@ -5,7 +5,7 @@ const GLOBAL_LIMIT = 30;
 const COOKIE_NAME = "__Host-noys_admin";
 
 const encoder = new TextEncoder();
-const DASHBOARD_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>داشبورد مدیریتی | NOYS</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--red:#ff8b8b}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:.4px}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0}.nav-title{font-size:10px;color:#737a80;margin:0 10px 8px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2;display:flex;gap:10px;align-items:center}.nav a.active,.nav a:hover{background:#2b2d2b;color:#fff}.nav a.active{box-shadow:inset -3px 0 var(--yellow)}.nav .ico{width:20px;text-align:center;color:var(--yellow)}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0;font-weight:800}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:9px;color:#d9dddf;font:inherit}.avatar{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:#35383a;color:var(--yellow);font-weight:bold}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:20px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.metric-icon{width:30px;height:30px;border-radius:9px;background:#303022;color:var(--yellow);display:grid;place-items:center}.metric{font-size:27px;font-weight:800;line-height:1.3;margin:14px 0 4px;direction:ltr;text-align:right}.delta{font-size:11px;color:var(--green)}.muted{color:var(--muted)}.section{margin-top:20px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.chart-card{padding:20px}.chart{width:100%;height:210px;display:block}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-left:6px}.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td strong{font-weight:700}.status{display:inline-flex;padding:3px 9px;border-radius:20px;background:#1e3428;color:var(--green);font-size:10px}.status.wait{background:#34301b;color:#e9d875}.source{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.bar{height:5px;background:#34383b;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:9px}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.nav-title,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.nav a span:last-child{display:none}.main{padding:22px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}\n@media(max-width:480px){.top{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:space-between}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}.chart{height:165px}.side{overflow:hidden}.nav{min-width:0}.brand{font-size:16px}.mark{width:32px;height:32px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body>\n<div class=\"shell\">\n<aside class=\"side\">\n<a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a>\n<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a class=\"active\" href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/#overview-top-body\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/#podcast-metrics\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/#overview-sources\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a></nav>\n<div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>گزارش زنده و حریم خصوصی‌محور</div>\n</aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / ANALYTICS</div><h1>نمای کلی عملکرد</h1><div class=\"sub\">نمایی از وضعیت بازدید و تعامل مخاطبان</div></div><div class=\"actions\"><button id=\"analytics-export\" class=\"pill\" type=\"button\" disabled>خروجی CSV</button><span class=\"pill\">۳۰ روز گذشته⌄</span><span class=\"pill\" id=\"analytics-updated\">آخرین به‌روزرسانی: —</span><span class=\"avatar\">N</span></div></header>\n<div class=\"notice\">در حال دریافت آمار زنده از NOYS Core…</div>\n<section class=\"grid\" id=\"overview-metrics\">\n<article class=\"card\"><div class=\"metric-top\"><span>بازدید صفحه</span><span class=\"metric-icon\">▤</span></div><div class=\"metric\">—</div><div class=\"sub\">در بازه‌ی انتخاب‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>بازدیدکنندگان</span><span class=\"metric-icon\">◉</span></div><div class=\"metric\">—</div><div class=\"sub\">برآورد یکتای بازدیدکننده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>شروع پخش</span><span class=\"metric-icon\">▶</span></div><div class=\"metric\">—</div><div class=\"sub\">پخش‌های ثبت‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>کلیک تبلیغات</span><span class=\"metric-icon\">↗</span></div><div class=\"metric\">—</div><div class=\"sub\">کلیک‌های معتبر ثبت‌شده</div></article>\n</section>\n<section class=\"section card chart-card\"><div class=\"section-head\"><h2>روند بازدید</h2><span class=\"sub\">روزانه · داده پس از اتصال نمایش داده می‌شود</span></div><svg class=\"chart\" viewBox=\"0 0 900 220\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"جایگاه نمودار روند بازدید\"><g stroke=\"#303438\" stroke-width=\"1\"><path d=\"M0 35H900M0 85H900M0 135H900M0 185H900\"/></g><path d=\"M0 185 L900 185\" stroke=\"#555\" stroke-dasharray=\"4 6\" fill=\"none\"/><text x=\"450\" y=\"112\" fill=\"#8e969c\" font-size=\"15\" text-anchor=\"middle\">در حال دریافت داده‌های نمودار…</text></svg><div class=\"legend\"><span><i class=\"dot\"></i>بازدید صفحه</span><span>مقایسه با دوره‌ی قبل</span></div></section>\n<section class=\"section two\">\n<div class=\"card\"><div class=\"section-head\"><h2>محتوای پربازدید</h2><a class=\"sub\" href=\"#\">مشاهده همه</a></div><div class=\"table-wrap\"><table><thead><tr><th>عنوان</th><th>نوع</th><th>بازدید</th><th>وضعیت</th></tr></thead><tbody id=\"overview-top-body\"><tr><td colspan=\"4\" class=\"muted\">در انتظار دریافت داده…</td></tr></tbody></table></div></div>\n<div class=\"card\" id=\"overview-sources\"><div class=\"section-head\"><h2>منابع ورودی</h2><span class=\"sub\">سهم بازدید</span></div><div class=\"source\"><span>جست‌وجو</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>شبکه‌های اجتماعی</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>ورود مستقیم</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>سایر منابع</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div></div>\n</section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">آمار از NOYS Core و دیتابیس اختصاصی دریافت می‌شود. شناسه‌های مخاطبان به‌صورت ناشناس نگهداری می‌شوند.</p>\n</main></div>\n</body></html>";
+const DASHBOARD_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>داشبورد مدیریتی | NOYS</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--red:#ff8b8b}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:.4px}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0}.nav-title{font-size:10px;color:#737a80;margin:0 10px 8px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2;display:flex;gap:10px;align-items:center}.nav a.active,.nav a:hover{background:#2b2d2b;color:#fff}.nav a.active{box-shadow:inset -3px 0 var(--yellow)}.nav .ico{width:20px;text-align:center;color:var(--yellow)}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0;font-weight:800}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:9px;color:#d9dddf;font:inherit}.avatar{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:#35383a;color:var(--yellow);font-weight:bold}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:20px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.metric-icon{width:30px;height:30px;border-radius:9px;background:#303022;color:var(--yellow);display:grid;place-items:center}.metric{font-size:27px;font-weight:800;line-height:1.3;margin:14px 0 4px;direction:ltr;text-align:right}.delta{font-size:11px;color:var(--green)}.muted{color:var(--muted)}.section{margin-top:20px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.chart-card{padding:20px}.chart{width:100%;height:210px;display:block}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-left:6px}.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td strong{font-weight:700}.status{display:inline-flex;padding:3px 9px;border-radius:20px;background:#1e3428;color:var(--green);font-size:10px}.status.wait{background:#34301b;color:#e9d875}.source{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.bar{height:5px;background:#34383b;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:9px}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.nav-title,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.nav a span:last-child{display:none}.main{padding:22px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}\n@media(max-width:480px){.top{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:space-between}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}.chart{height:165px}.side{overflow:hidden}.nav{min-width:0}.brand{font-size:16px}.mark{width:32px;height:32px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body>\n<div class=\"shell\">\n<aside class=\"side\">\n<a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a>\n<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a class=\"active\" href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/#overview-top-body\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/#podcast-metrics\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/#overview-sources\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>درخواست‌ها</span></a></nav>\n<div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>گزارش زنده و حریم خصوصی‌محور</div>\n</aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / ANALYTICS</div><h1>نمای کلی عملکرد</h1><div class=\"sub\">نمایی از وضعیت بازدید و تعامل مخاطبان</div></div><div class=\"actions\"><button id=\"analytics-export\" class=\"pill\" type=\"button\" disabled>خروجی CSV</button><span class=\"pill\">۳۰ روز گذشته⌄</span><span class=\"pill\" id=\"analytics-updated\">آخرین به‌روزرسانی: —</span><span class=\"avatar\">N</span></div></header>\n<div class=\"notice\">در حال دریافت آمار زنده از NOYS Core…</div>\n<section class=\"grid\" id=\"overview-metrics\">\n<article class=\"card\"><div class=\"metric-top\"><span>بازدید صفحه</span><span class=\"metric-icon\">▤</span></div><div class=\"metric\">—</div><div class=\"sub\">در بازه‌ی انتخاب‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>بازدیدکنندگان</span><span class=\"metric-icon\">◉</span></div><div class=\"metric\">—</div><div class=\"sub\">برآورد یکتای بازدیدکننده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>شروع پخش</span><span class=\"metric-icon\">▶</span></div><div class=\"metric\">—</div><div class=\"sub\">پخش‌های ثبت‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>کلیک تبلیغات</span><span class=\"metric-icon\">↗</span></div><div class=\"metric\">—</div><div class=\"sub\">کلیک‌های معتبر ثبت‌شده</div></article>\n</section>\n<section class=\"section card chart-card\"><div class=\"section-head\"><h2>روند بازدید</h2><span class=\"sub\">روزانه · داده پس از اتصال نمایش داده می‌شود</span></div><svg class=\"chart\" viewBox=\"0 0 900 220\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"جایگاه نمودار روند بازدید\"><g stroke=\"#303438\" stroke-width=\"1\"><path d=\"M0 35H900M0 85H900M0 135H900M0 185H900\"/></g><path d=\"M0 185 L900 185\" stroke=\"#555\" stroke-dasharray=\"4 6\" fill=\"none\"/><text x=\"450\" y=\"112\" fill=\"#8e969c\" font-size=\"15\" text-anchor=\"middle\">در حال دریافت داده‌های نمودار…</text></svg><div class=\"legend\"><span><i class=\"dot\"></i>بازدید صفحه</span><span>مقایسه با دوره‌ی قبل</span></div></section>\n<section class=\"section two\">\n<div class=\"card\"><div class=\"section-head\"><h2>محتوای پربازدید</h2><a class=\"sub\" href=\"#\">مشاهده همه</a></div><div class=\"table-wrap\"><table><thead><tr><th>عنوان</th><th>نوع</th><th>بازدید</th><th>وضعیت</th></tr></thead><tbody id=\"overview-top-body\"><tr><td colspan=\"4\" class=\"muted\">در انتظار دریافت داده…</td></tr></tbody></table></div></div>\n<div class=\"card\" id=\"overview-sources\"><div class=\"section-head\"><h2>منابع ورودی</h2><span class=\"sub\">سهم بازدید</span></div><div class=\"source\"><span>جست‌وجو</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>شبکه‌های اجتماعی</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>ورود مستقیم</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>سایر منابع</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div></div>\n</section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">آمار از NOYS Core و دیتابیس اختصاصی دریافت می‌شود. شناسه‌های مخاطبان به‌صورت ناشناس نگهداری می‌شوند.</p>\n</main></div>\n</body></html>";
 const ADS_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\">\n<title>مدیریت تبلیغات | NOYS</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--amber:#e9d875}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2}.nav a.active{background:#2b2d2b;color:#fff;box-shadow:inset -3px 0 var(--yellow)}.ico{color:var(--yellow);display:inline-block;width:24px}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0}.sub{color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:9px;color:#e5e7e8;font:inherit}.btn.primary{background:var(--yellow);color:#111;border-color:var(--yellow);font-weight:700}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:18px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.k{color:var(--muted);font-size:12px}.v{font-size:25px;font-weight:800;margin-top:6px}.section{margin-top:20px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.campaign{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(240px,1fr) auto;gap:18px;align-items:center}.campaign-title{font-size:16px;font-weight:800}.campaign-meta{font-size:11px;color:var(--muted);margin-top:3px}.badge{display:inline-flex;border-radius:20px;padding:3px 9px;font-size:10px;background:#1e3428;color:var(--green)}.badge.pending{background:#34301b;color:var(--amber)}.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.slot{border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:#c3c8cb;font-size:10px}.slot.on{border-color:#59612b;color:#e8e17d;background:#29291b}.actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.main{padding:22px 16px}.campaign{grid-template-columns:1fr 1fr}.campaign .actions{grid-column:1/-1}}\n@media(max-width:520px){.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}.campaign{grid-template-columns:1fr}.campaign .actions{grid-column:auto}.top h1{font-size:21px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body><div class=\"shell\">\n<aside class=\"side\"><a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a><nav class=\"nav\"><a href=\"/admin/\"><span class=\"ico\">▦</span>نمای کلی</a><a class=\"active\" href=\"/admin/ads/\"><span class=\"ico\">▣</span>تبلیغات</a><a href=\"/admin/#overview-top-body\"><span class=\"ico\">◉</span>محتوا</a><a href=\"/admin/#podcast-metrics\"><span class=\"ico\">♫</span>پادکست</a><a href=\"#\"><span class=\"ico\">⚙</span>تنظیمات</a></nav><div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>گزارش زنده و حریم خصوصی‌محور</div></aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / CAMPAIGNS</div><h1>مدیریت تبلیغات</h1><div class=\"sub\">مدیریت کمپین‌ها، جایگاه‌ها و عملکرد تبلیغات</div></div><div class=\"actions\"><a class=\"btn\" href=\"https://github.com/noysdc/noys/blob/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">نمونه تنظیم کمپین</a><a class=\"btn primary\" href=\"https://github.com/noysdc/noys/new/master/_ads\" target=\"_blank\" rel=\"noopener\">＋ کمپین جدید</a><button id=\"ads-export\" class=\"btn\" type=\"button\" disabled>خروجی CSV</button></div></header>\n<div class=\"notice\">آمار عملکرد از رویدادهای ثبت‌شده در NOYS Core دریافت می‌شود. برای ساخت یا ویرایش کمپین، از فایل‌های تنظیمات سایت استفاده کنید.</div>\n<section class=\"stats\"><article class=\"card\"><div class=\"k\">کمپین‌های فعال</div><div class=\"v\">—</div><div class=\"sub\">از فایل‌های واقعی کمپین خوانده می‌شود</div></article><article class=\"card\"><div class=\"k\">نمایش تبلیغات</div><div class=\"v\">—</div><div class=\"sub\">پس از راه‌اندازی ثبت نمایش</div></article><article class=\"card\"><div class=\"k\">نرخ کلیک (CTR)</div><div class=\"v\">—</div><div class=\"sub\">کلیک معتبر ÷ نمایش معتبر</div></article></section>\n<section class=\"section\" id=\"ads-campaigns\"><div class=\"section-head\"><h2>کمپین‌ها</h2><span class=\"sub\">گزارش کمپین‌ها بر اساس رویدادهای ثبت‌شده</span><div class=\"actions\"><a class=\"btn\" href=\"#ads-performance\">مشاهده عملکرد</a><a class=\"btn\" href=\"https://github.com/noysdc/noys/edit/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">ویرایش کمپین</a></div></div><article class=\"card campaign\"><div><div class=\"campaign-title\">پرشین‌پاد <span class=\"badge\">فعال در فایل فعلی</span></div><div class=\"campaign-meta\">persianpod-intro · اولویت ۱۰ · فایل: _ads/persianpod.md</div><div class=\"slots\"><span class=\"slot on\">صفحه اصلی</span><span class=\"slot on\">میانه مقاله</span><span class=\"slot on\">انتهای مقاله</span><span class=\"slot on\">فهرست پادکست</span><span class=\"slot\">فوتر</span><span class=\"slot\">صفحه پادکست</span><span class=\"slot\">صفحه پرونده‌ها</span></div></div><div><div class=\"k\">آمار عملکرد</div><div class=\"v\">—</div><div class=\"sub\">نمایش: — &nbsp; کلیک: — &nbsp; CTR: —</div></div><div class=\"actions\"><a class=\"btn\" href=\"#ads-performance\">مشاهده جزئیات</a><a class=\"btn\" href=\"https://github.com/noysdc/noys/edit/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">ویرایش کمپین</a></div></article></section>\n<section class=\"section card\" id=\"ads-performance\"><div class=\"section-head\"><h2>عملکرد جایگاه‌ها</h2><span class=\"sub\">پس از ثبت رویدادها فعال می‌شود</span></div><div class=\"table-wrap\"><table><thead><tr><th>جایگاه</th><th>محل نمایش</th><th>نمایش</th><th>کلیک</th><th>CTR</th></tr></thead><tbody><tr><td>homepage-feed</td><td>فید صفحه اصلی</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-middle</td><td>میانه مقاله بلند</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-after</td><td>انتهای مقاله</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-directory</td><td>فهرست پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>footer-banner</td><td>پیش از فوتر</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-page</td><td>صفحه پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>case-page</td><td>صفحه پرونده‌ها</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">وضعیت کمپین از Front Matter فایل‌ها خوانده خواهد شد. برای ثبت آمار، نمایش واقعی باید با معیار قابل مشاهده بودن سنجیده شود و کلیک‌ها از مسیر امن Worker عبور کنند.</p>\n</main></div></body></html>";
 
 
@@ -661,6 +661,7 @@ function dashboardWithAnalytics() {
 })();
 </script>`;
   return DASHBOARD_HTML
+    .replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV)
     .replace('<span class="pill">۳۰ روز گذشته⌄</span>', rangeControl)
     .replace('<section class="section two">', podcastSection + '<section class="section two">')
     .replace('</body>', script + podcastScript + '</body>');
@@ -749,13 +750,464 @@ function adsDashboardWithAnalytics() {
   load();
 })();
 </script>`;
-  return ADS_HTML.replace('</body>', script + '</body>');
+  return ADS_HTML.replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV).replace('</body>', script + '</body>');
 }
+
+
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a></nav>";
+function adminSectionPage(title, subtitle, content, script) {
+  const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
+  let page = DASHBOARD_HTML
+    .replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV)
+    .replace(/<main class="main">[\s\S]*?<\/main>/, main);
+  return html(page.replace('</body>', script + '</body>'));
+}
+function contentDashboard() {
+  const content = '<div class="notice" id="section-notice">در حال دریافت محتوای پربازدید…</div><section class="grid"><article class="card"><div class="metric-top"><span>کل بازدید</span></div><div class="metric" id="content-views">—</div><div class="sub">در بازه انتخاب‌شده</div></article><article class="card"><div class="metric-top"><span>بازدیدکنندگان</span></div><div class="metric" id="content-visitors">—</div><div class="sub">برآورد یکتای مخاطبان</div></article><article class="card"><div class="metric-top"><span>صفحات دارای بازدید</span></div><div class="metric" id="content-pages">—</div><div class="sub">تعداد مسیرهای ثبت‌شده</div></article><article class="card"><div class="metric-top"><span>میانگین روزانه</span></div><div class="metric" id="content-average">—</div><div class="sub">بازدید در هر روز</div></article></section><section class="section card"><div class="section-head"><h2>محتوای پربازدید</h2><select class="pill" id="section-range" aria-label="بازه گزارش"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option></select></div><div class="table-wrap"><table><thead><tr><th>مسیر صفحه</th><th>بازدید</th></tr></thead><tbody id="content-table"><tr><td colspan="2">در انتظار داده…</td></tr></tbody></table></div></section>';
+  const script = "<script>(()=>{const n=v=>new Intl.NumberFormat('fa-IR').format(Number(v||0));const safe=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const range=document.getElementById('section-range');async function load(){const notice=document.getElementById('section-notice');notice.textContent='در حال دریافت گزارش…';try{const r=await fetch('/admin/api/analytics/overview?range='+encodeURIComponent(range.value),{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'گزارش دریافت نشد');document.getElementById('content-views').textContent=n(d.total_views);document.getElementById('content-visitors').textContent=n(d.unique_visitors);document.getElementById('content-pages').textContent=n(d.pages_count);document.getElementById('content-average').textContent=n(d.average_per_day);document.getElementById('content-table').innerHTML=(d.top_pages||[]).map(x=>'<tr><td><a href=\"'+safe(x.path)+'\" target=\"_blank\" rel=\"noopener\">'+safe(x.path)+'</a></td><td>'+n(x.views)+'</td></tr>').join('')||'<tr><td colspan=\"2\">در این بازه داده‌ای ثبت نشده است.</td></tr>';notice.textContent='گزارش محتوای NOYS · '+range.options[range.selectedIndex].text;document.getElementById('section-updated').textContent='به‌روزرسانی: '+new Date(d.updated_at*1000).toLocaleTimeString('fa-IR')}catch(e){notice.textContent='خطا در دریافت گزارش: '+e.message}}range.addEventListener('change',load);load()})();</script>";
+  return adminSectionPage('مدیریت محتوا', 'گزارش بازدید صفحات و محتوای پربازدید سایت', content, script);
+}
+function sourcesDashboard() {
+  const content = '<div class="notice" id="section-notice">در حال دریافت منابع ورودی…</div><section class="grid"><article class="card"><div class="metric-top"><span>کل بازدید</span></div><div class="metric" id="sources-total">—</div><div class="sub">مبنای محاسبه سهم منابع</div></article><article class="card"><div class="metric-top"><span>منابع ثبت‌شده</span></div><div class="metric" id="sources-count">—</div><div class="sub">دسته‌های دارای داده</div></article></section><section class="section card"><div class="section-head"><h2>تفکیک منابع ورودی</h2><select class="pill" id="section-range" aria-label="بازه گزارش"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option></select></div><div id="sources-list"></div></section>';
+  const script = "<script>(()=>{const n=v=>new Intl.NumberFormat('fa-IR').format(Number(v||0));const safe=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const range=document.getElementById('section-range');async function load(){const notice=document.getElementById('section-notice');notice.textContent='در حال دریافت گزارش منابع…';try{const r=await fetch('/admin/api/analytics/overview?range='+encodeURIComponent(range.value),{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'گزارش دریافت نشد');const items=d.sources||[];document.getElementById('sources-total').textContent=n(d.total_views);document.getElementById('sources-count').textContent=n(items.length);document.getElementById('sources-list').innerHTML=items.map(x=>'<div class=\"source\"><span>'+safe(x.source)+'</span><b>'+n(x.views)+' · '+(d.total_views?Math.round(x.views*100/d.total_views):0)+'٪</b></div><div class=\"bar\"><i style=\"width:'+(d.total_views?Math.max(0,Math.min(100,x.views*100/d.total_views)):0)+'%\"></i></div>').join('')||'<p class=\"muted\">در این بازه منبع ورودی ثبت نشده است.</p>';notice.textContent='گزارش منابع ورودی · '+range.options[range.selectedIndex].text;document.getElementById('section-updated').textContent='به‌روزرسانی: '+new Date(d.updated_at*1000).toLocaleTimeString('fa-IR')}catch(e){notice.textContent='خطا در دریافت گزارش: '+e.message}}range.addEventListener('change',load);load()})();</script>";
+  return adminSectionPage('منابع ورودی', 'بررسی سهم جست‌وجو، شبکه‌های اجتماعی، ورود مستقیم و سایر منابع', content, script);
+}
+function podcastDashboard() {
+  const content = '<div class="notice" id="section-notice">در حال دریافت آمار پادکست…</div><section class="section card"><div class="section-head"><h2>عملکرد پادکست</h2><select class="pill" id="section-range" aria-label="بازه گزارش"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option></select></div><div class="grid" id="podcast-metrics"><article class="card"><div class="metric-top"><span>شروع پخش</span></div><div class="metric">—</div><div class="sub">تعداد شروع پخش ثبت‌شده</div></article><article class="card"><div class="metric-top"><span>شنونده یکتا</span></div><div class="metric">—</div><div class="sub">بر اساس شناسه ناشناس</div></article><article class="card"><div class="metric-top"><span>زمان شنیدن</span></div><div class="metric">—</div><div class="sub">دقیقه فعال پخش</div></article><article class="card"><div class="metric-top"><span>جست‌وجوها</span></div><div class="metric">—</div><div class="sub">جلسه‌های جست‌وجوی ثبت‌شده</div></article></div></section><section class="section two"><div class="card"><div class="section-head"><h2>اپیزودهای پربازدید</h2></div><div class="table-wrap"><table><thead><tr><th>صفحه اپیزود</th><th>شروع پخش</th><th>شنونده یکتا</th></tr></thead><tbody id="podcast-top-body"><tr><td colspan="3">در انتظار داده…</td></tr></tbody></table></div></div><div class="card"><div class="section-head"><h2>نقاط پیشرفت شنیدن</h2></div><div class="table-wrap"><table><thead><tr><th>پیشرفت</th><th>تعداد</th></tr></thead><tbody id="podcast-milestone-body"><tr><td colspan="2">در انتظار داده…</td></tr></tbody></table></div></div></section>';
+  const script = "<script>(()=>{const n=v=>new Intl.NumberFormat('fa-IR').format(Number(v||0));const safe=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));const range=document.getElementById('section-range');const cards=document.querySelectorAll('#podcast-metrics .metric');async function load(){const notice=document.getElementById('section-notice');notice.textContent='در حال دریافت گزارش پادکست…';try{const r=await fetch('/admin/api/analytics/podcast?range='+encodeURIComponent(range.value),{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'گزارش دریافت نشد');cards[0].textContent=n(d.audio_starts);cards[1].textContent=n(d.unique_listeners);cards[2].textContent=n(Math.round((d.listened_seconds||0)/60));cards[3].textContent=n(d.searches);document.getElementById('podcast-top-body').innerHTML=(d.top_episodes||[]).map(x=>'<tr><td>'+safe(x.content_id)+'</td><td>'+n(x.starts)+'</td><td>'+n(x.listeners)+'</td></tr>').join('')||'<tr><td colspan=\"3\">هنوز شروع پخشی ثبت نشده است.</td></tr>';document.getElementById('podcast-milestone-body').innerHTML=(d.listening_milestones||[]).map(x=>'<tr><td>'+n(x.progress_percent)+'٪</td><td>'+n(x.events)+'</td></tr>').join('')||'<tr><td colspan=\"2\">هنوز پیشرفت شنیدنی ثبت نشده است.</td></tr>';notice.textContent='گزارش پادکست به‌روزرسانی شد · '+range.options[range.selectedIndex].text;document.getElementById('section-updated').textContent='به‌روزرسانی: '+new Date().toLocaleTimeString('fa-IR')}catch(e){notice.textContent='گزارش پادکست آماده نیست: '+e.message}}range.addEventListener('change',load);load()})();</script>";
+  return adminSectionPage('آمار پادکست', 'شنونده‌ها، شروع پخش، زمان شنیدن و اپیزودهای پربازدید', content, script);
+}
+
+const handleCommentsRequest = (() => {
+const COOKIE_NAME = "__Host-noys_admin";
+const ORIGIN = "https://noysdc.ir";
+const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
+const encoder = new TextEncoder();
+const fa = new Intl.NumberFormat("fa-IR");
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+function html(body, status = 200) {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "same-origin",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+function clean(value, max) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max) : "";
+}
+async function hash(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return base64url(new Uint8Array(digest));
+}
+function cookie(request, name) {
+  for (const part of (request.headers.get("cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > -1 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return "";
+}
+async function isAdmin(request, env) {
+  const token = cookie(request, COOKIE_NAME);
+  if (!token || token.length > 128) return false;
+  const tokenHash = await hash(token);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?")
+    .bind(tokenHash, now).first();
+  return !!row;
+}
+async function rateAllowed(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await hash((env.RATE_LIMIT_SECRET || "") + ":comments:" + ip);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "INSERT INTO comments_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "request_count=CASE WHEN excluded.window_start-comments_rate_limits.window_start>=3600 THEN 1 ELSE comments_rate_limits.request_count+1 END, " +
+    "window_start=CASE WHEN excluded.window_start-comments_rate_limits.window_start>=3600 THEN excluded.window_start ELSE comments_rate_limits.window_start END " +
+    "RETURNING request_count"
+  ).bind(ipHash, now).first();
+  return { allowed: Number(row?.request_count || 0) <= 5, ipHash };
+}
+function validPagePath(value) {
+  return typeof value === "string" && value.length <= 300 && value.startsWith("/") &&
+    !value.startsWith("//") && !/[?#\u0000-\u001f]/.test(value) && value !== "/admin/" &&
+    !value.startsWith("/api/");
+}
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function signAction(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(payload))));
+}
+function safeEqual(a, b) {
+  const aa = encoder.encode(a), bb = encoder.encode(b);
+  let diff = aa.length ^ bb.length;
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+async function actionUrl(id, action, env) {
+  const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
+  const payload = id + "." + action + "." + expires;
+  const signature = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  return WORKER_ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
+}
+async function notifyTelegram(env, comment) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const text = [
+    "📝 دیدگاه جدید در NOYS",
+    "مقاله: " + comment.page_path,
+    "نام: " + comment.author_name,
+    "",
+    comment.body,
+    "",
+    "برای بررسی و مدیریت:",
+    WORKER_ORIGIN + "/admin/comments/",
+  ].join("\n");
+  const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
+  if (env.COMMENTS_ACTION_SECRET) {
+    const [approveUrl, rejectUrl] = await Promise.all([
+      actionUrl(comment.id, "approve", env),
+      actionUrl(comment.id, "reject", env),
+    ]);
+    payload.reply_markup = { inline_keyboard: [[
+      { text: "تأیید دیدگاه", url: approveUrl },
+      { text: "رد دیدگاه", url: rejectUrl },
+    ]] };
+  }
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) console.error("NOYS comment Telegram notification failed", response.status, result?.description || "Telegram API error");
+  } catch (_) {
+    // A Telegram outage must never undo a successfully stored comment.
+  }
+}
+async function commentAction(request, env) {
+  const url = new URL(request.url);
+  const payload = url.searchParams.get("payload") || "";
+  const signature = url.searchParams.get("sig") || "";
+  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject)\.\d+$/.test(payload) || !signature) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
+  }
+  const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  const [idText, action, expiresText] = payload.split(".");
+  if (!safeEqual(signature, expected) || Number(expiresText) < Math.floor(Date.now() / 1000)) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند منقضی</title><p>این پیوند معتبر نیست یا مهلتش تمام شده است.</p></html>", 403);
+  }
+  if (request.method === "GET") {
+    const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
+    const color = action === "approve" ? "#3d9b69" : "#b44c4c";
+    return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}button{margin-top:16px;padding:12px 24px;border:0;border-radius:9px;background:${color};color:white;font:inherit;cursor:pointer}</style><main class="box"><h2>${label}</h2><p>برای نهایی شدن این عملیات، دکمه زیر را بزنید.</p><form method="post" action="/api/v1/comments/action?payload=${encodeURIComponent(payload)}&sig=${encodeURIComponent(signature)}"><button type="submit">تأیید نهایی</button></form></main></html>`);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
+  const status = action === "approve" ? "approved" : "rejected";
+  const result = await env.DB.prepare(
+    "UPDATE comments SET status=?,moderated_at=?,moderated_by='telegram-link' WHERE id=? AND status='pending'"
+  ).bind(status, Math.floor(Date.now() / 1000), Number(idText)).run();
+  const message = result.meta?.changes
+    ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
+    : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
+}
+
+const CONTACT_TYPES = {
+  topic_suggestion: "پیشنهاد موضوع مستند",
+  article_error: "گزارش اشکال مقاله",
+  documentary_tip: "ارسال اطلاعات و سرنخ",
+  collaboration: "درخواست همکاری",
+  general_contact: "پیام و تماس عمومی"
+};
+async function contactRateAllowed(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await hash((env.RATE_LIMIT_SECRET || "") + ":contact:" + ip);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "INSERT INTO contact_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "request_count=CASE WHEN excluded.window_start-contact_rate_limits.window_start>=3600 THEN 1 ELSE contact_rate_limits.request_count+1 END, " +
+    "window_start=CASE WHEN excluded.window_start-contact_rate_limits.window_start>=3600 THEN excluded.window_start ELSE contact_rate_limits.window_start END " +
+    "RETURNING request_count"
+  ).bind(ipHash, now).first();
+  return { allowed: Number(row?.request_count || 0) <= 5, ipHash };
+}
+async function notifyContactTelegram(env, item) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  const message = [
+    "📩 درخواست جدید در NOYS",
+    "نوع: " + (CONTACT_TYPES[item.request_type] || item.request_type),
+    "نام: " + item.name,
+    "ایمیل: " + (item.email || "ثبت نشده"),
+    "تلگرام: " + (item.telegram || "ثبت نشده"),
+    "موضوع: " + (item.subject || "—"),
+    "صفحه مرتبط: " + (item.page_path || "—"),
+    "",
+    item.message,
+    "",
+    "مدیریت درخواست‌ها:",
+    WORKER_ORIGIN + "/admin/requests/"
+  ].join("\n");
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true })
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) {
+      console.error("NOYS contact Telegram notification failed", response.status, result?.description || "Telegram API error");
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("NOYS contact Telegram notification failed", String(error));
+    return false;
+  }
+}
+async function submitContactRequest(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ORIGIN) return json({ error: "درخواست از مبدأ مجاز ارسال نشده است." }, 403);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "سامانه دریافت پیام هنوز پیکربندی نشده است." }, 503);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 9000) return json({ error: "حجم درخواست بیش از حد مجاز است." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "درخواست نامعتبر است." }, 400);
+  if (clean(body.website, 200)) return json({ ok: true, message: "درخواست شما دریافت شد." }, 202);
+  const type = clean(body.request_type, 40);
+  const name = clean(body.name, 80);
+  const email = clean(body.email, 160).toLowerCase();
+  const telegram = clean(body.telegram, 80);
+  const subject = clean(body.subject, 180);
+  const message = clean(body.message, 3000);
+  const pagePath = clean(body.page_path, 500);
+  if (!Object.prototype.hasOwnProperty.call(CONTACT_TYPES, type)) return json({ error: "نوع درخواست معتبر نیست." }, 400);
+  if (name.length < 2 || message.length < 5 || (!email && !telegram)) return json({ error: "نام، راه ارتباطی و متن پیام را کامل کنید." }, 400);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "نشانی ایمیل معتبر نیست." }, 400);
+  if (pagePath && (!pagePath.startsWith("/") || pagePath.startsWith("//") || /[?#\u0000-\u001f]/.test(pagePath))) return json({ error: "نشانی صفحه مرتبط معتبر نیست." }, 400);
+  const { allowed, ipHash } = await contactRateAllowed(request, env);
+  if (!allowed) return json({ error: "تعداد درخواست‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
+  const contentHash = await hash([type, subject, message].join("|").toLocaleLowerCase("fa").replace(/\s+/g, " "));
+  const now = Math.floor(Date.now() / 1000);
+  const duplicate = await env.DB.prepare(
+    "SELECT id FROM contact_requests WHERE ip_hash=? AND content_hash=? AND created_at>? LIMIT 1"
+  ).bind(ipHash, contentHash, now - 86400).first();
+  if (duplicate) return json({ error: "این درخواست قبلاً ارسال شده است." }, 409);
+  const result = await env.DB.prepare(
+    "INSERT INTO contact_requests(request_type,name,email,telegram,subject,message,page_path,status,ip_hash,content_hash,created_at,telegram_notified) VALUES(?,?,?,?,?,?,?,'pending',?,?,?,0)"
+  ).bind(type, name, email || null, telegram || null, subject || null, message, pagePath || null, ipHash, contentHash, now).run();
+  const item = { id: result.meta?.last_row_id, request_type: type, name, email, telegram, subject, message, page_path: pagePath };
+  const notified = await notifyContactTelegram(env, item);
+  await env.DB.prepare("UPDATE contact_requests SET telegram_notified=? WHERE id=?").bind(notified ? 1 : 0, item.id).run();
+  return json({ ok: true, message: "پیام شما با موفقیت ثبت شد. ممنون که با NOYS در ارتباط هستید." }, 202);
+}
+async function contactRequestsPage(request, env) {
+  const status = new URL(request.url).searchParams.get("status") || "pending";
+  const selected = ["pending", "reviewed", "closed"].includes(status) ? status : "pending";
+  const rows = await env.DB.prepare(
+    "SELECT id,request_type,name,email,telegram,subject,message,page_path,status,created_at,telegram_notified FROM contact_requests WHERE status=? ORDER BY created_at DESC LIMIT 100"
+  ).bind(selected).all();
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const items = (rows.results || []).map(item =>
+    "<article class='item'><div class='meta'><b>" + esc(CONTACT_TYPES[item.request_type] || item.request_type) +
+    "</b><span>" + esc(item.name) + "</span><span>" + esc(item.email || "") + "</span><span>" +
+    esc(item.telegram || "") + "</span><span>" + new Date(Number(item.created_at) * 1000).toLocaleString("fa-IR") +
+    "</span></div><h3>" + esc(item.subject || "بدون عنوان") + "</h3><p class='body'>" + esc(item.message) +
+    "</p>" + (item.page_path ? "<p><a href='" + esc(item.page_path) + "' target='_blank' rel='noopener'>صفحه مرتبط</a></p>" : "") +
+    "<p class='meta'>اعلان تلگرام: " + (item.telegram_notified ? "ارسال شد" : "ارسال نشده؛ نیازمند بررسی") + "</p>" +
+    (selected !== "closed" ? "<form method='post' action='/admin/api/requests/" + item.id + "' class='actions'><button name='status' value='reviewed'>در حال بررسی</button><button name='status' value='closed'>بستن درخواست</button></form>" : "") +
+    "</article>"
+  ).join("");
+  return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>درخواست‌های ارتباطی | NOYS</title><style>:root{color-scheme:dark;--bg:#090b12;--panel:#171a23;--line:#343946;--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:14px/1.9 Tahoma,Arial}.wrap{max-width:1100px;margin:auto}header,.tabs,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{font-size:22px}.muted,.meta{color:var(--muted);font-size:12px}.tabs{justify-content:flex-start;margin:18px 0}.tabs a,button{padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:#202431;color:var(--text);text-decoration:none;font:inherit;cursor:pointer}.tabs a.active{border-color:var(--yellow);color:var(--yellow)}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap}.body{white-space:pre-wrap;overflow-wrap:anywhere}.actions{justify-content:flex-start;margin-top:12px}a{color:var(--yellow)}</style><main class='wrap'><header><div><h1>درخواست‌های ارتباطی NOYS</h1><p class='muted'>مدیریت پیام‌ها و سرنخ‌های دریافتی</p></div><a href='/admin/'>بازگشت به پنل</a></header><nav class='tabs'><a class='" + (selected === "pending" ? "active" : "") + "' href='/admin/requests/?status=pending'>جدید</a><a class='" + (selected === "reviewed" ? "active" : "") + "' href='/admin/requests/?status=reviewed'>در حال بررسی</a><a class='" + (selected === "closed" ? "active" : "") + "' href='/admin/requests/?status=closed'>بسته‌شده</a></nav>" +
+    (items || "<p class='muted'>درخواستی در این بخش وجود ندارد.</p>") + "</main></html>");
+}
+async function contactRequestsApi(request, env) {
+  if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  const url = new URL(request.url);
+  if (request.method === "GET" && url.pathname === "/admin/api/requests") {
+    const status = url.searchParams.get("status") || "pending";
+    if (!["pending", "reviewed", "closed"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const rows = await env.DB.prepare(
+      "SELECT id,request_type,name,email,telegram,subject,message,page_path,status,created_at,telegram_notified FROM contact_requests WHERE status=? ORDER BY created_at DESC LIMIT 100"
+    ).bind(status).all();
+    return json({ requests: rows.results || [] });
+  }
+  const match = url.pathname.match(/^\/admin\/api\/requests\/(\d+)$/);
+  if (request.method === "POST" && match) {
+    if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "درخواست نامعتبر است." }, 403);
+    let status = "";
+    try {
+      if ((request.headers.get("content-type") || "").includes("application/json")) status = (await request.json())?.status || "";
+      else status = (await request.formData()).get("status") || "";
+    } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+    if (!["pending", "reviewed", "closed"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const result = await env.DB.prepare("UPDATE contact_requests SET status=? WHERE id=?").bind(status, Number(match[1])).run();
+    if (!result.meta?.changes) return json({ error: "درخواست پیدا نشد." }, 404);
+    if (!(request.headers.get("content-type") || "").includes("application/json")) return new Response(null, { status: 303, headers: { location: "/admin/requests/?status=" + status, "cache-control": "no-store" } });
+    return json({ ok: true, status });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+async function submitComment(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ORIGIN) return json({ error: "درخواست از مبدأ مجاز ارسال نشده است." }, 403);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "سامانه دیدگاه هنوز پیکربندی نشده است." }, 503);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 6000) return json({ error: "متن ارسالی بیش از حد مجاز است." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "درخواست نامعتبر است." }, 400);
+  // Honeypot: silently accept bot submissions without storing or notifying.
+  if (clean(body.website, 200)) return json({ ok: true, message: "دیدگاه پس از بررسی نمایش داده می‌شود." }, 202);
+  const pagePath = clean(body.page_path, 300);
+  const author = clean(body.author_name, 60);
+  const message = clean(body.body, 2000);
+  if (!validPagePath(pagePath) || author.length < 2 || message.length < 3) {
+    return json({ error: "نام یا متن دیدگاه معتبر نیست." }, 400);
+  }
+  const { allowed, ipHash } = await rateAllowed(request, env);
+  if (!allowed) return json({ error: "تعداد ارسال‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
+  const normalized = message.toLocaleLowerCase("fa").replace(/\s+/g, " ");
+  const contentHash = await hash(normalized);
+  const now = Math.floor(Date.now() / 1000);
+  const duplicate = await env.DB.prepare(
+    "SELECT id FROM comments WHERE ip_hash=? AND content_hash=? AND created_at>? LIMIT 1"
+  ).bind(ipHash, contentHash, now - 86400).first();
+  if (duplicate) return json({ error: "این دیدگاه قبلاً ارسال شده است." }, 409);
+  const result = await env.DB.prepare(
+    "INSERT INTO comments(page_path,author_name,body,status,content_hash,ip_hash,created_at) VALUES(?,?,?,'pending',?,?,?)"
+  ).bind(pagePath, author, message, contentHash, ipHash, now).run();
+  const comment = { id: result.meta?.last_row_id, page_path: pagePath, author_name: author, body: message };
+  await notifyTelegram(env, comment);
+  return json({ ok: true, message: "دیدگاه شما ثبت شد و پس از بررسی نمایش داده می‌شود." }, 202);
+}
+async function listApproved(request, env) {
+  const url = new URL(request.url);
+  const pagePath = clean(url.searchParams.get("page"), 300);
+  if (!validPagePath(pagePath)) return json({ error: "مسیر مقاله معتبر نیست." }, 400);
+  const rows = await env.DB.prepare(
+    "SELECT id, author_name, body, created_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
+  ).bind(pagePath).all();
+  return json({ comments: rows.results || [] }, 200, { "access-control-allow-origin": ORIGIN, "vary": "Origin" });
+}
+function adminPage() {
+  return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>مدیریت دیدگاه‌ها | NOYS</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#171a23;--line:#343946;--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:14px/1.9 Tahoma,Arial}.wrap{max-width:1000px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:22px;margin:0}.muted{color:var(--muted);font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 13px;background:#202431;color:var(--text)}button.active{border-color:var(--yellow);color:var(--yellow)}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}.actions{display:flex;gap:8px}.approve{border-color:#377e57;color:#8ee0ae}.reject{border-color:#8b4141;color:#ff9a9a}.notice{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;color:var(--muted)}a{color:var(--yellow)}@media(max-width:600px){body{padding:15px}}
+</style><main class="wrap"><header><div><h1>مدیریت دیدگاه‌های NOYS</h1><div class="muted">دیدگاه‌ها پیش از تأیید در سایت نمایش داده نمی‌شوند.</div></div><a href="/admin/">بازگشت به پنل</a></header><nav style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px"><a href="/admin/">نمای کلی</a><a href="/admin/ads/">تبلیغات</a><a href="/admin/content/">محتوا</a><a href="/admin/podcast/">پادکست</a><a href="/admin/sources/">منابع ورودی</a><a href="/admin/requests/">درخواست‌ها</a></nav><div class="notice" id="notice">در حال دریافت دیدگاه‌ها…</div><nav class="tabs"><button data-status="pending" class="active">در انتظار بررسی</button><button data-status="approved">تأییدشده‌ها</button><button data-status="rejected">ردشده‌ها</button></nav><section id="items"></section></main>
+<script>
+(()=>{let status='pending';const items=document.getElementById('items'),notice=document.getElementById('notice');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=n=>new Date(Number(n)*1000).toLocaleString('fa-IR');async function load(){notice.textContent='در حال دریافت…';try{const r=await fetch('/admin/api/comments?status='+status,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'خطا در دریافت');items.innerHTML=(d.comments||[]).map(c=>'<article class="item"><div class="meta"><b>'+esc(c.author_name)+'</b><span>'+fmt(c.created_at)+'</span><a href="'+esc(c.page_path)+'" target="_blank" rel="noopener">مشاهده مقاله</a><span>شناسه: '+esc(c.id)+'</span></div><div class="body">'+esc(c.body)+'</div>'+(status==='pending'?'<div class="actions"><button class="approve" data-id="'+esc(c.id)+'" data-action="approve">تأیید</button><button class="reject" data-id="'+esc(c.id)+'" data-action="reject">رد دیدگاه</button></div>': '')+'</article>').join('')||'<p class="muted">موردی در این بخش وجود ندارد.</p>';notice.textContent='تعداد: '+(d.comments||[]).length}catch(e){notice.textContent=e.message}}document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status]').forEach(x=>x.classList.toggle('active',x===b));status=b.dataset.status;load()}));items.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;try{const r=await fetch('/admin/api/comments/'+b.dataset.id,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:b.dataset.action})});const d=await r.json();if(!r.ok)throw Error(d.error||'عملیات انجام نشد');await load()}catch(x){notice.textContent=x.message;b.disabled=false}});load()})();
+</script></html>`);
+}
+async function adminCommentsApi(request, env) {
+  if (request.method === "POST" && request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "درخواست نامعتبر است." }, 403);
+  if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (request.method === "GET" && new URL(request.url).pathname === "/admin/api/comments") {
+    const status = new URL(request.url).searchParams.get("status") || "pending";
+    if (!["pending", "approved", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const rows = await env.DB.prepare(
+      "SELECT id,page_path,author_name,body,status,created_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
+    ).bind(status).all();
+    return json({ comments: rows.results || [] });
+  }
+  const match = new URL(request.url).pathname.match(/^\/admin\/api\/comments\/(\d+)$/);
+  if (request.method === "POST" && match) {
+    const id = Number(match[1]);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+    const action = body?.action;
+    if (!["approve", "reject"].includes(action)) return json({ error: "عملیات نامعتبر است." }, 400);
+    const status = action === "approve" ? "approved" : "rejected";
+    const now = Math.floor(Date.now() / 1000);
+    const result = await env.DB.prepare(
+      "UPDATE comments SET status=?,moderated_at=?,moderated_by='admin' WHERE id=? AND status='pending'"
+    ).bind(status, now, id).run();
+    if (!result.meta?.changes) return json({ error: "این دیدگاه وجود ندارد یا قبلاً بررسی شده است." }, 409);
+    return json({ ok: true, status });
+  }
+  return json({ error: "Not found" }, 404);
+}
+async function handleCommentsRequest(request, env) {
+  const path = new URL(request.url).pathname;
+  if (path === "/api/v1/contact") {
+    const origin = request.headers.get("origin") || "";
+    if (request.method === "OPTIONS") {
+      if (origin !== ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": ORIGIN, "access-control-allow-methods": "POST, OPTIONS",
+        "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
+      }});
+    }
+    const response = await submitContactRequest(request, env);
+    const headers = new Headers(response.headers);
+    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  if (path === "/api/v1/comments/action") return env.DB ? commentAction(request, env) : json({ error: "Database unavailable" }, 503);
+  if (path === "/api/v1/comments") {
+    const origin = request.headers.get("origin") || "";
+    if (request.method === "OPTIONS") {
+      if (origin !== ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": ORIGIN, "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
+      }});
+    }
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
+    if (request.method === "GET") return listApproved(request, env);
+    const response = await submitComment(request, env);
+    const headers = new Headers(response.headers);
+    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  if (path === "/admin/comments" || path === "/admin/comments/") {
+    if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
+    return adminPage();
+  }
+  if (path === "/admin/requests" || path === "/admin/requests/") {
+    if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
+    return contactRequestsPage(request, env);
+  }
+  if (path === "/admin/api/requests" || /^\/admin\/api\/requests\/\d+$/.test(path)) {
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
+    return contactRequestsApi(request, env);
+  }
+  if (path === "/admin/api/comments" || /^\/admin\/api\/comments\/\d+$/.test(path)) {
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
+    return adminCommentsApi(request, env);
+  }
+  return null;
+}
+
+return handleCommentsRequest;
+})();
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const commentsResponse = await handleCommentsRequest(request, env);
+    if (commentsResponse) return commentsResponse;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
     if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
@@ -822,6 +1274,9 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     if (path === "/admin" || path === "/admin/") return html(dashboardWithAnalytics());
     if (path === "/admin/ads" || path === "/admin/ads/") return html(adsDashboardWithAnalytics());
+    if (path === "/admin/content" || path === "/admin/content/") return contentDashboard();
+    if (path === "/admin/podcast" || path === "/admin/podcast/") return podcastDashboard();
+    if (path === "/admin/sources" || path === "/admin/sources/") return sourcesDashboard();
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
 };
