@@ -1007,7 +1007,7 @@ async function handleTelegramCommand(update, env) {
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
-    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها (all/new/progress/answered/archived یا شماره)",
+    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — فیلتر وضعیت/نوع: all، progress، type:collaboration یا شماره",
     "/note <شماره> <متن> — ثبت یادداشت داخلی درخواست",
     "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
@@ -1090,18 +1090,24 @@ async function handleTelegramCommand(update, env) {
         await send("📝 صف دیدگاه‌ها\n\n"+items.map((x,i)=>(i+1)+") "+x.author_name+" · "+x.page_path+"\n"+String(x.body||"").slice(0,160)).join("\n\n"),{inline_keyboard:keyboard});
       }
     } else if (command === "feedback" || command === "inbox") {
-      const arg = rawText.split(/\s+/).slice(1).join(" ").trim();
+      const args = rawText.split(/\s+/).slice(1);
+      const arg = args[0] || "";
       const statusMap = {all:"all",new:"pending",pending:"pending",progress:"in_progress",in_progress:"in_progress",answered:"answered",archived:"archived"};
+      const typeArg = args.find(value => value.startsWith("type:"))?.slice(5) || (CONTACT_TYPES[args[1]] ? args[1] : (CONTACT_TYPES[arg] ? arg : "all"));
+      const selectedType = Object.prototype.hasOwnProperty.call(CONTACT_TYPES, typeArg) ? typeArg : "all";
+      const selectedStatus = CONTACT_TYPES[arg] ? "all" : (statusMap[arg] || "pending");
       let items = [];
       if (/^\d+$/.test(arg)) {
         const item = await env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE id=?").bind(Number(arg)).first();
         if (item) items = [item];
       } else {
-        const status = statusMap[arg] || "pending";
-        const query = status === "all"
-          ? env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests ORDER BY created_at ASC LIMIT 8")
-          : env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE status=? ORDER BY created_at ASC LIMIT 8").bind(status);
-        const r = await query.all();
+        const conditions = [], values = [];
+        if (selectedStatus !== "all") { conditions.push("status=?"); values.push(selectedStatus); }
+        if (selectedType !== "all") { conditions.push("request_type=?"); values.push(selectedType); }
+        const sql = "SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests" +
+          (conditions.length ? " WHERE " + conditions.join(" AND ") : "") + " ORDER BY created_at ASC LIMIT 8";
+        const query = env.DB.prepare(sql);
+        const r = (values.length ? query.bind(...values) : query).all ? await (values.length ? query.bind(...values) : query).all() : {results:[]};
         items = r.results || [];
       }
       if (!items.length) await send("✅ درخواستی در این فیلتر وجود ندارد.\\nبرای همه درخواست‌ها /inbox all را در پنل ببین.");
