@@ -9,7 +9,7 @@ assert.ok(start >= 0 && end > start, "Telegram publisher block must remain prese
 const publisherSource = worker.slice(start, end);
 function loadPublisher(fetchImpl) {
   return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication })",
-    { ORIGIN: "https://noysdc.ir", fetch: fetchImpl, console });
+    { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
