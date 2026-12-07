@@ -101,6 +101,7 @@ series_part: 2
 
 ## منابع
 
+- [The Indian Express – Who is Najeeb Muhammad?](https://indianexpress.com/article/entertainment/malayalam/who-is-najeeb-muhammad-the-man-on-whom-blessy-prithviraj-aadujeevitham-the-goat-life-is-based-9234169/) — گزارشی که سال ۱۹۹۲ را ذکر می‌کند و اختلاف منابع درباره‌ی سال سفر را نشان می‌دهد.
 - [The News Minute – Meet Najeeb, the real life hero behind The Goat Life](https://www.thenewsminute.com/amp/story/flix/meet-najeeb-the-real-life-hero-behind-prithviraj-film-the-goat-life) — مصاحبه‌ی ژانویه ۲۰۱۸ و بازنشر ۲۰۲۴
 - [Human Rights Watch – Movie Based on Migrant Worker’s Life Faces Backlash in Saudi Arabia](https://www.hrw.org/news/2024/09/03/movie-based-migrant-workers-life-faces-backlash-saudi-arabia)
 - [Onmanorama – واکنش نجیب به جنجال پیرامون فیلم](https://www.onmanorama.com/entertainment/entertainment-news/2024/04/02/najeeb-aadujeevitham-on-social-media-controversy-blessy-benyamin-statement.html)
