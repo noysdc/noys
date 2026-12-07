@@ -21,22 +21,22 @@ function makeDb() {
           if (sql.includes("COUNT(*) AS total FROM telegram_publications")) {
             return { total: [...rows.keys()].filter(k => k.startsWith(String(values[0]) + "\u001f")).length };
           }
-          if (sql.includes("SELECT status,attempts,updated_at FROM telegram_publications")) {
-            return rows.get(key(values[0], values[1])) || null;
+          if (sql.includes("MAX(sent_at) AS latest")) {
+            const latest = [...rows.values()].filter(row => row.destination_id === values[0] && row.entry_kind === "article" && row.status === "sent").reduce((max, row) => Math.max(max, Number(row.sent_at || 0)), 0);
+            return { latest: latest || null };
           }
+          if (sql.includes("SELECT status,attempts,updated_at")) return rows.get(key(values[0], values[1])) || null;
           return null;
         },
         async run() {
           if (sql.startsWith("INSERT OR IGNORE INTO telegram_publications")) {
-            const [destination, type, entry, url, title, status, created, updated] = values;
+            const destination = values[0], type = values[1], entry = values[2], url = values[3], title = values[4];
+            const hasStatus = sql.includes("status,attempts,created_at,updated_at,entry_kind");
+            const status = hasStatus ? values[5] : "pending";
+            const created = hasStatus ? values[6] : values[5], updated = hasStatus ? values[7] : values[6];
+            const entryKind = hasStatus ? values[8] : "unknown";
             const rowKey = key(destination, entry);
-            if (!rows.has(rowKey)) {
-              rows.set(rowKey, {
-                destination_id: destination, destination_type: type, entry_key: entry,
-                entry_url: url, entry_title: title, status, attempts: 0,
-                created_at: created, updated_at: updated
-              });
-            }
+            if (!rows.has(rowKey)) rows.set(rowKey, { destination_id: destination, destination_type: type, entry_key: entry, entry_url: url, entry_title: title, status, attempts: 0, created_at: created, updated_at: updated, entry_kind: entryKind, poll_sent_at: null });
           } else if (sql.includes("SET status='pending'") && sql.includes("status='baseline'")) {
             const row = rows.get(key(values[1], values[2]));
             if (row && row.status === "baseline") { row.status = "pending"; row.updated_at = values[0]; }
@@ -44,13 +44,20 @@ function makeDb() {
             const row = rows.get(key(values[1], values[2]));
             if (row) { row.status = "sending"; row.attempts += 1; row.updated_at = values[0]; }
           } else if (sql.includes("SET status='sent'")) {
-            const row = rows.get(key(values[2], values[3]));
-            if (row) { row.status = "sent"; row.sent_at = values[0]; row.updated_at = values[1]; }
+            const row = rows.get(key(values[3], values[4]));
+            if (row) { row.status = "sent"; row.sent_at = values[0]; row.updated_at = values[1]; row.entry_kind = values[2]; }
+          } else if (sql.includes("SET entry_kind=?")) {
+            const row = rows.get(key(values[1], values[2]));
+            if (row) row.entry_kind = values[0];
+          } else if (sql.includes("SET poll_sent_at=?")) {
+            const row = rows.get(key(values[1], values[2]));
+            if (row) row.poll_sent_at = values[0];
           } else if (sql.includes("SET status='failed'")) {
             const row = rows.get(key(values[2], values[3]));
             if (row) { row.status = "failed"; row.last_error = values[0]; row.updated_at = values[1]; }
           }
           return { meta: { changes: 1 } };
+        }
         }
       };
     }
