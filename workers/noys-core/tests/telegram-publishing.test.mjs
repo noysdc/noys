@@ -106,14 +106,18 @@ test("baseline, channel/group publishing and deduplication", async () => {
     entry("https://noysdc.ir/old-pod/", "قدیمی پادکست", "podcast", "خلاصه")
   ]);
   await runScheduled(env);
-  assert.equal(calls.length, 2, "new entry must be sent once to each configured destination");
-  assert.ok(calls.every(call => call.method === "sendPhoto"), "feed image should use sendPhoto");
-  assert.deepEqual(calls.map(call => call.payload.chat_id).sort(), ["-1001234567890", "@noys-test"].sort());
-  assert.ok(calls.every(call => call.payload.caption.includes("https://noysdc.ir/new-ep/")));
-  assert.ok(calls.every(call => !("audio" in call.payload) && !("document" in call.payload)));
+  assert.equal(calls.length, 3, "new episode must produce two announcements and one group poll");
+  const posts = calls.filter(call => call.method === "sendPhoto");
+  const polls = calls.filter(call => call.method === "sendPoll");
+  assert.equal(posts.length, 2, "one episode announcement per destination");
+  assert.equal(polls.length, 1, "one poll should be sent to the group");
+  assert.deepEqual(posts.map(call => call.payload.chat_id).sort(), ["-1001234567890", "@noys-test"].sort());
+  assert.ok(posts.every(call => call.payload.caption.includes("https://noysdc.ir/new-ep/")));
+  assert.ok(posts.every(call => !("audio" in call.payload) && !("document" in call.payload)));
+  assert.equal(polls[0].payload.chat_id, "-1001234567890");
 
   await runScheduled(env);
-  assert.equal(calls.length, 2, "a repeated poll must not publish the same entry again");
+  assert.equal(calls.length, 3, "a repeated feed check must not duplicate the episode or its poll");
   assert.equal([...db.rows.values()].filter(row => row.status === "sent").length, 2);
 });
 
