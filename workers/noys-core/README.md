@@ -44,7 +44,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/me`: session status
 - `GET /admin/api/analytics/overview?range=30`: authenticated page-view analytics overview
 - `GET /admin/api/analytics/podcast?range=30`: authenticated audio starts, unique listeners, active listening seconds, listening milestones, top episodes, and search totals
-- `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends
+- `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends\n- `GET /admin/api/analytics/ads-monthly?month=YYYY-MM`: authenticated calendar-month advertiser report\n- `GET /admin/api/analytics/ads-monthly-export?month=YYYY-MM`: authenticated monthly advertiser CSV download\n- `GET /api/v1/internal/ads/monthly?month=YYYY-MM`: private monthly report endpoint for the owner-only Telegram bot; requires `Authorization: Bearer <ADS_REPORT_SECRET>`
 - `GET /admin/api/analytics/export?range=30`: authenticated direct CSV download combining page views, podcast/search, and advertising summaries where available
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
