@@ -15,6 +15,18 @@ function json(data, status = 200, headers = {}) {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
   });
 }
+function commentsCors(response, origin) {
+  if (origin !== ORIGIN) return response;
+  const headers = new Headers(response.headers);
+  headers.set("access-control-allow-origin", ORIGIN);
+  headers.set("vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+function commentsFailure(error, origin, operation) {
+  console.error("NOYS " + operation + " failed", error && error.stack ? error.stack : String(error));
+  return json({ error: "ارتباط با سامانه دیدگاه موقتاً با خطا روبه‌رو شد. کمی بعد دوباره تلاش کنید." }, 500,
+    origin === ORIGIN ? { "access-control-allow-origin": ORIGIN, "vary": "Origin" } : {});
+}
 function html(body, status = 200) {
   return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src https://noysdc.ir data:; font-src https://noysdc.ir; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
 }
@@ -826,9 +838,9 @@ async function isAdmin(request, env) {
     .bind(tokenHash, now).first();
   return !!row;
 }
-async function rateAllowed(request, env) {
+async function rateAllowed(request, env, knownIpHash) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
-  const ipHash = await hash((env.RATE_LIMIT_SECRET || "") + ":comments:" + ip);
+  const ipHash = knownIpHash || await hash((env.RATE_LIMIT_SECRET || "") + ":comments:" + ip);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
     "INSERT INTO comments_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
@@ -1121,15 +1133,17 @@ async function submitComment(request, env) {
   if (!validPagePath(pagePath) || author.length < 2 || message.length < 3) {
     return json({ error: "نام یا متن دیدگاه معتبر نیست." }, 400);
   }
-  const { allowed, ipHash } = await rateAllowed(request, env);
-  if (!allowed) return json({ error: "تعداد ارسال‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await hash((env.RATE_LIMIT_SECRET || "") + ":comments:" + ip);
   const normalized = message.toLocaleLowerCase("fa").replace(/\s+/g, " ");
   const contentHash = await hash(normalized);
   const now = Math.floor(Date.now() / 1000);
   const duplicate = await env.DB.prepare(
-    "SELECT id FROM comments WHERE ip_hash=? AND content_hash=? AND created_at>? LIMIT 1"
-  ).bind(ipHash, contentHash, now - 86400).first();
-  if (duplicate) return json({ error: "این دیدگاه قبلاً ارسال شده است." }, 409);
+    "SELECT id FROM comments WHERE ip_hash=? AND content_hash=? AND page_path=? AND created_at>? LIMIT 1"
+  ).bind(ipHash, contentHash, pagePath, now - 86400).first();
+  if (duplicate) return json({ error: "این دیدگاه در همین مقاله قبلاً ارسال شده است." }, 409);
+  const { allowed } = await rateAllowed(request, env, ipHash);
+  if (!allowed) return json({ error: "تعداد ارسال‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
   const result = await env.DB.prepare(
     "INSERT INTO comments(page_path,author_name,body,status,content_hash,ip_hash,created_at) VALUES(?,?,?,'pending',?,?,?)"
   ).bind(pagePath, author, message, contentHash, ipHash, now).run();
@@ -1142,7 +1156,7 @@ async function listApproved(request, env) {
   const pagePath = clean(url.searchParams.get("page"), 300);
   if (!validPagePath(pagePath)) return json({ error: "مسیر مقاله معتبر نیست." }, 400);
   const rows = await env.DB.prepare(
-    "SELECT id, author_name, body, created_at, admin_reply, admin_replied_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
+    "SELECT id, author_name, body, created_at, admin_reply, admin_replied_at FROM comments WHERE page_path=? AND status='approved' AND hidden_at IS NULL ORDER BY created_at ASC LIMIT 100"
   ).bind(pagePath).all();
   return json({ comments: rows.results || [] }, 200, { "access-control-allow-origin": ORIGIN, "vary": "Origin" });
 }
@@ -1150,9 +1164,9 @@ function adminPage() {
   return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>مدیریت دیدگاه‌ها | NOYS</title>
 <style>
 :root{color-scheme:dark;--bg:#090b12;--panel:#171a23;--line:#343946;--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:14px/1.9 Tahoma,Arial}.wrap{max-width:1000px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:22px;margin:0}.muted{color:var(--muted);font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 13px;background:#202431;color:var(--text)}button.active{border-color:var(--yellow);color:var(--yellow)}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}.actions{display:flex;gap:8px}.approve{border-color:#377e57;color:#8ee0ae}.reject{border-color:#8b4141;color:#ff9a9a}.notice{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;color:var(--muted)}a{color:var(--yellow)}@media(max-width:600px){body{padding:15px}}
-</style><main class="wrap"><header><div><h1>مدیریت دیدگاه‌های NOYS</h1><div class="muted">دیدگاه‌ها پیش از تأیید در سایت نمایش داده نمی‌شوند.</div></div><a href="/admin/">بازگشت به پنل</a></header><nav style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px"><a href="/admin/">نمای کلی</a><a href="/admin/ads/">تبلیغات</a><a href="/admin/content/">محتوا</a><a href="/admin/podcast/">پادکست</a><a href="/admin/sources/">منابع ورودی</a><a href="/admin/requests/">درخواست‌ها</a></nav><div class="notice" id="notice">در حال دریافت دیدگاه‌ها…</div><nav class="tabs"><button data-status="pending" class="active">در انتظار بررسی</button><button data-status="approved">تأییدشده‌ها</button><button data-status="rejected">ردشده‌ها</button></nav><section id="items"></section></main>
+</style><main class="wrap"><header><div><h1>مدیریت دیدگاه‌های NOYS</h1><div class="muted">دیدگاه‌ها پیش از تأیید در سایت نمایش داده نمی‌شوند.</div></div><a href="/admin/">بازگشت به پنل</a></header><nav style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px"><a href="/admin/">نمای کلی</a><a href="/admin/ads/">تبلیغات</a><a href="/admin/content/">محتوا</a><a href="/admin/podcast/">پادکست</a><a href="/admin/sources/">منابع ورودی</a><a href="/admin/requests/">درخواست‌ها</a></nav><div class="notice" id="notice">در حال دریافت دیدگاه‌ها…</div><nav class="tabs"><button data-status="pending" class="active">در انتظار بررسی</button><button data-status="approved">تأییدشده‌ها</button><button data-status="hidden">مخفی‌شده‌ها</button><button data-status="rejected">ردشده‌ها</button></nav><section id="items"></section></main>
 <script>
-(()=>{let status='pending';const items=document.getElementById('items'),notice=document.getElementById('notice');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=n=>new Date(Number(n)*1000).toLocaleString('fa-IR');async function load(){notice.textContent='در حال دریافت…';try{const r=await fetch('/admin/api/comments?status='+status,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'خطا در دریافت');items.innerHTML=(d.comments||[]).map(c=>'<article class="item"><div class="meta"><b>'+esc(c.author_name)+'</b><span>'+fmt(c.created_at)+'</span><a href="'+esc(c.page_path)+'" target="_blank" rel="noopener">مشاهده مقاله</a><span>شناسه: '+esc(c.id)+'</span></div><div class="body">'+esc(c.body)+'</div>'+(status==='pending'?'<div class="actions"><button class="approve" data-id="'+esc(c.id)+'" data-action="approve">تأیید</button><button class="reject" data-id="'+esc(c.id)+'" data-action="reject">رد دیدگاه</button></div>': '')+'</article>').join('')||'<p class="muted">موردی در این بخش وجود ندارد.</p>';notice.textContent='تعداد: '+(d.comments||[]).length}catch(e){notice.textContent=e.message}}document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status]').forEach(x=>x.classList.toggle('active',x===b));status=b.dataset.status;load()}));items.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;try{const r=await fetch('/admin/api/comments/'+b.dataset.id,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:b.dataset.action})});const d=await r.json();if(!r.ok)throw Error(d.error||'عملیات انجام نشد');await load()}catch(x){notice.textContent=x.message;b.disabled=false}});load()})();
+(()=>{let status='pending';const items=document.getElementById('items'),notice=document.getElementById('notice');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=n=>new Date(Number(n)*1000).toLocaleString('fa-IR');async function load(){notice.textContent='در حال دریافت…';try{const r=await fetch('/admin/api/comments?status='+status,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'خطا در دریافت');items.innerHTML=(d.comments||[]).map(c=>{let actions='';if(status==='pending')actions='<button class="approve" data-id="'+esc(c.id)+'" data-action="approve">تأیید</button><button class="reject" data-id="'+esc(c.id)+'" data-action="reject">رد دیدگاه</button>';else if(status==='approved')actions='<button data-id="'+esc(c.id)+'" data-action="hide">مخفی‌کردن دیدگاه</button>';else if(status==='hidden')actions='<button class="approve" data-id="'+esc(c.id)+'" data-action="restore">بازگرداندن به سایت</button>';return '<article class="item"><div class="meta"><b>'+esc(c.author_name)+'</b><span>'+fmt(c.created_at)+'</span><a href="'+esc(c.page_path)+'" target="_blank" rel="noopener">مشاهده مقاله</a><span>شناسه: '+esc(c.id)+'</span>'+(c.hidden_at?'<strong>مخفی از سایت</strong>':'')+'</div><div class="body">'+esc(c.body)+'</div>'+(c.admin_reply?'<div class="body"><b>پاسخ نویز:</b><br>'+esc(c.admin_reply)+'</div>':'')+(actions?'<div class="actions">'+actions+'</div>':'')+'</article>'}).join('')||'<p class="muted">موردی در این بخش وجود ندارد.</p>';notice.textContent='تعداد: '+(d.comments||[]).length}catch(e){notice.textContent=e.message}}document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status]').forEach(x=>x.classList.toggle('active',x===b));status=b.dataset.status;load()}));items.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;try{const r=await fetch('/admin/api/comments/'+b.dataset.id,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:b.dataset.action})});const d=await r.json();if(!r.ok)throw Error(d.error||'عملیات انجام نشد');await load()}catch(x){notice.textContent=x.message;b.disabled=false}});load()})();
 </script></html>`);
 }
 async function adminCommentsApi(request, env) {
@@ -1160,10 +1174,15 @@ async function adminCommentsApi(request, env) {
   if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (request.method === "GET" && new URL(request.url).pathname === "/admin/api/comments") {
     const status = new URL(request.url).searchParams.get("status") || "pending";
-    if (!["pending", "approved", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
-    const rows = await env.DB.prepare(
-      "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
-    ).bind(status).all();
+    if (!["pending", "approved", "hidden", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const query = status === "hidden"
+      ? "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at,hidden_at FROM comments WHERE status='approved' AND hidden_at IS NOT NULL ORDER BY created_at DESC LIMIT 100"
+      : status === "approved"
+        ? "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at,hidden_at FROM comments WHERE status='approved' AND hidden_at IS NULL ORDER BY created_at DESC LIMIT 100"
+        : "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at,hidden_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100";
+    const rows = status === "hidden" || status === "approved"
+      ? await env.DB.prepare(query).all()
+      : await env.DB.prepare(query).bind(status).all();
     return json({ comments: rows.results || [] });
   }
   const match = new URL(request.url).pathname.match(/^\/admin\/api\/comments\/(\d+)$/);
@@ -1172,6 +1191,16 @@ async function adminCommentsApi(request, env) {
     let body;
     try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
     const action = body?.action;
+    if (action === "hide") {
+      const result = await env.DB.prepare("UPDATE comments SET hidden_at=?,hidden_by='admin' WHERE id=? AND status='approved' AND hidden_at IS NULL").bind(Math.floor(Date.now()/1000), id).run();
+      if (!result.meta?.changes) return json({ error: "این دیدگاه تأییدشده و قابل مخفی‌کردن نیست." }, 409);
+      return json({ ok: true, hidden: true });
+    }
+    if (action === "restore") {
+      const result = await env.DB.prepare("UPDATE comments SET hidden_at=NULL,hidden_by=NULL WHERE id=? AND status='approved' AND hidden_at IS NOT NULL").bind(id).run();
+      if (!result.meta?.changes) return json({ error: "این دیدگاه مخفی‌شده‌ای برای بازگرداندن ندارد." }, 409);
+      return json({ ok: true, hidden: false });
+    }
     if (!["approve", "reject"].includes(action)) return json({ error: "عملیات نامعتبر است." }, 400);
     const status = action === "approve" ? "approved" : "rejected";
     const now = Math.floor(Date.now() / 1000);
@@ -1198,10 +1227,11 @@ async function handleCommentsRequest(request, env) {
         "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
       }});
     }
-    const response = await submitContactRequest(request, env);
-    const headers = new Headers(response.headers);
-    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    try {
+      return commentsCors(await submitContactRequest(request, env), origin);
+    } catch (error) {
+      return commentsFailure(error, origin, "contact submission");
+    }
   }
   if (path === "/api/v1/comments/action") return env.DB ? commentAction(request, env) : json({ error: "Database unavailable" }, 503);
   if (path === "/api/v1/comments") {
@@ -1213,12 +1243,13 @@ async function handleCommentsRequest(request, env) {
         "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
       }});
     }
-    if (!env.DB) return json({ error: "Database unavailable" }, 503);
-    if (request.method === "GET") return listApproved(request, env);
-    const response = await submitComment(request, env);
-    const headers = new Headers(response.headers);
-    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    if (!env.DB) return commentsCors(json({ error: "Database unavailable" }, 503), origin);
+    try {
+      if (request.method === "GET") return commentsCors(await listApproved(request, env), origin);
+      return commentsCors(await submitComment(request, env), origin);
+    } catch (error) {
+      return commentsFailure(error, origin, request.method === "GET" ? "comment listing" : "comment submission");
+    }
   }
   if (path === "/admin/comments" || path === "/admin/comments/") {
     if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
