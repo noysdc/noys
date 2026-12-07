@@ -168,3 +168,64 @@ test("a selected existing archive article is sent once to channel and group", as
   await runScheduled(env);
   assert.equal(calls.length, 2, "selected archive article must not be sent twice");
 });
+
+test("manual Telegram publish command sends one selected article immediately when auto publishing is disabled", async () => {
+  const db = makeDb();
+  const selectedUrl = "https://noysdc.ir/manual-test/";
+  const oldUrl = "https://noysdc.ir/old/";
+  const xml = feed([
+    entry(oldUrl, "قدیمی", "magazine", "خلاصه"),
+    entry(selectedUrl, "مقاله انتخابی", "magazine", "خلاصه انتخابی")
+  ]);
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    const method = String(url).split("/").pop();
+    calls.push({ method, payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const env = {
+    DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "false",
+    TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890",
+    TELEGRAM_CHAT_ID: "12345", TELEGRAM_WEBHOOK_SECRET: "webhook-secret",
+    COMMENTS_ACTION_SECRET: "test-action-secret"
+  };
+  const response = await worker.fetch(
+    new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/telegram/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "webhook-secret" },
+      body: JSON.stringify({
+        update_id: 9001,
+        message: { text: "/publish " + selectedUrl, chat: { id: 12345 }, from: { id: 12345 } }
+      })
+    }),
+    env
+  );
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 3, "one response to the admin plus one post per destination");
+  const publicationCalls = calls.filter(call => call.payload.chat_id !== 12345);
+  assert.equal(publicationCalls.length, 2);
+  assert.ok(publicationCalls.every(call => call.payload.text.includes(selectedUrl)));
+  assert.deepEqual(publicationCalls.map(call => call.payload.chat_id).sort(), ["-1001234567890", "@noys-test"].sort());
+  const selectedRows = [...db.rows.values()].filter(row => row.entry_url === selectedUrl);
+  const oldRows = [...db.rows.values()].filter(row => row.entry_url === oldUrl);
+  assert.equal(selectedRows.length, 2);
+  assert.ok(selectedRows.every(row => row.status === "sent"));
+  assert.equal(oldRows.length, 2);
+  assert.ok(oldRows.every(row => row.status === "baseline"));
+
+  await worker.fetch(
+    new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/telegram/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "webhook-secret" },
+      body: JSON.stringify({
+        update_id: 9002,
+        message: { text: "/publish " + selectedUrl, chat: { id: 12345 }, from: { id: 12345 } }
+      })
+    }),
+    env
+  );
+  assert.equal(calls.filter(call => call.payload.chat_id !== 12345).length, 2, "manual command must not duplicate a sent article");
+});
