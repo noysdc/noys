@@ -9,8 +9,8 @@ hide-newsletter: true
 <section class="noys-contact" dir="rtl" aria-labelledby="noys-contact-title">
   <header class="noys-contact-head">
     <span class="noys-contact-eyebrow">NOYS · ارتباط مستقیم</span>
-    <h1 id="noys-contact-title">پیامت را به دست نویز برسان</h1>
-    <p>نوع درخواستت را انتخاب کن؛ فرم متناسب با همان موضوع تغییر می‌کند. همه پیام‌ها در یک صندوق دریافت می‌شوند و فقط برای پیگیری درخواستت استفاده خواهند شد.</p>
+    <h1 id="noys-contact-title">هر چیزی که به یک روایت بهتر کمک می‌کند</h1>
+    <p>موضوعی برای مستند داری؟ ایرادی در مقاله دیدی؟ اطلاعاتی درباره یک پرونده می‌دانی یا می‌خواهی همکاری کنی؟ از فرم مربوط استفاده کن. پیام‌ها مستقیم به تیم NOYS می‌رسند.</p>
   </header>
 
   <form class="noys-contact-form" data-contact-form>
