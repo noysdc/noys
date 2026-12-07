@@ -31,8 +31,8 @@ export function parseNoysFeed(xml){
   const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
   const link=urlSafe(decode(lm?lm[1]:id),true);if(!title||!link)continue;
   const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(x=>decode(x[1]).toLowerCase());if(cats.includes("podcast"))continue;
-  const c=decode(tag(e,"content")),summary=decode(tag(e,"summary")),body=text(c).length>=100?text(c):text(summary),im=c.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
-  out.push({title:title.slice(0,240),url:link,excerpt:body.slice(0,1800),image:im?urlSafe(im[1],true):""});
+  const c=decode(tag(e,"content")),summary=decode(tag(e,"summary")),body=text(c).length>=100?text(c):text(summary),im=(c+" "+summary).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)||e.match(/<(?:media:thumbnail|media:content)\b[^>]*\burl=["']([^"']+)["']/i)||e.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i);
+  out.push({title:title.slice(0,240),url:link,excerpt:body.slice(0,1800),image:im?urlSafe(decode(im[1]),true):""});
  }return out;
 }
 export function parseSubstackFeed(xml){
@@ -66,7 +66,7 @@ export async function createSubstackAutoDraft(env,options={}){
 }
 export async function handleSubstackApi(request,env,path){
  if(request.method==="GET"&&path==="/admin/api/substack/drafts"){
-  try{const r=await env.DB.prepare("SELECT id,title,subtitle,source_url,cover_image,status,auto_generated,scheduled_for,published_url,created_at,updated_at FROM substack_drafts ORDER BY updated_at DESC LIMIT 60").all();return json({drafts:r.results||[]})}
+  try{const r=await env.DB.prepare("SELECT id,title,subtitle,body_html,source_url,cover_image,status,auto_generated,scheduled_for,published_url,created_at,updated_at FROM substack_drafts ORDER BY updated_at DESC LIMIT 60").all();return json({drafts:r.results||[]})}
   catch(_){return json({error:"جدول پیش‌نویس‌های Substack آماده نیست؛ migration جدید باید اجرا شود."},503)}
  }
  if(request.method==="GET"&&path==="/admin/api/substack/published"){
