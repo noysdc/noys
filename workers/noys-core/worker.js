@@ -877,6 +877,48 @@ async function actionUrl(id, action, env) {
   const signature = await signAction(payload, env.COMMENTS_ACTION_SECRET);
   return WORKER_ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
 }
+async function telegramApi(env, method, payload) {
+  const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok) {
+    console.error("NOYS Telegram API request failed", method, response.status, result?.description || "Telegram API error");
+    return null;
+  }
+  return result.result || true;
+}
+async function telegramButtonData(id, code, env) {
+  const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
+  const payload = Number(id).toString(36) + "." + code + "." + expires.toString(36);
+  const signature = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0, 22);
+  return "n." + payload + "." + signature;
+}
+async function telegramReplyMarker(id, env) {
+  const expires = Math.floor(Date.now() / 1000) + 30 * 60;
+  const payload = "reply." + Number(id).toString(36) + "." + expires.toString(36);
+  const signature = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0, 22);
+  const [, id36, expires36] = payload.split(".");
+  return "[noys-reply:" + id36 + ":" + expires36 + ":" + signature + "]";
+}
+async function telegramAnswerCallback(env, callbackId, message, alert=false) {
+  if (!callbackId) return;
+  await telegramApi(env, "answerCallbackQuery", { callback_query_id: callbackId, text: message, show_alert: alert });
+}
+async function telegramEditKeyboard(env, chatId, messageId, state) {
+  let rows = [];
+  if (state === "approved") rows = [[
+    { text: "پاسخ‌گویی", callback_data: await telegramButtonData(messageId.commentId, "p", env) },
+    { text: "مخفی‌کردن", callback_data: await telegramButtonData(messageId.commentId, "h", env) },
+  ]];
+  else if (state === "hidden") rows = [[
+    { text: "پاسخ‌گویی", callback_data: await telegramButtonData(messageId.commentId, "p", env) },
+    { text: "بازگرداندن", callback_data: await telegramButtonData(messageId.commentId, "u", env) },
+  ]];
+  await telegramApi(env, "editMessageReplyMarkup", { chat_id: chatId, message_id: messageId.messageId, reply_markup: { inline_keyboard: rows } });
+}
 async function notifyTelegram(env, comment) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   const text = [
@@ -885,49 +927,149 @@ async function notifyTelegram(env, comment) {
     "نام: " + comment.author_name,
     "",
     comment.body,
-    "",
-    "برای بررسی و مدیریت:",
-    WORKER_ORIGIN + "/admin/comments/",
   ].join("\n");
   const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
-  if (env.COMMENTS_ACTION_SECRET) {
-    const [approveUrl, rejectUrl] = await Promise.all([
-      actionUrl(comment.id, "approve", env),
-      actionUrl(comment.id, "reject", env),
+  if (env.COMMENTS_ACTION_SECRET && env.TELEGRAM_WEBHOOK_SECRET) {
+    const [approve, reply, reject, hide] = await Promise.all([
+      telegramButtonData(comment.id, "a", env),
+      telegramButtonData(comment.id, "p", env),
+      telegramButtonData(comment.id, "r", env),
+      telegramButtonData(comment.id, "h", env),
     ]);
-    payload.reply_markup = { inline_keyboard: [[
-      { text: "تأیید دیدگاه", url: approveUrl },
-      { text: "رد دیدگاه", url: rejectUrl },
-    ]] };
+    payload.reply_markup = { inline_keyboard: [
+      [
+        { text: "تأیید", callback_data: approve },
+        { text: "رد کردن", callback_data: reject },
+      ],
+      [
+        { text: "پاسخ‌گویی", callback_data: reply },
+        { text: "مخفی کردن", callback_data: hide },
+      ],
+    ] };
   }
   try {
-    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.ok) console.error("NOYS comment Telegram notification failed", response.status, result?.description || "Telegram API error");
+    await telegramApi(env, "sendMessage", payload);
   } catch (_) {
     // A Telegram outage must never undo a successfully stored comment.
   }
 }
-async function notifyTelegramReplyPrompt(env, comment) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.COMMENTS_ACTION_SECRET) return;
-  const [replyUrl, hideUrl] = await Promise.all([
-    actionUrl(comment.id, "reply", env),
-    actionUrl(comment.id, "hide", env),
-  ]);
-  const message = ["دیدگاه تأیید شد.", "نام: " + comment.author_name, "مقاله: " + comment.page_path, "", "مدیریت دیدگاه:"].join("\n");
-  try {
-    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "پاسخ به دیدگاه", url: replyUrl }, { text: "مخفی‌کردن از سایت", url: hideUrl }]] } }),
+async function handleTelegramCallback(update, env) {
+  const q = update.callback_query;
+  const chat = q?.message?.chat;
+  const chatId = chat?.id;
+  if (!q?.id || String(chatId) !== String(env.TELEGRAM_CHAT_ID)) {
+    await telegramAnswerCallback(env, q?.id, "این گفت‌وگو مجاز نیست.", true);
+    return;
+  }
+  if (env.TELEGRAM_ADMIN_USER_ID && String(q.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID)) {
+    await telegramAnswerCallback(env, q.id, "اجازه انجام این عملیات را ندارید.", true);
+    return;
+  }
+  const data = String(q.data || "");
+  const match = data.match(/^n\.([0-9a-z]+)\.([arphu])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
+  if (!match || !env.COMMENTS_ACTION_SECRET || !env.DB) {
+    await telegramAnswerCallback(env, q.id, "دکمه معتبر نیست یا تنظیمات کامل نیست.", true);
+    return;
+  }
+  const [, id36, code, exp36, signature] = match;
+  const payload = id36 + "." + code + "." + exp36;
+  const expected = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0, 22);
+  const expires = parseInt(exp36, 36);
+  const id = parseInt(id36, 36);
+  if (!Number.isSafeInteger(id) || id < 1 || !safeEqual(signature, expected) || !Number.isFinite(expires) || expires < Math.floor(Date.now()/1000)) {
+    await telegramAnswerCallback(env, q.id, "این دکمه منقضی یا نامعتبر است.", true);
+    return;
+  }
+  const actions = { a: "approve", r: "reject", p: "reply", h: "hide", u: "restore" };
+  const action = actions[code];
+  if (!action) {
+    await telegramAnswerCallback(env, q.id, "عملیات نامعتبر است.", true);
+    return;
+  }
+  if (action === "reply") {
+    const comment = await env.DB.prepare("SELECT id,status FROM comments WHERE id=?").bind(id).first();
+    if (!comment || comment.status !== "approved") {
+      await telegramAnswerCallback(env, q.id, "برای پاسخ‌گویی، ابتدا دیدگاه را تأیید کنید.", true);
+      return;
+    }
+    const marker = await telegramReplyMarker(id, env);
+    const sent = await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "پاسخ عمومی را در قالب یک پیام و در پاسخ به همین پیام بفرستید. برای لغو، /cancel را ارسال کنید.\n" + marker,
+      reply_to_message_id: q.message.message_id,
+      reply_markup: { force_reply: true, input_field_placeholder: "پاسخ عمومی به دیدگاه…" },
     });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.ok) console.error("NOYS comment reply prompt failed", response.status, result?.description || "Telegram API error");
-  } catch (error) { console.error("NOYS comment reply prompt failed", String(error)); }
+    await telegramAnswerCallback(env, q.id, sent ? "منتظر متن پاسخ شما هستم." : "ارسال پیام پاسخ ناموفق بود.", !sent);
+    return;
+  }
+  const now = Math.floor(Date.now()/1000);
+  let result, successMessage, state;
+  if (action === "approve") {
+    result = await env.DB.prepare("UPDATE comments SET status='approved',moderated_at=?,moderated_by='telegram' WHERE id=? AND status='pending'").bind(now,id).run();
+    successMessage = "دیدگاه تأیید شد و در سایت نمایش داده می‌شود.";
+    state = "approved";
+  } else if (action === "reject") {
+    result = await env.DB.prepare("UPDATE comments SET status='rejected',moderated_at=?,moderated_by='telegram' WHERE id=? AND status='pending'").bind(now,id).run();
+    successMessage = "دیدگاه رد شد.";
+    state = "rejected";
+  } else if (action === "hide") {
+    result = await env.DB.prepare("UPDATE comments SET status='approved',moderated_at=COALESCE(moderated_at,?),moderated_by=COALESCE(moderated_by,'telegram'),hidden_at=?,hidden_by='telegram' WHERE id=? AND ((status='pending') OR (status='approved' AND hidden_at IS NULL))").bind(now,now,id).run();
+    successMessage = "دیدگاه از سایت مخفی شد.";
+    state = "hidden";
+  } else {
+    result = await env.DB.prepare("UPDATE comments SET hidden_at=NULL,hidden_by=NULL WHERE id=? AND status='approved' AND hidden_at IS NOT NULL").bind(id).run();
+    successMessage = "دیدگاه دوباره در سایت نمایش داده می‌شود.";
+    state = "approved";
+  }
+  if (!result?.meta?.changes) {
+    await telegramAnswerCallback(env, q.id, "این دیدگاه قبلاً تغییر کرده یا در وضعیت مناسبی نیست.", true);
+    return;
+  }
+  await telegramAnswerCallback(env, q.id, successMessage);
+  await telegramEditKeyboard(env, chatId, { messageId: q.message.message_id, commentId: id }, state);
+}
+async function handleTelegramReply(update, env) {
+  const message = update.message;
+  if (!message?.reply_to_message || String(message.chat?.id) !== String(env.TELEGRAM_CHAT_ID)) return;
+  if (env.TELEGRAM_ADMIN_USER_ID && String(message.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID)) return;
+  const prompt = String(message.reply_to_message.text || "");
+  const markerMatch = prompt.match(/\[noys-reply:([0-9a-z]+):([0-9a-z]+):([A-Za-z0-9_-]{22})\]/);
+  if (!markerMatch) return;
+  const [, id36, exp36, signature] = markerMatch;
+  const payload = "reply." + id36 + "." + exp36;
+  const expected = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0,22);
+  const id = parseInt(id36,36), expires = parseInt(exp36,36);
+  if (!safeEqual(signature,expected) || !Number.isSafeInteger(id) || id<1 || !Number.isFinite(expires) || expires<Math.floor(Date.now()/1000)) {
+    await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:"درخواست پاسخ منقضی یا نامعتبر است."});
+    return;
+  }
+  const replyText = clean(message.text,2000);
+  if (replyText === "/cancel") {
+    await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:"پاسخ‌گویی لغو شد."});
+    return;
+  }
+  if (replyText.length<2) {
+    await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:"متن پاسخ باید حداقل دو نویسه داشته باشد. لطفاً دوباره در پاسخ به پیام قبلی ارسال کنید."});
+    return;
+  }
+  const saved = await env.DB.prepare("UPDATE comments SET admin_reply=?,admin_replied_at=?,admin_replied_by='telegram' WHERE id=? AND status='approved'").bind(replyText,Math.floor(Date.now()/1000),id).run();
+  await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:saved.meta?.changes?"پاسخ با موفقیت در سایت نویز ثبت و منتشر شد.":"پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.",reply_to_message_id:message.message_id});
+}
+async function telegramWebhook(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" },405,{allow:"POST"});
+  const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (!env.TELEGRAM_WEBHOOK_SECRET || !safeEqual(supplied,env.TELEGRAM_WEBHOOK_SECRET)) return json({error:"Unauthorized"},401);
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.COMMENTS_ACTION_SECRET || !env.DB) return json({error:"Telegram integration is not configured."},503);
+  let update;
+  try { update = await request.json(); } catch { return json({error:"Invalid JSON"},400); }
+  try {
+    if (update.callback_query) await handleTelegramCallback(update,env);
+    else if (update.message) await handleTelegramReply(update,env);
+    return json({ok:true});
+  } catch (error) {
+    console.error("NOYS Telegram webhook processing failed", String(error));
+    return json({ok:true});
+  }
 }
 
 async function commentAction(request, env) {
@@ -983,10 +1125,6 @@ async function commentAction(request, env) {
     message = result.meta?.changes
       ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
       : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
-  }
-  if (result.meta?.changes && action === "approve") {
-    const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(Number(idText)).first();
-    if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
   }
   return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
 }
@@ -1230,10 +1368,6 @@ async function adminCommentsApi(request, env) {
       "UPDATE comments SET status=?,moderated_at=?,moderated_by='admin' WHERE id=? AND status='pending'"
     ).bind(status, now, id).run();
     if (!result.meta?.changes) return json({ error: "این دیدگاه وجود ندارد یا قبلاً بررسی شده است." }, 409);
-    if (action === "approve") {
-      const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(id).first();
-      if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
-    }
     return json({ ok: true, status });
   }
   return json({ error: "Not found" }, 404);
@@ -1255,6 +1389,7 @@ async function handleCommentsRequest(request, env) {
       return commentsFailure(error, origin, "contact submission");
     }
   }
+  if (path === "/api/v1/telegram/webhook") return telegramWebhook(request, env);
   if (path === "/api/v1/comments/action") return env.DB ? commentAction(request, env) : json({ error: "Database unavailable" }, 503);
   if (path === "/api/v1/comments") {
     const origin = request.headers.get("origin") || "";
