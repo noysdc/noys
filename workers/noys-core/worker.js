@@ -1,3 +1,5 @@
+import { handleCommentsRequest } from "./comments.js";
+
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -756,6 +758,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const commentsResponse = await handleCommentsRequest(request, env);
+    if (commentsResponse) return commentsResponse;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
     if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
