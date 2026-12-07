@@ -45,5 +45,5 @@ test("manual publishing can explicitly resend an already-sent link without chang
   assert.ok(source.includes('if(row.status==="sent"&&!forceResend)'));
   assert.ok(source.includes('forceResend: body.force_resend === true'));
   assert.ok(source.includes('id="telegram-force-resend" type="checkbox"'));
-  assert.ok(source.includes('force_resend:document.getElementById('telegram-force-resend').checked'));
+  assert.ok(source.includes(`force_resend:document.getElementById('telegram-force-resend').checked`));
 });
