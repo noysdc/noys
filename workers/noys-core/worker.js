@@ -988,8 +988,10 @@ async function telegramDestinationHealth(env, dest) {
   const canPost = dest.type === "channel"
     ? status === "creator" || (status === "administrator" && member.result?.can_post_messages === true)
     : ["member", "administrator", "creator"].includes(status) || (status === "restricted" && member.result?.can_send_messages === true);
-  return { ok: canPost, title: chat.result?.title || chat.result?.username || "", bot_status: status,
-    error: canPost ? "" : (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.") };
+  const canDelete = dest.type !== "group" || status === "creator" || (status === "administrator" && member.result?.can_delete_messages === true);
+  const ok = canPost && canDelete;
+  const error = !canPost ? (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.") : (!canDelete ? "ربات باید در گروه اجازه حذف پیام‌ها داشته باشد تا ضداسپم فعال شود." : "");
+  return { ok, title: chat.result?.title || chat.result?.username || "", bot_status: status, can_delete_messages: canDelete, error };
 }
 async function telegramButtonData(id, code, env) {
   const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
