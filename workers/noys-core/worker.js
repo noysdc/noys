@@ -957,6 +957,10 @@ async function commentAction(request, env) {
   const message = result.meta?.changes
     ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
     : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  if (result.meta?.changes && action === "approve") {
+    const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(Number(idText)).first();
+    if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
+  }
   return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
 }
 
@@ -1138,7 +1142,7 @@ async function listApproved(request, env) {
   const pagePath = clean(url.searchParams.get("page"), 300);
   if (!validPagePath(pagePath)) return json({ error: "مسیر مقاله معتبر نیست." }, 400);
   const rows = await env.DB.prepare(
-    "SELECT id, author_name, body, created_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
+    "SELECT id, author_name, body, created_at, admin_reply, admin_replied_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
   ).bind(pagePath).all();
   return json({ comments: rows.results || [] }, 200, { "access-control-allow-origin": ORIGIN, "vary": "Origin" });
 }
@@ -1158,7 +1162,7 @@ async function adminCommentsApi(request, env) {
     const status = new URL(request.url).searchParams.get("status") || "pending";
     if (!["pending", "approved", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
     const rows = await env.DB.prepare(
-      "SELECT id,page_path,author_name,body,status,created_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
+      "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
     ).bind(status).all();
     return json({ comments: rows.results || [] });
   }
