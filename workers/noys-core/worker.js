@@ -952,7 +952,7 @@ function adminPage() {
 </script></html>`);
 }
 async function adminCommentsApi(request, env) {
-  if (request.method === "POST" && request.headers.get("origin") !== ORIGIN) return json({ error: "درخواست نامعتبر است." }, 403);
+  if (request.method === "POST" && request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "درخواست نامعتبر است." }, 403);
   if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (request.method === "GET" && new URL(request.url).pathname === "/admin/api/comments") {
     const status = new URL(request.url).searchParams.get("status") || "pending";
