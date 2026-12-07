@@ -2104,9 +2104,10 @@ async function runTelegramPublisher(env, options = {}){
   const entries=(testItem?[testItem]:feed).slice().reverse().sort((a,b)=>(a.kind==="podcast"?0:1)-(b.kind==="podcast"?0:1));
   let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(d.id).first())?.latest || 0);
   for(const x of entries){
-   let row=await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
+   let row=await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
    if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,'pending',0,?,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now,x.kind).run();row={status:"pending",attempts:0,updated_at:now,entry_kind:x.kind,poll_sent_at:null}}
    if(row.entry_kind==="unknown" || !row.entry_kind){await env.DB.prepare("UPDATE telegram_publications SET entry_kind=? WHERE destination_id=? AND entry_key=?").bind(x.kind,d.id,x.key).run();row.entry_kind=x.kind;}
+   if(row.status==="sent" && x.kind==="article") lastArticleSentAt=Math.max(lastArticleSentAt,Number(row.sent_at||0));
    if(row.status==="sent" && x.kind==="podcast" && d.type==="group" && !row.poll_sent_at){
     try{await sendTelegramPoll(env,d.id,x);await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();row.poll_sent_at=now;}
     catch(pollError){console.error("NOYS Telegram episode poll failed",d.type,x.url,String(pollError));}
