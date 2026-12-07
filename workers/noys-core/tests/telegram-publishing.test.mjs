@@ -77,6 +77,20 @@ async function runScheduled(env) {
   if (pending) await pending;
 }
 
+async function runScheduledAt(env, isoTime) {
+  const RealDate = globalThis.Date;
+  const fixedTime = RealDate.parse(isoTime);
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [fixedTime])); }
+    static now() { return fixedTime; }
+  };
+  try {
+    await runScheduled(env);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
 test("baseline, channel/group publishing and deduplication", async () => {
   const db = makeDb();
   let xml = feed([
@@ -138,13 +152,13 @@ test("automatic articles are limited to one per 24 hours while new episodes publ
     return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 });
   };
   const env = { DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true", TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890" };
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 0, "initial feed must only seed the baseline");
   xml = feed([entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 2, "the first new article is sent to both destinations");
   xml = feed([entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"), entry(secondArticle, "مقاله دوم", "article", "خلاصه"), entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 5, "the new episode bypasses the article interval and gets one group poll");
   assert.equal(calls.filter(call => call.method === "sendPoll").length, 1);
   const deferredRows = [...db.rows.values()].filter(row => row.entry_url === secondArticle);
@@ -153,6 +167,46 @@ test("automatic articles are limited to one per 24 hours while new episodes publ
   const episodeRows = [...db.rows.values()].filter(row => row.entry_url === newEpisode);
   assert.ok(episodeRows.every(row => row.status === "sent"));
 });
+test("automatic articles wait for Tehran slots while podcast episodes remain immediate", async () => {
+  const db = makeDb();
+  const oldArticle = "https://noysdc.ir/schedule-old-article/";
+  const newArticle = "https://noysdc.ir/schedule-new-article/";
+  const oldEpisode = "https://noysdc.ir/schedule-old-episode/";
+  const newEpisode = "https://noysdc.ir/schedule-new-episode/";
+  let xml = feed([
+    entry(oldArticle, "مقاله قدیمی", "article", "خلاصه"),
+    entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")
+  ]);
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    const method = String(url).split("/").pop();
+    calls.push({ method, payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 });
+  };
+  const env = {
+    DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true",
+    TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890"
+  };
+
+  await runScheduledAt(env, "2026-12-08T14:30:00Z"); // Tuesday, 18:00 in Tehran.
+  xml = feed([
+    entry(newArticle, "مقاله تازه", "article", "خلاصه"),
+    entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"),
+    entry(oldArticle, "مقاله قدیمی", "article", "خلاصه"),
+    entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")
+  ]);
+  await runScheduledAt(env, "2026-12-08T14:30:00Z");
+  assert.equal(calls.length, 3, "Tuesday must publish the episode and poll, but hold the article");
+  assert.ok(calls.every(call => !JSON.stringify(call.payload).includes(newArticle)));
+  assert.equal([...db.rows.values()].filter(row => row.entry_url === newArticle).length, 2);
+  assert.ok([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "pending"));
+
+  await runScheduledAt(env, "2026-12-12T14:30:00Z"); // Saturday, 18:00 in Tehran.
+  assert.equal(calls.length, 5, "the queued article is sent to both destinations at the next slot");
+  assert.equal(calls.filter(call => JSON.stringify(call.payload).includes(newArticle)).length, 2);
+});
+
 test("publishing remains disabled unless explicitly enabled", async () => {
   let fetched = false;
   globalThis.fetch = async () => { fetched = true; throw new Error("unexpected fetch"); };
@@ -197,7 +251,7 @@ test("a selected existing archive article is sent once to channel and group", as
     TELEGRAM_TEST_URL: selectedUrl
   };
 
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 2);
   assert.ok(calls.every(call => call.method === "sendMessage"));
   assert.ok(calls.every(call => call.payload.text.includes(selectedUrl)));
@@ -208,7 +262,7 @@ test("a selected existing archive article is sent once to channel and group", as
   assert.equal(oldRows.length, 2);
   assert.ok(oldRows.every(row => row.status === "baseline"));
 
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 2, "selected archive article must not be sent twice");
 });
 
