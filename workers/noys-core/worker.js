@@ -927,6 +927,23 @@ async function commentAction(request, env) {
   if (!safeEqual(signature, expected) || Number(expiresText) < Math.floor(Date.now() / 1000)) {
     return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند منقضی</title><p>این پیوند معتبر نیست یا مهلتش تمام شده است.</p></html>", 403);
   }
+  if (action === "reply") {
+    const comment = await env.DB.prepare("SELECT id,status FROM comments WHERE id=?").bind(Number(idText)).first();
+    if (!comment || comment.status !== "approved") return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>فقط برای دیدگاه‌های تأییدشده می‌توان پاسخ عمومی ثبت کرد.</p></html>", 409);
+    if (request.method === "GET") {
+      const form = "<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>پاسخ به دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(92vw,560px);padding:26px;border:1px solid #343946;border-radius:16px;background:#171a23}textarea{box-sizing:border-box;width:100%;min-height:180px;padding:12px;border:1px solid #454b59;border-radius:10px;background:#10131b;color:#fff;font:inherit}button{margin-top:14px;padding:11px 22px;border:0;border-radius:9px;background:#fff200;color:#171717;font:inherit;cursor:pointer}</style><main class=\"box\"><h2>پاسخ عمومی به دیدگاه</h2><p>این پاسخ پس از ثبت، زیر دیدگاه اصلی در سایت نمایش داده می‌شود.</p><form method=\"post\" action=\"/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature) + "\"><label for=\"reply\">متن پاسخ</label><textarea id=\"reply\" name=\"reply\" maxlength=\"2000\" required></textarea><button type=\"submit\">ثبت و انتشار پاسخ</button></form></main></html>";
+      return html(form);
+    }
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
+    const origin = request.headers.get("origin") || "";
+    if (origin && origin !== WORKER_ORIGIN) return json({ error: "درخواست نامعتبر است." }, 403);
+    let reply = "";
+    try { reply = clean((await request.formData()).get("reply"), 2000); } catch { return json({ error: "متن پاسخ معتبر نیست." }, 400); }
+    if (reply.length < 2) return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>پاسخ باید حداقل دو نویسه داشته باشد.</p></html>", 400);
+    const saved = await env.DB.prepare("UPDATE comments SET admin_reply=?,admin_replied_at=?,admin_replied_by='telegram-link' WHERE id=? AND status='approved'").bind(reply, Math.floor(Date.now()/1000), Number(idText)).run();
+    if (!saved.meta?.changes) return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.</p></html>", 409);
+    return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>پاسخ منتشر شد</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}</style><main class=\"box\"><h2>پاسخ با موفقیت ثبت شد.</h2><p>پاسخ عمومی زیر دیدگاه در سایت NOYS نمایش داده می‌شود.</p><a href=\"https://noysdc.ir\">بازگشت به نویز</a></main></html>");
+  }
   if (request.method === "GET") {
     const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
     const color = action === "approve" ? "#3d9b69" : "#b44c4c";
