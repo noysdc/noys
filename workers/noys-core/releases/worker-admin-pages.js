@@ -661,6 +661,7 @@ function dashboardWithAnalytics() {
 })();
 </script>`;
   return DASHBOARD_HTML
+    .replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV)
     .replace('<span class="pill">۳۰ روز گذشته⌄</span>', rangeControl)
     .replace('<section class="section two">', podcastSection + '<section class="section two">')
     .replace('</body>', script + podcastScript + '</body>');
@@ -749,14 +750,15 @@ function adsDashboardWithAnalytics() {
   load();
 })();
 </script>`;
-  return ADS_HTML.replace('</body>', script + '</body>');
+  return ADS_HTML.replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV).replace('</body>', script + '</body>');
 }
 
 
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a></nav>";
 function adminSectionPage(title, subtitle, content, script) {
   const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
   let page = DASHBOARD_HTML
-    .replace(/<nav class="nav">[\s\S]*?<\/nav>/, "NAV_REPLACEMENT")
+    .replace(/<nav class="nav">[\s\S]*?<\/nav>/, ADMIN_NAV)
     .replace(/<main class="main">[\s\S]*?<\/main>/, main);
   return html(page.replace('</body>', script + '</body>'));
 }
