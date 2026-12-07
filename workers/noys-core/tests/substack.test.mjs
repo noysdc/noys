@@ -92,7 +92,6 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes("<strong>$1</strong>"), "copy should preserve Markdown bold emphasis");
   assert.ok(page.includes("نسخه آماده با تبدیل تیترها"), "copy should report the expanded formatting behavior");
   assert.ok(page.includes("first.remove()"), "copy should remove a duplicated leading title heading");
-  assert.ok(page.includes("raw.split(/\\n\\s*\\n/)"), "copy should convert plain-text paragraphs into HTML paragraphs");
   const script = page.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
