@@ -67,3 +67,101 @@ html[data-theme="dark"] .footer-subscription {
     border-radius: 13px;
   }
 }
+
+
+/* NOYS article sharing: compact, responsive brand actions */
+.page-share.noys-share {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 22px 0 18px;
+}
+.page-share.noys-share .noys-share-heading {
+  flex: 0 0 100%;
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+.page-share.noys-share .noys-share-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid rgba(128,128,128,.24);
+  border-radius: 999px;
+  background: rgba(128,128,128,.055);
+  color: inherit !important;
+  font: inherit;
+  font-size: .86rem;
+  line-height: 1.2;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.page-share.noys-share .noys-share-button:hover {
+  border-color: var(--nh-accent, #fff200);
+  background: rgba(255,242,0,.12);
+  transform: translateY(-1px);
+}
+.page-share.noys-share .noys-share-button i { font-size: 1rem; }
+.page-share.noys-share .noys-threads-mark {
+  display: inline-grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+.page-share.noys-share .noys-share-status {
+  flex-basis: 100%;
+  min-height: 1.2em;
+  font-size: .78rem;
+  opacity: .72;
+}
+@media (max-width: 600px) {
+  .page-share.noys-share { gap: 7px; }
+  .page-share.noys-share .noys-share-button { min-height: 36px; padding: 7px 10px; font-size: .82rem; }
+}
+
+/* Newsletter: clearly rounded outer card with breathing room around the embed */
+.footer-subscription {
+  border-radius: 26px !important;
+  padding: 30px clamp(17px, 3vw, 34px) 34px !important;
+  margin: 42px auto 42px !important;
+  overflow: hidden !important;
+}
+.footer-subscription .substack-wrapper {
+  margin: 22px auto 0 !important;
+  padding: 10px !important;
+  border: 1px solid rgba(128,128,128,.16);
+  border-radius: 20px !important;
+  background: rgba(128,128,128,.055);
+  box-shadow: 0 7px 22px rgba(0,0,0,.045);
+}
+.footer-subscription .substack-wrapper iframe {
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+html[data-theme="dark"] .footer-subscription .substack-wrapper {
+  border-color: rgba(255,255,255,.10);
+  background: rgba(0,0,0,.13);
+  box-shadow: 0 8px 24px rgba(0,0,0,.16);
+}
+@media (max-width: 600px) {
+  .footer-subscription {
+    border-radius: 21px !important;
+    margin: 32px auto 34px !important;
+    padding: 23px 13px 27px !important;
+  }
+  .footer-subscription .substack-wrapper {
+    margin-top: 18px !important;
+    padding: 7px !important;
+    border-radius: 16px !important;
+  }
+  .footer-subscription .substack-wrapper iframe { border-radius: 11px !important; }
+}
