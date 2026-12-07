@@ -101,6 +101,10 @@ hide-newsletter: true
   if (!form) return;
   const type = form.querySelector('#contactType');
   const topic = form.querySelector('#contactTopic');
+  const requestedType = new URLSearchParams(window.location.search).get('request');
+  if (requestedType === 'topic_suggestion' || requestedType === 'general_contact') {
+    type.value = requestedType;
+  }
   const messageLabel = form.querySelector('#messageLabel');
   const messageInput = form.querySelector('[name="message"]');
   const topicOptions = {
@@ -137,6 +141,15 @@ hide-newsletter: true
   }
   type.addEventListener('change', updateForm);
   updateForm();
+
+  const contactNavLinks = document.querySelectorAll('[data-contact-nav]');
+  if (contactNavLinks.length) {
+    contactNavLinks.forEach(link => link.classList.toggle(
+      'is-active',
+      link.dataset.contactNav === (requestedType === 'topic_suggestion' ? 'suggestion' : 'message')
+    ));
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button[type="submit"]');
