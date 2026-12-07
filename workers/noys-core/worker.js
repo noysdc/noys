@@ -752,6 +752,7 @@ function adsDashboardWithAnalytics() {
   return ADS_HTML.replace('</body>', script + '</body>');
 }
 
+const handleCommentsRequest = (() => {
 const COOKIE_NAME = "__Host-noys_admin";
 const ORIGIN = "https://noysdc.ir";
 const encoder = new TextEncoder();
@@ -1007,6 +1008,8 @@ async function handleCommentsRequest(request, env) {
   return null;
 }
 
+return handleCommentsRequest;
+})();
 
 export default {
   async fetch(request, env) {
