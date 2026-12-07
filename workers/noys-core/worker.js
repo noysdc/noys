@@ -936,12 +936,16 @@ async function notifyTelegram(env, comment) {
       telegramButtonData(comment.id, "r", env),
       telegramButtonData(comment.id, "h", env),
     ]);
-    payload.reply_markup = { inline_keyboard: [[
-      { text: "تأیید", callback_data: approve },
-      { text: "پاسخ‌گویی", callback_data: reply },
-      { text: "رد کردن", callback_data: reject },
-      { text: "مخفی کردن", callback_data: hide },
-    ]] };
+    payload.reply_markup = { inline_keyboard: [
+      [
+        { text: "تأیید", callback_data: approve },
+        { text: "رد کردن", callback_data: reject },
+      ],
+      [
+        { text: "پاسخ‌گویی", callback_data: reply },
+        { text: "مخفی کردن", callback_data: hide },
+      ],
+    ] };
   }
   try {
     await telegramApi(env, "sendMessage", payload);
