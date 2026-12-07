@@ -1585,6 +1585,7 @@ async function handleCommentsRequest(request, env) {
       drop_pending_updates: false,
     });
     const commandsConfigured = await telegramApi(env, "setMyCommands", {
+      scope: { type: "chat", chat_id: env.TELEGRAM_CHAT_ID },
       commands: [
         { command: "start", description: "شروع و اتصال به مدیریت NOYS" },
         { command: "stats", description: "آمار کلی ۳۰ روز اخیر" },
