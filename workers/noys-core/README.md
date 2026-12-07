@@ -7,7 +7,8 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
 - D1 binding: `DB` → `noys-core-db`
 - Worker Secrets:
   - `ADMIN_PIN`: private 8-digit admin PIN
-  - `RATE_LIMIT_SECRET`: independent random secret (at least 32 random bytes)\n  - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
+  - `RATE_LIMIT_SECRET`: independent random secret (at least 32 random bytes)
+  - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
   - `TELEGRAM_BOT_TOKEN`: private Telegram bot token used for comment and contact notifications
   - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
   - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram approve/reject links for comments
@@ -59,11 +60,17 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/me`: session status
 - `GET /admin/api/analytics/overview?range=30`: authenticated page-view analytics overview
 - `GET /admin/api/analytics/podcast?range=30`: authenticated audio starts, unique listeners, active listening seconds, listening milestones, top episodes, and search totals
-- `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends\n- `GET /admin/api/analytics/ads-monthly?month=YYYY-MM`: authenticated calendar-month advertiser report\n- `GET /admin/api/analytics/ads-monthly-export?month=YYYY-MM`: authenticated monthly advertiser CSV download\n- `GET /api/v1/internal/ads/monthly?month=YYYY-MM`: private monthly report endpoint for the owner-only Telegram bot; requires `Authorization: Bearer <ADS_REPORT_SECRET>`
+- `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends
+- `GET /admin/api/analytics/ads-monthly?month=YYYY-MM`: authenticated calendar-month advertiser report
+- `GET /admin/api/analytics/ads-monthly-export?month=YYYY-MM`: authenticated monthly advertiser CSV download
+- `GET /api/v1/internal/ads/monthly?month=YYYY-MM`: private monthly report endpoint for the owner-only Telegram bot; requires `Authorization: Bearer <ADS_REPORT_SECRET>`
 - `GET /admin/api/analytics/export?range=30`: authenticated direct CSV download combining page views, podcast/search, and advertising summaries where available
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
 - `GET /admin/ads/`: advertising performance dashboard
+- `GET /admin/content/`: content analytics dashboard
+- `GET /admin/podcast/`: podcast listening analytics dashboard
+- `GET /admin/sources/`: traffic-source analytics dashboard
 - `GET /admin/comments/`: authenticated comment moderation queue
 - `GET /admin/requests/`: authenticated contact-request inbox with pending/reviewed/closed states
 - `GET /admin/api/comments?status=pending`: authenticated comment queue
@@ -78,7 +85,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 
 ## Still pending
 - Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
-- Telegram notifications and scheduled reports are not yet implemented.
+- Scheduled reports are not yet implemented. Comment and contact-request notifications are sent to Telegram when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
 
