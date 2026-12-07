@@ -1420,21 +1420,6 @@ async function handleCommentsRequest(request, env) {
     if (!env.DB) return json({ error: "Database unavailable" }, 503);
     return contactRequestsApi(request, env);
   }
-  if (path === "/admin/api/telegram-webhook/setup") {
-    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
-    if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
-    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_WEBHOOK_SECRET) {
-      return json({ error: "برای اتصال تلگرام، TELEGRAM_BOT_TOKEN، TELEGRAM_CHAT_ID و TELEGRAM_WEBHOOK_SECRET باید تنظیم شده باشند." }, 503);
-    }
-    const configured = await telegramApi(env, "setWebhook", {
-      url: WORKER_ORIGIN + "/api/v1/telegram/webhook",
-      secret_token: env.TELEGRAM_WEBHOOK_SECRET,
-      allowed_updates: ["message", "callback_query"],
-      drop_pending_updates: false,
-    });
-    if (!configured) return json({ error: "تلگرام نتوانست webhook را ثبت کند. تنظیمات ربات را بررسی کنید." }, 502);
-    return json({ ok: true, message: "اتصال امن ربات تلگرام با موفقیت ثبت شد.", webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook" });
-  }
   if (path === "/admin/api/comments" || /^\/admin\/api\/comments\/\d+$/.test(path)) {
     if (!env.DB) return json({ error: "Database unavailable" }, 503);
     return adminCommentsApi(request, env);
@@ -1503,6 +1488,22 @@ export default {
 
     const session = await currentSession(request, env);
     if (!session) return redirect("/admin/login/");
+
+    // Authenticated admin-only Telegram webhook setup; use the canonical admin session.
+    if (path === "/admin/api/telegram-webhook/setup") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
+      if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_WEBHOOK_SECRET) {
+        return json({ error: "برای اتصال تلگرام، TELEGRAM_BOT_TOKEN، TELEGRAM_CHAT_ID و TELEGRAM_WEBHOOK_SECRET باید تنظیم شده باشند." }, 503);
+      }
+      const configured = await telegramApi(env, "setWebhook", {
+        url: WORKER_ORIGIN + "/api/v1/telegram/webhook",
+        secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+        allowed_updates: ["message", "callback_query"],
+        drop_pending_updates: false,
+      });
+      if (!configured) return json({ error: "تلگرام نتوانست webhook را ثبت کند. تنظیمات ربات را بررسی کنید." }, 502);
+      return json({ ok: true, message: "اتصال امن ربات تلگرام با موفقیت ثبت شد.", webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook" });
+    }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
