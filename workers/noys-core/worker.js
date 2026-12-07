@@ -1,3 +1,4 @@
+import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -776,7 +777,7 @@ function adsDashboardWithAnalytics() {
 }
 
 
-const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف انتشار</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a></nav>";
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف انتشار</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a></nav>";
 function adminSectionPage(title, subtitle, content, script) {
   const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
   let page = DASHBOARD_HTML
@@ -863,6 +864,7 @@ async function adminSystemHealth(request, env) {
     ["سوابق عملیات تلگرام", "SELECT 1 FROM telegram_admin_audit LIMIT 1"],
     ["سوابق انتشار تلگرام", "SELECT 1 FROM telegram_publications LIMIT 1"],
     ["سامانه ضداسپم گروه", "SELECT 1 FROM telegram_group_moderation LIMIT 1"],
+    ["پیش‌نویس‌های Substack", "SELECT 1 FROM substack_drafts LIMIT 1"],
     ["نشست‌های مدیریت", "SELECT 1 FROM admin_sessions LIMIT 1"]
   ];
   const checks = await Promise.all(tableChecks.map(async ([label, sql]) => {
@@ -2289,7 +2291,12 @@ async function runTelegramPublisher(env, options = {}) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    const task = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
+    const telegramTask = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
+    const substackTask = createSubstackAutoDraft(env).then(result => {
+      if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
+      else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
+    }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
+    const task = Promise.all([telegramTask, substackTask]);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
     else await task;
   },
@@ -2355,6 +2362,7 @@ export default {
     }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path.startsWith("/admin/api/substack/")) return handleSubstackApi(request, env, path);
     if (path === "/admin/api/telegram/publish" && request.method === "POST") {
       if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
       let body;
@@ -2394,6 +2402,7 @@ export default {
     if (path === "/admin/publishing" || path === "/admin/publishing/") return publishingDashboard();
     if (path === "/admin/queue" || path === "/admin/queue/") return telegramQueueDashboard();
     if (path === "/admin/health" || path === "/admin/health/") return systemHealthDashboard();
+    if (path === "/admin/substack" || path === "/admin/substack/") return substackDashboard();
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
 };
