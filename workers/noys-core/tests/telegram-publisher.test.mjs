@@ -20,6 +20,18 @@ const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><en
 <category term="article"/><summary type="html">&lt;p&gt;معرفی کوتاه پرونده.&lt;/p&gt;</summary>
 <content type="html">&lt;p&gt;متن اصلی مقاله.&lt;/p&gt;&lt;img src="https://noysdc.ir/assets/story.webp"&gt;</content>
 </entry></feed>`;
+test("private /start registers the Telegram command menu after the admin-chat gate", () => {
+  const commandStart = worker.indexOf("async function handleTelegramCommand");
+  const webhookStart = worker.indexOf("async function telegramWebhook");
+  const source = worker.slice(commandStart, webhookStart);
+  const gate = source.indexOf('String(chatId) !== String(env.TELEGRAM_CHAT_ID)');
+  const startBranch = source.indexOf('if (command === "start")');
+  const menuCall = source.indexOf('telegramApi(env, "setMyCommands"');
+  assert.ok(gate >= 0 && startBranch > gate && menuCall > startBranch);
+  assert.match(source.slice(menuCall, menuCall + 1800), /scope:\s*\{\s*type:\s*"chat",\s*chat_id:\s*chatId\s*\}/);
+  assert.match(source.slice(menuCall, menuCall + 1800), /command: "health"/);
+  assert.match(source.slice(menuCall, menuCall + 1800), /command: "publish"/);
+});
 test("feed parser extracts title, teaser, canonical link and cover", () => {
   const { parseTelegramFeed } = loadPublisher(async () => {});
   const [item] = parseTelegramFeed(atom);
