@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 assert.ok(source.includes("async scheduled(controller, env, ctx)"));
-const moduleSource = source.replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker;\n";
+const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker;\n";
 await import("data:text/javascript;base64," + Buffer.from(moduleSource).toString("base64"));
 const worker = globalThis.__noysTestWorker;
 
