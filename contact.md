@@ -2,153 +2,163 @@
 layout: main
 title: ارتباط با NOYS
 permalink: /contact/
-description: پیشنهاد موضوع مستند، گزارش اشکال مقاله، ارسال اطلاعات و سرنخ و درخواست همکاری با NOYS
+description: پیشنهاد موضوع مستند، گزارش اشکال مقاله، ارسال اطلاعات و سرنخ، درخواست همکاری و ارتباط با مدیریت NOYS
 hide-newsletter: true
 ---
 
 <section class="noys-contact" dir="rtl" aria-labelledby="noys-contact-title">
   <header class="noys-contact-head">
     <span class="noys-contact-eyebrow">NOYS · ارتباط مستقیم</span>
-    <h1 id="noys-contact-title">هر چیزی که به یک روایت بهتر کمک می‌کند</h1>
-    <p>موضوعی برای مستند داری؟ ایرادی در مقاله دیدی؟ اطلاعاتی درباره یک پرونده می‌دانی یا می‌خواهی همکاری کنی؟ از فرم مربوط استفاده کن. پیام‌ها مستقیم به تیم NOYS می‌رسند.</p>
+    <h1 id="noys-contact-title">پیامت را به دست نویز برسان</h1>
+    <p>نوع درخواستت را انتخاب کن؛ فرم متناسب با همان موضوع تغییر می‌کند. همه پیام‌ها در یک صندوق دریافت می‌شوند و فقط برای پیگیری درخواستت استفاده خواهند شد.</p>
   </header>
 
-  <div class="noys-contact-grid">
-    <article class="noys-contact-card">
-      <h2>پیشنهاد موضوع مستند</h2>
-      <p>پرونده، شخصیت، ماجرا یا کسب‌وکاری که فکر می‌کنی ارزش بررسی دارد.</p>
-      <form class="noys-contact-form" data-contact-form>
-        <input type="hidden" name="request_type" value="topic_suggestion">
-        <label>نام <input name="name" maxlength="80" autocomplete="name" required></label>
-        <label>ایمیل <input name="email" type="email" maxlength="160" autocomplete="email"></label>
-        <label>آیدی تلگرام <input name="telegram" maxlength="80" placeholder="@username"></label>
-        <label>عنوان یا موضوع پیشنهادی <input name="subject" maxlength="180"></label>
-        <label>چرا این موضوع مهم است؟ <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
-        <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit">ارسال پیشنهاد</button><p class="noys-contact-status" role="status" aria-live="polite"></p>
-      </form>
-    </article>
+  <form class="noys-contact-form" data-contact-form>
+    <div class="noys-contact-grid">
+      <label>نوع درخواست
+        <select name="request_type" id="contactType" required>
+          <option value="topic_suggestion">پیشنهاد موضوع مستند</option>
+          <option value="article_error">گزارش اشکال مقاله</option>
+          <option value="documentary_tip">ارسال اطلاعات و سرنخ</option>
+          <option value="collaboration">درخواست همکاری</option>
+          <option value="general_contact">ارتباط با مدیریت</option>
+        </select>
+      </label>
+      <label>موضوع
+        <select name="topic" id="contactTopic" required></select>
+      </label>
+    </div>
 
-    <article class="noys-contact-card">
-      <h2>گزارش اشکال مقاله</h2>
-      <p>اشتباه factual، لینک خراب، نام یا تاریخ نادرست یا نکته‌ای که نیاز به اصلاح دارد.</p>
-      <form class="noys-contact-form" data-contact-form>
-        <input type="hidden" name="request_type" value="article_error">
-        <label>نام <input name="name" maxlength="80" autocomplete="name" required></label>
-        <label>ایمیل <input name="email" type="email" maxlength="160" autocomplete="email"></label>
-        <label>آیدی تلگرام <input name="telegram" maxlength="80" placeholder="@username"></label>
-        <label>مسیر مقاله <input name="page_path" maxlength="500" placeholder="/article-slug/"></label>
-        <label>شرح اشکال و منبع اصلاح <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
-        <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit">ارسال گزارش</button><p class="noys-contact-status" role="status" aria-live="polite"></p>
-      </form>
-    </article>
+    <div class="noys-contact-grid">
+      <label>نام
+        <input name="name" maxlength="80" autocomplete="name" required>
+      </label>
+      <label>ایمیل
+        <input name="email" type="email" maxlength="160" autocomplete="email" placeholder="name@example.com">
+      </label>
+      <label>آیدی تلگرام
+        <input name="telegram" maxlength="80" placeholder="@username">
+      </label>
+      <label data-only="topic_suggestion,documentary_tip,general_contact">عنوان یا نام پرونده
+        <input name="subject" maxlength="180" placeholder="عنوان کوتاه درخواست">
+      </label>
+      <label data-only="article_error" hidden>مسیر مقاله
+        <input name="page_path" maxlength="500" placeholder="/article-slug/">
+      </label>
+      <label data-only="article_error,documentary_tip" hidden>لینک منبع یا مدرک
+        <input name="evidence_url" type="url" maxlength="500" placeholder="https://">
+      </label>
+      <label data-only="documentary_tip" hidden>نوع منبع
+        <input name="source_kind" maxlength="80" placeholder="گزارش، سند، مصاحبه، تجربه شخصی و...">
+      </label>
+      <label data-only="collaboration" hidden>زمینه همکاری
+        <input name="collaboration_role" maxlength="100" placeholder="پژوهش، ترجمه، نویسندگی، صدا، تصویر و...">
+      </label>
+      <label data-only="collaboration" hidden>لینک نمونه‌کار یا رزومه
+        <input name="portfolio_url" type="url" maxlength="500" placeholder="https://">
+      </label>
+    </div>
 
-    <article class="noys-contact-card">
-      <h2>ارسال اطلاعات و سرنخ</h2>
-      <p>اگر سند، منبع، تجربه یا اطلاعاتی درباره یک پرونده داری، اینجا با ما در میان بگذار.</p>
-      <form class="noys-contact-form" data-contact-form>
-        <input type="hidden" name="request_type" value="documentary_tip">
-        <label>نام <input name="name" maxlength="80" autocomplete="name" required></label>
-        <label>ایمیل <input name="email" type="email" maxlength="160" autocomplete="email"></label>
-        <label>آیدی تلگرام <input name="telegram" maxlength="80" placeholder="@username"></label>
-        <label>موضوع یا نام پرونده <input name="subject" maxlength="180"></label>
-        <label>اطلاعات و توضیحات <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
-        <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit">ارسال اطلاعات</button><p class="noys-contact-status" role="status" aria-live="polite"></p>
-      </form>
-    </article>
-
-    <article class="noys-contact-card">
-      <h2>درخواست همکاری</h2>
-      <p>برای همکاری پژوهشی، رسانه‌ای، تولید محتوا، صدا، تصویر یا پیشنهادهای حرفه‌ای.</p>
-      <form class="noys-contact-form" data-contact-form>
-        <input type="hidden" name="request_type" value="collaboration">
-        <label>نام <input name="name" maxlength="80" autocomplete="name" required></label>
-        <label>ایمیل <input name="email" type="email" maxlength="160" autocomplete="email"></label>
-        <label>آیدی تلگرام <input name="telegram" maxlength="80" placeholder="@username"></label>
-        <label>زمینه همکاری <input name="subject" maxlength="180"></label>
-        <label>معرفی و پیشنهادت <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
-        <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit">ارسال درخواست همکاری</button><p class="noys-contact-status" role="status" aria-live="polite"></p>
-      </form>
-    </article>
-
-    <article class="noys-contact-card">
-      <h2>پیام و تماس عمومی</h2>
-      <p>برای هر موضوع دیگری که در دسته‌های بالا قرار نمی‌گیرد.</p>
-      <form class="noys-contact-form" data-contact-form>
-        <input type="hidden" name="request_type" value="general_contact">
-        <label>نام <input name="name" maxlength="80" autocomplete="name" required></label>
-        <label>ایمیل <input name="email" type="email" maxlength="160" autocomplete="email"></label>
-        <label>آیدی تلگرام <input name="telegram" maxlength="80" placeholder="@username"></label>
-        <label>موضوع <input name="subject" maxlength="180"></label>
-        <label>متن پیام <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
-        <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit">ارسال پیام</button><p class="noys-contact-status" role="status" aria-live="polite"></p>
-      </form>
-    </article>
-  </div>
-  <p class="noys-contact-footnote">برای اینکه بتوانیم پاسخ بدهیم، دست‌کم یکی از راه‌های ارتباطی ایمیل یا آیدی تلگرام را وارد کن. اطلاعات تماس فقط برای پیگیری همین درخواست استفاده می‌شود.</p>
+    <label class="message-label" id="messageLabel">توضیحات
+      <textarea name="message" rows="6" maxlength="3000" required placeholder="جزئیات درخواستت را بنویس..."></textarea>
+    </label>
+    <div class="noys-contact-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+    <div class="noys-contact-submit">
+      <button type="submit">ارسال درخواست</button>
+      <p class="noys-contact-status" role="status" aria-live="polite"></p>
+    </div>
+    <p class="noys-contact-footnote">برای دریافت پاسخ، دست‌کم یکی از راه‌های ارتباطی ایمیل یا آیدی تلگرام را وارد کن. ارسال اطلاعات تماس به‌معنای عضویت در خبرنامه نیست.</p>
+  </form>
 </section>
 
 <style>
-.noys-contact{--nc-line:rgba(128,128,128,.22);--nc-panel:rgba(128,128,128,.055);max-width:1120px;margin:24px auto 50px;padding:clamp(16px,3vw,30px);color:inherit}
+.noys-contact{--nc-line:rgba(128,128,128,.22);--nc-panel:rgba(128,128,128,.055);max-width:920px;margin:24px auto 50px;padding:clamp(16px,3vw,30px);color:inherit}
 .noys-contact-head{max-width:760px;margin:0 auto 28px;text-align:center}
 .noys-contact-eyebrow{color:#b7a900;font-size:.82rem;font-weight:800;letter-spacing:.08em}
 .noys-contact-head h1{margin:8px 0 12px;font-size:clamp(1.5rem,4vw,2.25rem);font-weight:850}
-.noys-contact-head p,.noys-contact-card>p,.noys-contact-footnote{color:var(--text-muted, #858b92);line-height:2}
-.noys-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.noys-contact-card{padding:clamp(18px,3vw,25px);border:1px solid var(--nc-line);border-radius:22px;background:var(--nc-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.noys-contact-card h2{margin:0;font-size:1.12rem}
-.noys-contact-card>p{margin:7px 0 18px;font-size:.9rem}
-.noys-contact-form{display:grid;gap:11px}
-.noys-contact-form label{display:grid;gap:6px;font-size:.88rem;font-weight:700}
-.noys-contact-form input,.noys-contact-form textarea{width:100%;min-width:0;padding:11px 13px;border:1px solid var(--nc-line);border-radius:12px;background:rgba(128,128,128,.07);color:inherit;font:inherit;outline:none}
-.noys-contact-form input:focus,.noys-contact-form textarea:focus{border-color:rgba(190,175,0,.65);box-shadow:0 0 0 3px rgba(190,175,0,.09)}
-.noys-contact-form textarea{resize:vertical;min-height:105px}
-.noys-contact-form button{justify-self:start;padding:10px 18px;border:1px solid rgba(190,175,0,.5);border-radius:999px;background:rgba(190,175,0,.12);color:inherit;font:inherit;font-weight:800;cursor:pointer}
+.noys-contact-head p,.noys-contact-footnote{color:var(--text-muted,#858b92);line-height:2}
+.noys-contact-form{display:grid;gap:16px;padding:clamp(18px,3vw,28px);border:1px solid var(--nc-line);border-radius:24px;background:var(--nc-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.noys-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.noys-contact-form label{display:grid;gap:7px;font-size:.88rem;font-weight:700}
+.noys-contact-form input,.noys-contact-form textarea,.noys-contact-form select{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--nc-line);border-radius:12px;background:rgba(128,128,128,.07);color:inherit;font:inherit;outline:none}
+.noys-contact-form select option{color:#151515}
+.noys-contact-form input:focus,.noys-contact-form textarea:focus,.noys-contact-form select:focus{border-color:rgba(190,175,0,.65);box-shadow:0 0 0 3px rgba(190,175,0,.09)}
+.noys-contact-form textarea{resize:vertical;min-height:140px}
+.noys-contact-submit{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.noys-contact-form button{padding:10px 22px;border:1px solid rgba(190,175,0,.5);border-radius:999px;background:rgba(190,175,0,.12);color:inherit;font:inherit;font-weight:800;cursor:pointer}
 .noys-contact-form button:disabled{opacity:.55;cursor:wait}
 .noys-contact-status{min-height:1.5em;margin:0;font-size:.83rem;color:var(--text-muted,#858b92)}
 .noys-contact-trap{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.noys-contact-footnote{margin:22px auto 0;max-width:760px;text-align:center;font-size:.84rem}
-@media(max-width:720px){.noys-contact-grid{grid-template-columns:1fr}.noys-contact{padding:12px}}
+.noys-contact-footnote{margin:0;font-size:.82rem;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:650px){.noys-contact-grid{grid-template-columns:1fr}.noys-contact{padding:12px}}
 </style>
+
 <script>
 (() => {
   const endpoint = 'https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/contact';
-  document.querySelectorAll('[data-contact-form]').forEach(form => {
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const button = form.querySelector('button[type="submit"]');
-      const status = form.querySelector('.noys-contact-status');
-      const values = new FormData(form);
-      const email = String(values.get('email') || '').trim();
-      const telegram = String(values.get('telegram') || '').trim();
-      if (!email && !telegram) {
-        status.textContent = 'لطفاً ایمیل یا آیدی تلگرام را وارد کن.';
-        return;
-      }
-      button.disabled = true;
-      status.textContent = 'در حال ارسال…';
-      const payload = Object.fromEntries(values.entries());
-      payload.page_path = payload.page_path || '';
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'ارسال درخواست انجام نشد.');
-        form.reset();
-        status.textContent = data.message || 'درخواست دریافت شد.';
-      } catch (error) {
-        status.textContent = error.message || 'ارتباط با سامانه برقرار نشد. دوباره تلاش کن.';
-      } finally {
-        button.disabled = false;
-      }
+  const form = document.querySelector('[data-contact-form]');
+  if (!form) return;
+  const type = form.querySelector('#contactType');
+  const topic = form.querySelector('#contactTopic');
+  const messageLabel = form.querySelector('#messageLabel');
+  const messageInput = form.querySelector('[name="message"]');
+  const topicOptions = {
+    topic_suggestion: ['کسب‌وکارهای سایه','کلاهبرداری و فریب','بازار سیاه و قاچاق','پرونده‌های واقعی','شخصیت‌ها و ماجراهای تاریخی','سایر'],
+    article_error: ['اطلاعات نادرست','اشتباه تاریخی یا زمانی','نام یا آمار نادرست','لینک خراب یا منبع نامعتبر','نکته تکمیلی','سایر'],
+    documentary_tip: ['معرفی منبع و گزارش','سند و مدرک','شاهد یا تجربه مستقیم','اطلاعات تکمیلی یک پرونده','معرفی پرونده تازه','سایر'],
+    collaboration: ['پژوهش و راستی‌آزمایی','ترجمه و ویرایش','نویسندگی و روایت','صدا و تدوین','تصویر و تولید سه‌بعدی','همکاری رسانه‌ای','سایر'],
+    general_contact: ['انتقاد و پیشنهاد','مشکل فنی سایت','تبلیغات و حمایت','رسانه و روابط عمومی','سایر']
+  };
+  const copy = {
+    topic_suggestion: ['عنوان یا نام پرونده','چرا این موضوع ارزش مستند شدن دارد؟','درباره پرونده، افراد یا منابعی که می‌شناسی بنویس...'],
+    article_error: ['گزارش دقیق اشکال','چه بخشی نیاز به اصلاح دارد؟','اشکال را توضیح بده و اگر منبعی داری لینک آن را اضافه کن...'],
+    documentary_tip: ['عنوان یا نام پرونده','چه اطلاعاتی می‌توانی در اختیارمان بگذاری؟','منبع، سند، تجربه یا سرنخی را که داری با جزئیات توضیح بده...'],
+    collaboration: ['معرفی کوتاه','چه نوع همکاری‌ای پیشنهاد می‌کنی؟','از تجربه، توانایی‌ها و شکل همکاری پیشنهادی‌ات بگو...'],
+    general_contact: ['موضوع پیام','متن پیام','پیامت برای مدیریت NOYS را بنویس...']
+  };
+  function updateForm() {
+    const selected = type.value;
+    topic.replaceChildren(...topicOptions[selected].map(value => {
+      const option = document.createElement('option'); option.value = value; option.textContent = value; return option;
+    }));
+    form.querySelectorAll('[data-only]').forEach(field => {
+      const visible = field.dataset.only.split(',').includes(selected);
+      field.hidden = !visible;
+      field.querySelectorAll('input,select,textarea').forEach(input => { input.disabled = !visible; });
     });
+    const [subjectLabel, label, placeholder] = copy[selected];
+    const subject = form.querySelector('[name="subject"]');
+    if (subject) subject.closest('label').firstChild.textContent = subjectLabel;
+    messageLabel.firstChild.textContent = label;
+    messageInput.placeholder = placeholder;
+    const page = form.querySelector('[name="page_path"]');
+    if (page) page.required = selected === 'article_error';
+  }
+  type.addEventListener('change', updateForm);
+  updateForm();
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('.noys-contact-status');
+    const values = new FormData(form);
+    if (!String(values.get('email') || '').trim() && !String(values.get('telegram') || '').trim()) {
+      status.textContent = 'لطفاً ایمیل یا آیدی تلگرام را وارد کن.';
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'در حال ارسال…';
+    const payload = Object.fromEntries(values.entries());
+    try {
+      const response = await fetch(endpoint, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'ارسال درخواست انجام نشد.');
+      form.reset();
+      updateForm();
+      status.textContent = data.message || 'درخواست دریافت شد.';
+    } catch (error) {
+      status.textContent = error.message || 'ارتباط با سامانه برقرار نشد. دوباره تلاش کن.';
+    } finally { button.disabled = false; }
   });
 })();
 </script>
