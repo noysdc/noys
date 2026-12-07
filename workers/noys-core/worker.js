@@ -1568,6 +1568,54 @@ async function adminCommentsApi(request, env) {
 }
 async function handleCommentsRequest(request, env) {
   const path = new URL(request.url).pathname;
+  if (path === "/admin/api/telegram-webhook/setup") {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
+    if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return json({ error: "Admin service is not configured." }, 503);
+    if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_WEBHOOK_SECRET) {
+      return json({ error: "برای اتصال تلگرام، TELEGRAM_BOT_TOKEN، TELEGRAM_CHAT_ID و TELEGRAM_WEBHOOK_SECRET باید تنظیم شده باشند." }, 503);
+    }
+    if (!env.COMMENTS_ACTION_SECRET) return json({ error: "برای امضای امن دکمه‌های مدیریتی، COMMENTS_ACTION_SECRET نیز باید تنظیم شود." }, 503);
+
+    // Configure the webhook and command menu independently so one failure does not skip the other.
+    const configured = await telegramApi(env, "setWebhook", {
+      url: WORKER_ORIGIN + "/api/v1/telegram/webhook",
+      secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+      allowed_updates: ["message", "callback_query"],
+      drop_pending_updates: false,
+    });
+    const commandsConfigured = await telegramApi(env, "setMyCommands", {
+      commands: [
+        { command: "start", description: "شروع و اتصال به مدیریت NOYS" },
+        { command: "stats", description: "آمار کلی ۳۰ روز اخیر" },
+        { command: "top", description: "مطالب پربازدید" },
+        { command: "articles", description: "مقاله‌های پربازدید" },
+        { command: "podcast", description: "آمار اپیزودهای پادکست" },
+        { command: "traffic", description: "منابع ورودی سایت" },
+        { command: "ads", description: "عملکرد تبلیغات" },
+        { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
+        { command: "feedback", description: "پیشنهادها و درخواست‌های جدید" },
+        { command: "health", description: "سلامت سرویس‌ها و webhook" },
+        { command: "help", description: "راهنمای فرمان‌های ربات" }
+      ]
+    });
+
+    if (!configured || !commandsConfigured) {
+      return json({
+        ok: false,
+        webhook_configured: !!configured,
+        commands_configured: !!commandsConfigured,
+        message: "ثبت Webhook یا فهرست فرمان‌ها کامل نشد؛ وضعیت هرکدام در پاسخ مشخص است."
+      }, 502);
+    }
+    return json({
+      ok: true,
+      message: "اتصال امن ربات تلگرام و فهرست فرمان‌ها با موفقیت ثبت شد.",
+      webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook",
+      webhook_configured: true,
+      commands_configured: true
+    });
+  }
   if (path === "/api/v1/contact") {
     const origin = request.headers.get("origin") || "";
     if (request.method === "OPTIONS") {
@@ -1698,39 +1746,6 @@ export default {
 
     const session = await currentSession(request, env);
     if (!session) return redirect("/admin/login/");
-
-    // Authenticated admin-only Telegram webhook setup; use the canonical admin session.
-    if (path === "/admin/api/telegram-webhook/setup") {
-      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
-      if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_WEBHOOK_SECRET) {
-        return json({ error: "برای اتصال تلگرام، TELEGRAM_BOT_TOKEN، TELEGRAM_CHAT_ID و TELEGRAM_WEBHOOK_SECRET باید تنظیم شده باشند." }, 503);
-      }
-      if (!env.COMMENTS_ACTION_SECRET) return json({ error: "برای امضای امن دکمه‌های مدیریتی، COMMENTS_ACTION_SECRET نیز باید تنظیم شود." }, 503);
-      const configured = await telegramApi(env, "setWebhook", {
-        url: WORKER_ORIGIN + "/api/v1/telegram/webhook",
-        secret_token: env.TELEGRAM_WEBHOOK_SECRET,
-        allowed_updates: ["message", "callback_query"],
-        drop_pending_updates: false,
-      });
-      if (!configured) return json({ error: "تلگرام نتوانست webhook را ثبت کند. تنظیمات ربات را بررسی کنید." }, 502);
-      const commandsConfigured = await telegramApi(env, "setMyCommands", {
-        scope: { type: "chat", chat_id: env.TELEGRAM_CHAT_ID },
-        commands: [
-          { command: "start", description: "شروع و اتصال به مدیریت NOYS" },
-          { command: "stats", description: "آمار کلی ۳۰ روز اخیر" },
-          { command: "top", description: "مطالب پربازدید" },
-          { command: "articles", description: "مقاله‌های پربازدید" },
-          { command: "podcast", description: "آمار اپیزودهای پادکست" },
-          { command: "traffic", description: "منابع ورودی سایت" },
-          { command: "ads", description: "عملکرد تبلیغات" },
-          { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
-          { command: "feedback", description: "پیشنهادها و درخواست‌های جدید" },
-          { command: "health", description: "سلامت سرویس‌ها و webhook" },
-          { command: "help", description: "راهنمای فرمان‌های ربات" }
-        ]
-      });
-      return json({ ok: true, message: "اتصال امن ربات تلگرام با موفقیت ثبت شد.", webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook", commands_configured: !!commandsConfigured });
-    }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
