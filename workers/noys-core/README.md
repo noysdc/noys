@@ -16,6 +16,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 1. `migrations/0001_initial.sql`
 2. `migrations/0002_page_views.sql`
 3. `migrations/0003_analytics_rate_limits.sql`
+4. `migrations/0004_comments.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -49,10 +50,22 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
 - `GET /admin/ads/`: advertising performance dashboard
+- `GET /admin/comments/`: authenticated comment moderation dashboard
+- `GET /admin/api/comments?status=pending|approved|rejected`: authenticated comment queue
+- `POST /admin/api/comments/{id}`: authenticated approve/reject action
+- `GET /api/v1/comments?page=/article/`: public approved comments for one article
+- `POST /api/v1/comments`: public comment submission; new comments are held as pending
+
+## Comments
+- Article comments replace the old Disqus embed and are stored in D1 with `pending`, `approved`, and `rejected` states.
+- Public visitors can read approved comments and submit new comments; submissions are not displayed until approved.
+- The submission endpoint validates the NOYS origin, uses a honeypot, rate-limits by a one-way IP hash, and rejects duplicate text from the same hashed IP within 24 hours. Raw IP addresses are not stored.
+- The moderation dashboard reuses the existing admin session cookie and requires no separate login.
 
 ## Still pending
 - Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
-- Telegram notifications and scheduled reports are not yet implemented.
+- Comment notification to Telegram is optional and requires Worker Secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Moderation is currently available in the authenticated NOYS admin panel; approve/reject buttons inside Telegram are a separate integration step and are not enabled yet.
+- Contact forms are not yet implemented.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
 
