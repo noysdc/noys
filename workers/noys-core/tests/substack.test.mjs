@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft } from "../substack.js";
+import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft, substackDashboard } from "../substack.js";
 
 test("NOYS feed parser imports articles and excludes podcast entries and foreign links", () => {
   const xml = `<feed>
@@ -32,4 +32,13 @@ test("automatic Substack drafts respect the 15-day cadence without fetching the 
     assert.equal(result.skipped, "cadence_not_due");
     assert.equal(fetched, 0);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Substack admin page renders a syntactically valid editor script and preview controls", async () => {
+  const page = await substackDashboard().text();
+  assert.ok(page.includes('id="sb-preview-btn"'));
+  assert.ok(page.includes('id="sb-preview-box"'));
+  const script = page.match(/<script>([\\s\\S]*?)<\\/script>/);
+  assert.ok(script, "admin editor script should be present");
+  assert.doesNotThrow(() => new Function(script[1]));
 });
