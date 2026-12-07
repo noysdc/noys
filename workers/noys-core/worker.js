@@ -1846,7 +1846,29 @@ async function telegramApi(env, method, payload) {
 
 function telegramFeedDecode(v){return String(v||"").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&#x([0-9a-f]+);/gi,(_,n)=>{try{return String.fromCodePoint(parseInt(n,16))}catch(_){return""}}).replace(/&#(\d+);/g,(_,n)=>{try{return String.fromCodePoint(parseInt(n,10))}catch(_){return""}}).replace(/&nbsp;/gi," ").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")}
 function telegramFeedTag(e,n){const m=String(e||"").match(new RegExp("<"+n+"\\b[^>]*>([\\s\\S]*?)</"+n+">","i"));return m?m[1]:""}
-function telegramFeedPlainText(v){return telegramFeedDecode(v).replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/[\u200b\ufeff]/g,"").replace(/\s+/g," ").trim()}
+function telegramFeedPlainText(v){
+ return telegramFeedDecode(v)
+  .replace(/<script\b[\s\S]*?<\/script>/gi," ")
+  .replace(/<style\b[\s\S]*?<\/style>/gi," ")
+  .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote|\/tr)\b[^>]*>/gi,"\n")
+  .replace(/<li\b[^>]*>/gi,"• ")
+  .replace(/<[^>]*>/g," ")
+  .replace(/[\u200b\ufeff]/g,"")
+  .replace(/[ \t]+\n/g,"\n")
+  .replace(/\n[ \t]+/g,"\n")
+  .replace(/\n{3,}/g,"\n\n")
+  .replace(/[ \t]{2,}/g," ")
+  .trim();
+}
+function telegramFeedClip(value,max=680){
+ const text=String(value||"").trim();
+ if(text.length<=max)return text;
+ const part=text.slice(0,max);
+ const sentence=Math.max(part.lastIndexOf("。"),part.lastIndexOf("؟"),part.lastIndexOf("!"),part.lastIndexOf("."),part.lastIndexOf("؛"));
+ if(sentence>=Math.floor(max*.68))return part.slice(0,sentence+1).trim();
+ const space=part.lastIndexOf(" ");
+ return part.slice(0,space>0?space:max).trim()+"…";
+}
 function parseTelegramFeed(xml){
  const parsed=[],entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[];
  for(const e of entries.slice(0,40)){
@@ -1855,9 +1877,15 @@ function parseTelegramFeed(xml){
   let url="";try{const u=new URL(telegramFeedDecode(lm?lm[1]:id),ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))url=u.href}catch(_){}
   if(!title||!url)continue;
   const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(m=>telegramFeedDecode(m[1]).toLowerCase());
-  const content=telegramFeedDecode(telegramFeedTag(e,"content")),summary=telegramFeedTag(e,"summary")||content,excerpt=telegramFeedPlainText(summary).slice(0,420);
+  const content=telegramFeedDecode(telegramFeedTag(e,"content"));
+  const summary=telegramFeedDecode(telegramFeedTag(e,"summary"));
+  const fullText=telegramFeedPlainText(content);
+  const summaryText=telegramFeedPlainText(summary);
+  // Prefer the article body from Jekyll Feed (excerpt_only: false); use summary only when content is empty or boilerplate.
+  const sourceText=fullText.length>=100?fullText:summaryText;
+  const excerpt=telegramFeedClip(sourceText,680);
   const im=content.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
-  if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:")image=u.href}catch(_){}
+  if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))image=u.href}catch(_){}
   parsed.push({key:id||url,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
  }
  return parsed;
@@ -1865,8 +1893,8 @@ function parseTelegramFeed(xml){
 function telegramPublicationText(item,type){
  const podcast=item.kind==="podcast",title=item.title||"مطلب تازه در نویز",excerpt=String(item.excerpt||"").trim();
  const lines=type==="group"
-  ? [podcast?"🎧 اپیزود تازه برای شنیدن":"🧭 پرونده‌ای تازه برای گفت‌وگو","",title,excerpt,"",(podcast?"صفحه اپیزود: ":"متن کامل مقاله: ")+item.url,"",podcast?"اگر شنیدید، نظرتان را با ما در میان بگذارید.":"شما درباره این موضوع چه برداشتی دارید؟"]
-  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 تازه در نویز","",title,excerpt,"",(podcast?"شنیدن اپیزود: ":"خواندن مقاله: ")+item.url];
+  ? [podcast?"🎧 اپیزود تازه در جمع نویز":"🧭 پرونده تازه برای گفت‌وگو","",title,excerpt,"",podcast?"شما کدام بخش این روایت را شنیدنی‌تر می‌دانید؟":"به نظرتان مهم‌ترین نکته یا پرسش این پرونده چیست؟","", "ادامه مطلب: "+item.url]
+  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",title,excerpt,"",podcast?"برای شنیدن روایت کامل: "+item.url:"برای خواندن متن کامل و جزئیات پرونده: "+item.url];
  return lines.filter((line,index)=>line!==""||lines[index-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").slice(0,3900);
 }
 async function sendTelegramPublication(env,dest,item){
@@ -1878,6 +1906,7 @@ async function sendTelegramPublication(env,dest,item){
   if(fallback.ok)return {method:"sendMessage",photo_fallback:true};
   throw new Error("sendPhoto: "+photo.error+"; sendMessage: "+fallback.error);
  }
+ if(text.length>4096)throw new Error("متن معرفی از محدودیت یک پیام تلگرام بیشتر است.");
  const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
  if(!message.ok)throw new Error("sendMessage: "+message.error);
  return {method:"sendMessage"};
