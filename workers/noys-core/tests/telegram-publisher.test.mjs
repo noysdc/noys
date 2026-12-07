@@ -11,7 +11,7 @@ assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
-  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication })",
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll })",
     { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
@@ -31,6 +31,34 @@ test("private /start registers the Telegram command menu after the admin-chat ga
   assert.match(source.slice(menuCall, menuCall + 1800), /scope:\s*\{\s*type:\s*"chat",\s*chat_id:\s*chatId\s*\}/);
   assert.match(source.slice(menuCall, menuCall + 1800), /command: "health"/);
   assert.match(source.slice(menuCall, menuCall + 1800), /command: "publish"/);
+});
+test("new episode poll is a single anonymous poll with four response options", async () => {
+  const calls = [];
+  const { sendTelegramPoll } = loadPublisher(async (url, options) => {
+    calls.push({ url, payload: JSON.parse(options.body) });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }), { status: 200 });
+  });
+  await sendTelegramPoll({ TELEGRAM_BOT_TOKEN: "test" }, "-100123", { title: "اپیزود آزمایشی" });
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith("/sendPoll"));
+  assert.equal(calls[0].payload.chat_id, "-100123");
+  assert.equal(calls[0].payload.options.length, 4);
+  assert.equal(calls[0].payload.is_anonymous, true);
+});
+test("group moderation blocks links from non-owner and duplicate messages", () => {
+  const start = worker.indexOf("async function moderateTelegramGroupMessage");
+  const end = worker.indexOf("\nasync function telegramWebhook", start);
+  const source = worker.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(source, /TELEGRAM_ADMIN_USER_ID/);
+  assert.match(source, /deleteMessage/);
+  assert.match(source, /telegram_group_moderation/);
+  assert.match(source, /now - 600/);
+});
+test("automatic article cadence is one per 24 hours while podcast entries bypass the interval", () => {
+  assert.ok(worker.includes("lastArticleSentAt > now - 86400"));
+  assert.ok(worker.includes('item.kind === "podcast"'));
+  assert.match(worker, /sendTelegramPoll/);
 });
 test("feed parser extracts title, teaser, canonical link and cover", () => {
   const { parseTelegramFeed } = loadPublisher(async () => {});

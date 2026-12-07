@@ -786,7 +786,7 @@ function adminSectionPage(title, subtitle, content, script) {
 
 function telegramQueueDashboard() {
   const content = '<div class="notice" id="queue-notice">در حال دریافت وضعیت صف انتشار…</div><section class="grid" id="queue-metrics"><article class="card"><div class="metric-top"><span>کل سوابق</span></div><div class="metric" id="queue-total">—</div><div class="sub">کانال و گروه</div></article><article class="card"><div class="metric-top"><span>در انتظار</span></div><div class="metric" id="queue-pending">—</div><div class="sub">منتظر ارسال</div></article><article class="card"><div class="metric-top"><span>ناموفق</span></div><div class="metric" id="queue-failed">—</div><div class="sub">نیازمند پیگیری</div></article><article class="card"><div class="metric-top"><span>ارسال موفق</span></div><div class="metric" id="queue-sent">—</div><div class="sub">ثبت‌شده در کانال و گروه</div></article></section><section class="section card"><div class="section-head"><h2>سوابق انتشار</h2><button class="btn" id="queue-refresh" type="button">به‌روزرسانی</button></div><div class="table-wrap"><table><thead><tr><th>مقصد</th><th>مقاله</th><th>وضعیت</th><th>تلاش</th><th>آخرین تغییر</th><th>آخرین خطا</th></tr></thead><tbody id="queue-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div></section>';
-  const script = '<script>(()=>{const n=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));const labels={baseline:"آرشیو ثبت‌شده",pending:"در انتظار",sending:"در حال ارسال",sent:"ارسال‌شده",failed:"ناموفق"};const body=document.getElementById("queue-rows"),notice=document.getElementById("queue-notice");async function load(){notice.textContent="در حال دریافت سوابق انتشار…";try{const r=await fetch("/admin/api/telegram/queue",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"دریافت صف انتشار ناموفق بود");const counts=d.counts||[];const total=counts.reduce((a,x)=>a+Number(x.total||0),0);const count=status=>counts.filter(x=>x.status===status).reduce((a,x)=>a+Number(x.total||0),0);document.getElementById("queue-total").textContent=n(total);document.getElementById("queue-pending").textContent=n(count("pending")+count("sending"));document.getElementById("queue-failed").textContent=n(count("failed"));document.getElementById("queue-sent").textContent=n(count("sent"));body.replaceChildren();for(const item of d.items||[]){const tr=document.createElement("tr");const cells=[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,labels[item.status]||item.status,n(item.attempts),item.updated_at?new Date(Number(item.updated_at)*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"];cells.forEach((value,index)=>{const td=document.createElement("td");if(index===1&&item.entry_url&&String(item.entry_url).startsWith("https://noysdc.ir/")){const a=document.createElement("a");a.href=item.entry_url;a.target="_blank";a.rel="noopener";a.textContent=String(value);td.appendChild(a)}else{td.textContent=String(value)}tr.appendChild(td)});body.appendChild(tr)}if(!body.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="هنوز سابقه‌ای برای انتشار ثبت نشده است.";tr.appendChild(td);body.appendChild(tr)}notice.textContent="گزارش زنده صف انتشار · "+n(total)+" سابقه · به‌روزرسانی "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در دریافت صف انتشار: "+e.message}}document.getElementById("queue-refresh").addEventListener("click",load);load()})();</script>';
+  const script = '<script>(()=>{const n=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));const labels={baseline:"آرشیو ثبت‌شده",pending:"در انتظار",sending:"در حال ارسال",sent:"ارسال‌شده",failed:"ناموفق",deferred:"در انتظار نوبت روزانه"};const body=document.getElementById("queue-rows"),notice=document.getElementById("queue-notice");async function load(){notice.textContent="در حال دریافت سوابق انتشار…";try{const r=await fetch("/admin/api/telegram/queue",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"دریافت صف انتشار ناموفق بود");const counts=d.counts||[];const total=counts.reduce((a,x)=>a+Number(x.total||0),0);const count=status=>counts.filter(x=>x.status===status).reduce((a,x)=>a+Number(x.total||0),0);document.getElementById("queue-total").textContent=n(total);document.getElementById("queue-pending").textContent=n(count("pending")+count("sending"));document.getElementById("queue-failed").textContent=n(count("failed"));document.getElementById("queue-sent").textContent=n(count("sent"));body.replaceChildren();for(const item of d.items||[]){const tr=document.createElement("tr");const cells=[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,labels[item.status]||item.status,n(item.attempts),item.updated_at?new Date(Number(item.updated_at)*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"];cells.forEach((value,index)=>{const td=document.createElement("td");if(index===1&&item.entry_url&&String(item.entry_url).startsWith("https://noysdc.ir/")){const a=document.createElement("a");a.href=item.entry_url;a.target="_blank";a.rel="noopener";a.textContent=String(value);td.appendChild(a)}else{td.textContent=String(value)}tr.appendChild(td)});body.appendChild(tr)}if(!body.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="هنوز سابقه‌ای برای انتشار ثبت نشده است.";tr.appendChild(td);body.appendChild(tr)}notice.textContent="گزارش زنده صف انتشار · "+n(total)+" سابقه · به‌روزرسانی "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در دریافت صف انتشار: "+e.message}}document.getElementById("queue-refresh").addEventListener("click",load);load()})();</script>';
   return adminSectionPage("صف انتشار تلگرام", "پیگیری جداگانه وضعیت ارسال مقاله‌ها به کانال و گروه", content, script);
 }
 function systemHealthDashboard() {
@@ -816,6 +816,7 @@ async function adminSystemHealth(request, env) {
     ["رویدادهای تحلیلی", "SELECT 1 FROM events LIMIT 1"],
     ["سوابق عملیات تلگرام", "SELECT 1 FROM telegram_admin_audit LIMIT 1"],
     ["سوابق انتشار تلگرام", "SELECT 1 FROM telegram_publications LIMIT 1"],
+    ["سامانه ضداسپم گروه", "SELECT 1 FROM telegram_group_moderation LIMIT 1"],
     ["نشست‌های مدیریت", "SELECT 1 FROM admin_sessions LIMIT 1"]
   ];
   const checks = await Promise.all(tableChecks.map(async ([label, sql]) => {
@@ -833,7 +834,7 @@ async function adminSystemHealth(request, env) {
   ];
   for (const [label, ok] of configured) telegram.push({ label, ok, detail: ok ? "تنظیم شده" : "تنظیم نشده" });
   telegram.push({ label: "انتشار خودکار", ok: env.TELEGRAM_AUTO_PUBLISH === "true", detail: env.TELEGRAM_AUTO_PUBLISH === "true" ? "فعال" : "غیرفعال" });
-  telegram.push({ label: "شناسه اختصاصی مدیر", ok: !!env.TELEGRAM_ADMIN_USER_ID, detail: env.TELEGRAM_ADMIN_USER_ID ? "محدودیت شناسه مدیر فعال است" : "فقط شناسه چت مدیر کنترل می‌شود" });
+  telegram.push({ label: "شناسه اختصاصی مدیر", ok: !!env.TELEGRAM_ADMIN_USER_ID, detail: env.TELEGRAM_ADMIN_USER_ID ? "ارسال لینک در گروه فقط برای این حساب مجاز است" : "تنظیم نشده؛ هیچ‌کس مجاز به ارسال لینک نخواهد بود" });
   if (env.TELEGRAM_BOT_TOKEN) {
     const webhook = await telegramApiRequest(env, "getWebhookInfo", {});
     const expectedUrl = WORKER_ORIGIN + "/api/v1/telegram/webhook";
@@ -848,13 +849,13 @@ async function adminSystemHealth(request, env) {
     telegram.push({ label: "Webhook تلگرام", ok: false, detail: "توکن ربات تنظیم نشده است" });
     telegram.push({ label: "دسترسی کانال و گروه", ok: false, detail: "برای بررسی واقعی، توکن ربات لازم است" });
   }
-  const requiredLabels = ["توکن ربات", "شناسه چت مدیر", "راز webhook", "کلید امضای دکمه‌ها", "شناسه کانال", "شناسه گروه", "Webhook تلگرام", "دسترسی کانال", "دسترسی گروه"];
+  const requiredLabels = ["توکن ربات", "شناسه چت مدیر", "راز webhook", "کلید امضای دکمه‌ها", "شناسه کانال", "شناسه گروه", "شناسه اختصاصی مدیر", "Webhook تلگرام", "دسترسی کانال", "دسترسی گروه"];
   const overallOk = checks.every(x => x.ok) && telegram.filter(x => requiredLabels.includes(x.label)).every(x => x.ok);
   return json({ updated_at: Math.floor(Date.now()/1000), overall_ok: overallOk, checks, telegram }, 200, { "cache-control": "no-store" });
 }
 
 function publishingDashboard() {
-  const content = '<div class="notice">ارسال دستی مستقل از زمان‌بندی خودکار است. لینک یک مقاله را وارد کن تا همان مقاله به مقصدهای تنظیم‌شده (کانال و گروه) ارسال شود؛ آرشیو دیگری منتشر نخواهد شد.</div><section class="section card"><div class="section-head"><h2>ارسال یک مقاله</h2><span class="sub">ارسال فوری · بدون انتظار برای Cron</span></div><label for="telegram-publish-url" class="muted">لینک کامل مقاله در سایت نویز</label><input id="telegram-publish-url" type="url" inputmode="url" placeholder="https://noysdc.ir/article/" autocomplete="url" required style="display:block;width:100%;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit"><fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:12px 0"><legend class="muted">ارسال مجدد مقصدهای انتخاب‌شده (اختیاری)</legend><label style="display:inline-flex;gap:8px;align-items:center;margin:6px 14px 6px 0"><input id="telegram-force-resend-channel" type="checkbox"> فقط ارسال مجدد به کانال</label><label style="display:inline-flex;gap:8px;align-items:center;margin:6px 0"><input id="telegram-force-resend-group" type="checkbox"> فقط ارسال مجدد به گروه</label></fieldset><div class="actions"><button class="btn primary" id="telegram-publish-button" type="button">ارسال به کانال و گروه</button></div><p id="telegram-publish-result" class="sub" role="status" aria-live="polite">پس از ارسال، نتیجه هر دو مقصد اینجا نمایش داده می‌شود.</p></section>';
+  const content = '<div class="notice">ارسال دستی مستقل از زمان‌بندی خودکار است. لینک یک مقاله را وارد کن تا همان مقاله به مقصدهای تنظیم‌شده (کانال و گروه) ارسال شود؛ آرشیو دیگری منتشر نخواهد شد.</div><section class="section card"><div class="section-head"><h2>ارسال یک مقاله</h2><span class="sub">ارسال فوری · بدون انتظار برای Cron</span></div><label for="telegram-publish-url" class="muted">لینک کامل مقاله یا اپیزود در سایت نویز</label><input id="telegram-publish-url" type="url" inputmode="url" placeholder="https://noysdc.ir/article/" autocomplete="url" required style="display:block;width:100%;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit"><fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:12px 0"><legend class="muted">ارسال مجدد مقصدهای انتخاب‌شده (اختیاری)</legend><label style="display:inline-flex;gap:8px;align-items:center;margin:6px 14px 6px 0"><input id="telegram-force-resend-channel" type="checkbox"> فقط ارسال مجدد به کانال</label><label style="display:inline-flex;gap:8px;align-items:center;margin:6px 0"><input id="telegram-force-resend-group" type="checkbox"> فقط ارسال مجدد به گروه</label></fieldset><div class="actions"><button class="btn primary" id="telegram-publish-button" type="button">ارسال به کانال و گروه</button></div><p id="telegram-publish-result" class="sub" role="status" aria-live="polite">پس از ارسال، نتیجه هر دو مقصد اینجا نمایش داده می‌شود.</p></section>';
   const script = "<script>(()=>{const input=document.getElementById('telegram-publish-url');const button=document.getElementById('telegram-publish-button');const result=document.getElementById('telegram-publish-result');button.addEventListener('click',async()=>{const url=input.value.trim();if(!url){result.textContent='لینک مقاله را وارد کن.';input.focus();return}button.disabled=true;button.textContent='در حال ارسال…';result.textContent='در حال بررسی مقاله و ارسال به مقصدهای تنظیم‌شده…';try{const response=await fetch('/admin/api/telegram/publish',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({url,force_resend_destinations:[...(document.getElementById('telegram-force-resend-channel').checked?['channel']:[]),...(document.getElementById('telegram-force-resend-group').checked?['group']:[])]})});const data=await response.json();if(!response.ok)throw new Error(data.error||'ارسال انجام نشد.');const labels={sent:'ارسال شد',failed:'ناموفق',partial:'ناقص',already_sent:'قبلاً ارسال شده',baseline:'بدون ارسال جدید',in_progress:'در حال ارسال',pending:'در انتظار'};const per=(data.destination_results||[]).map(x=>(x.type==='channel'?'کانال':'گروه')+': '+(labels[x.status]||x.status)+(x.error?' — '+x.error:''));result.textContent=(per.length?per.join(' | ')+' · ':'')+'موفق: '+data.sent+' · خطا: '+data.failed+' · قبلاً ارسال شده: '+data.already_sent;}catch(error){result.textContent='خطا: '+error.message;}finally{button.disabled=false;button.textContent='ارسال به کانال و گروه';}});})();</script>";
   return adminSectionPage('ارسال دستی تلگرام', 'انتشار فوری یک مقاله در کانال و گروه NOYS', content, script);
 }
@@ -987,8 +988,10 @@ async function telegramDestinationHealth(env, dest) {
   const canPost = dest.type === "channel"
     ? status === "creator" || (status === "administrator" && member.result?.can_post_messages === true)
     : ["member", "administrator", "creator"].includes(status) || (status === "restricted" && member.result?.can_send_messages === true);
-  return { ok: canPost, title: chat.result?.title || chat.result?.username || "", bot_status: status,
-    error: canPost ? "" : (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.") };
+  const canDelete = dest.type !== "group" || status === "creator" || (status === "administrator" && member.result?.can_delete_messages === true);
+  const ok = canPost && canDelete;
+  const error = !canPost ? (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.") : (!canDelete ? "ربات باید در گروه اجازه حذف پیام‌ها داشته باشد تا ضداسپم فعال شود." : "");
+  return { ok, title: chat.result?.title || chat.result?.username || "", bot_status: status, can_delete_messages: canDelete, error };
 }
 async function telegramButtonData(id, code, env) {
   const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
@@ -1100,7 +1103,8 @@ async function handleTelegramCommand(update, env) {
     "/stats — آمار کلی ۳۰ روز اخیر","/top — مطالب پربازدید",
     "/articles — مقاله‌های پربازدید","/podcast — آمار پادکست",
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
-    "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
+    "/publish <لینک> [force] — ارسال مقاله یا اپیزود به کانال و گروه",
+    "/poll پرسش | گزینه اول | گزینه دوم — ساخت نظرسنجی در گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
     "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها؛ فیلتر وضعیت/نوع: all، progress، type:collaboration یا شماره",
     "/note <شماره> <متن> — ثبت یادداشت داخلی درخواست",
@@ -1122,7 +1126,8 @@ async function handleTelegramCommand(update, env) {
           { command: "podcast", description: "آمار پادکست" },
           { command: "traffic", description: "منابع ورودی" },
           { command: "ads", description: "عملکرد تبلیغات" },
-          { command: "publish", description: "ارسال فوری مقاله به کانال و گروه" },
+          { command: "publish", description: "ارسال مقاله یا اپیزود به کانال و گروه" },
+          { command: "poll", description: "ساخت نظرسنجی در گروه" },
           { command: "queue", description: "وضعیت صف انتشار تلگرام" },
           { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
           { command: "inbox", description: "صندوق درخواست‌ها" },
@@ -1135,11 +1140,13 @@ async function handleTelegramCommand(update, env) {
     } else if (command === "help") {
       await send(help);
     } else if (command === "publish") {
-      const articleUrl = rawText.split(/\s+/).slice(1).join(" ").trim();
+      const args = rawText.split(/\s+/).slice(1);
+      const articleUrl = args[0] || "";
+      const force = args.slice(1).some(x => x.toLowerCase() === "force");
       if (!articleUrl) {
-        await send("برای ارسال فوری، لینک کامل مقاله را بعد از فرمان بفرست:\n/publish https://noysdc.ir/article/");
+        await send("برای ارسال فوری مقاله یا اپیزود، لینک کامل را بعد از فرمان بفرست. برای ارسال مجدد بنویس force:\n/publish https://noysdc.ir/article/ force");
       } else {
-        const result = await runTelegramPublisher(env, { manual: true, entryUrl: articleUrl });
+        const result = await runTelegramPublisher(env, { manual: true, entryUrl: articleUrl, forceResendDestinations: force ? ["channel", "group"] : [] });
         const labels = { sent: "ارسال شد", failed: "ارسال ناموفق", partial: "ارسال ناقص", already_sent: "قبلاً ارسال شده", baseline: "بدون ارسال جدید", in_progress: "در حال ارسال", pending: "در انتظار" };
         await send([
           result.failed > 0 ? (result.sent > 0 ? "⚠️ بخشی از انتشار انجام شد." : "❌ انتشار انجام نشد.") : (result.sent > 0 ? "✅ انتشار انجام شد." : "ℹ️ ارسال جدیدی انجام نشد."),
@@ -1149,6 +1156,17 @@ async function handleTelegramCommand(update, env) {
           "خطا: " + telegramNumber(result.failed),
           "قبلاً ارسال‌شده: " + telegramNumber(result.already_sent)
         ].join("\n"));
+      }
+    } else if (command === "poll") {
+      const raw = rawText.replace(/^\/poll(?:@\w+)?\s*/i, "").trim();
+      const parts = raw.split("|").map(x => x.trim()).filter(Boolean);
+      if (!env.TELEGRAM_GROUP_ID) await send("شناسه گروه تنظیم نشده است.");
+      else if (parts.length < 3 || parts.length > 11 || parts[0].length > 300 || parts.slice(1).some(x => x.length > 100)) {
+        await send("قالب درست:\n/poll پرسش نظرسنجی | گزینه اول | گزینه دوم\nحداقل دو و حداکثر ده گزینه لازم است.");
+      } else {
+        const result = await telegramApiRequest(env, "sendPoll", { chat_id: String(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
+        await send(result.ok ? "نظرسنجی در گروه منتشر شد." : "ارسال نظرسنجی ناموفق بود: " + result.error);
+        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, env.TELEGRAM_GROUP_ID, "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
       }
     } else if (command === "stats") {
       const results = await Promise.allSettled([
@@ -1427,6 +1445,38 @@ async function handleTelegramReply(update, env) {
   await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:saved.meta?.changes?"پاسخ با موفقیت در سایت نویز ثبت و منتشر شد.":"پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.",reply_to_message_id:message.message_id});
   await telegramAudit(env, update.update_id, "comment_reply", message.from?.id, message.chat.id, "comment", id, saved.meta?.changes ? "ok" : "conflict", {});
 }
+async function moderateTelegramGroupMessage(update, env) {
+  const message = update.message;
+  if (!message || !env.TELEGRAM_GROUP_ID || String(message.chat?.id) !== String(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
+  const actorId = String(message.from?.id || "");
+  const ownerId = String(env.TELEGRAM_ADMIN_USER_ID || "");
+  const body = String(message.text || message.caption || "").trim();
+  const entities = [...(message.entities || []), ...(message.caption_entities || [])];
+  const hasEntityLink = entities.some(entity => entity.type === "url" || entity.type === "text_link");
+  const hasUrl = /(?:https?:\/\/|www\.|t\.me\/|telegram\.me\/)/i.test(body);
+  if ((hasEntityLink || hasUrl) && (!ownerId || actorId !== ownerId)) {
+    const deletion = await telegramApiRequest(env, "deleteMessage", { chat_id: message.chat.id, message_id: message.message_id });
+    await telegramAudit(env, update.update_id, "group_link_blocked", message.from?.id, message.chat.id, "message", message.message_id, deletion.ok ? "deleted" : "delete_failed", { error: deletion.ok ? null : String(deletion.error || "").slice(0, 180) });
+    if (!deletion.ok) console.error("NOYS Telegram moderation could not delete unauthorized link", deletion.error);
+    return true;
+  }
+  if (!body || body.startsWith("/")) return false;
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const hash = await sha256(body.toLowerCase().replace(/\s+/g, " ").trim());
+    const duplicate = await env.DB.prepare("SELECT id FROM telegram_group_moderation WHERE chat_id=? AND user_id=? AND content_hash=? AND created_at>? LIMIT 1").bind(String(message.chat.id), actorId, hash, now - 600).first();
+    if (duplicate) {
+      const deletion = await telegramApiRequest(env, "deleteMessage", { chat_id: message.chat.id, message_id: message.message_id });
+      await telegramAudit(env, update.update_id, "group_duplicate_blocked", message.from?.id, message.chat.id, "message", message.message_id, deletion.ok ? "deleted" : "delete_failed", { error: deletion.ok ? null : String(deletion.error || "").slice(0, 180) });
+      return true;
+    }
+    await env.DB.prepare("INSERT INTO telegram_group_moderation(chat_id,user_id,content_hash,created_at) VALUES(?,?,?,?)").bind(String(message.chat.id), actorId, hash, now).run();
+    await env.DB.prepare("DELETE FROM telegram_group_moderation WHERE created_at<?").bind(now - 86400).run();
+  } catch (error) {
+    console.error("NOYS Telegram duplicate moderation check failed", String(error));
+  }
+  return false;
+}
 async function telegramWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" },405,{allow:"POST"});
   const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -1437,8 +1487,11 @@ async function telegramWebhook(request, env) {
   try {
     if (update.callback_query) await handleTelegramCallback(update,env);
     else if (update.message) {
-      const handled = await handleTelegramCommand(update,env);
-      if (!handled) await handleTelegramReply(update,env);
+      const removed = await moderateTelegramGroupMessage(update, env);
+      if (!removed) {
+        const handled = await handleTelegramCommand(update,env);
+        if (!handled) await handleTelegramReply(update,env);
+      }
     }
     return json({ok:true});
   } catch (error) {
@@ -1992,6 +2045,17 @@ function telegramPublicationText(item,type){
   : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",title,excerpt,"",podcast?"برای شنیدن روایت کامل: "+item.url:"برای خواندن متن کامل و جزئیات پرونده: "+item.url];
  return lines.filter((line,index)=>line!==""||lines[index-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").slice(0,3900);
 }
+async function sendTelegramPoll(env, chatId, item) {
+ const result = await telegramApiRequest(env, "sendPoll", {
+  chat_id: chatId,
+  question: "کدام بخش این اپیزود بیشتر در ذهنتان ماند؟",
+  options: ["روایت و ماجرا", "آدم‌ها و تصمیم‌ها", "پشت‌پرده و جزئیات", "تحلیل و نتیجه"],
+  is_anonymous: true,
+  allows_multiple_answers: false
+ });
+ if (!result.ok) throw new Error("sendPoll: " + result.error);
+ return result.result;
+}
 async function sendTelegramPublication(env,dest,item){
  const text=telegramPublicationText(item,dest.type);
  if(item.image&&text.length<=1024){
@@ -2006,64 +2070,154 @@ async function sendTelegramPublication(env,dest,item){
  if(!message.ok)throw new Error("sendMessage: "+message.error);
  return {method:"sendMessage"};
 }
-async function runTelegramPublisher(env, options = {}){
- const manual=options.manual===true;
- const forceResendDestinations=manual&&Array.isArray(options.forceResendDestinations)?options.forceResendDestinations:[];
- if(!manual&&env.TELEGRAM_AUTO_PUBLISH!=="true")return{skipped:"publishing_disabled"};
- if(!env.DB||!env.TELEGRAM_BOT_TOKEN)throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
- const dests=[env.TELEGRAM_CHANNEL_ID?{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}:null,env.TELEGRAM_GROUP_ID?{id:String(env.TELEGRAM_GROUP_ID),type:"group"}:null].filter(Boolean);
- if(!dests.length){if(manual)throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");return{skipped:"no_destinations"}}
- const res=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Telegram-Publisher/1.0"}});
- if(!res.ok)throw new Error("NOYS RSS feed returned HTTP "+res.status);
- const feed=parseTelegramFeed(await res.text());if(!feed.length)throw new Error("NOYS RSS feed contains no publishable entries.");
- let testUrl="";
- const requestedUrl=manual?options.entryUrl:env.TELEGRAM_TEST_URL;
- if(requestedUrl){
-  try{const u=new URL(String(requestedUrl).trim());if(u.protocol!=="https:"||(u.hostname!=="noysdc.ir"&&!u.hostname.endsWith(".noysdc.ir")))throw new Error("invalid host");testUrl=u.href}
-  catch(_){throw new Error("The article URL must be a valid HTTPS URL on noysdc.ir.")}
- }
- if(manual&&!testUrl)throw new Error("برای ارسال دستی، لینک مقاله را وارد کنید.");
- const testItem=testUrl?feed.find(x=>x.url===testUrl):null;
- if(testUrl&&!testItem)throw new Error(manual?"این لینک در فید فعلی نویز پیدا نشد.":"TELEGRAM_TEST_URL was not found in the current NOYS feed.");
- const now=Math.floor(Date.now()/1000),summary={manual,destinations:dests.length,entries:feed.length,sent:0,baseline:0,failed:0,already_sent:0,test_url:testUrl||null,destination_results:[]};
- for(const d of dests){
-  const forceResend=forceResendDestinations.includes(d.type);
-  const destination={type:d.type,status:"pending",sent:0,failed:0,already_sent:0,baseline:0,in_progress:0,error:null};
-  summary.destination_results.push(destination);
-  const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(d.id).first();
-  if(!Number(count?.total||0)){
-   for(const x of feed){
-    const isTest=!!(testItem&&x.key===testItem.key),status=isTest?"pending":"baseline";
-    await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,status,now,now).run();
-    if(!isTest){summary.baseline++;destination.baseline++;}
-   }
-   if(!testItem){destination.status="baseline";continue;}
+async function runTelegramPublisher(env, options = {}) {
+  const manual = options.manual === true;
+  const forceResendDestinations = manual && Array.isArray(options.forceResendDestinations) ? options.forceResendDestinations : [];
+  if (!manual && env.TELEGRAM_AUTO_PUBLISH !== "true") return { skipped: "publishing_disabled" };
+  if (!env.DB || !env.TELEGRAM_BOT_TOKEN) throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
+  const destinations = [
+    env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+    env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+  ].filter(Boolean);
+  if (!destinations.length) {
+    if (manual) throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");
+    return { skipped: "no_destinations" };
   }
-  const entries=(testItem?[testItem]:feed).slice().reverse();
-  for(const x of entries){
-   let row=await env.DB.prepare("SELECT status,attempts,updated_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
-   if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();row={status:"pending",attempts:0,updated_at:now}}
-   if(row.status==="baseline"&&testItem&&x.key===testItem.key){
-    await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'").bind(now,d.id,x.key).run();row.status="pending";
-   }
-   if(row.status==="sent"&&!forceResend){summary.already_sent++;destination.already_sent++;continue}
-   if(row.status==="baseline"){destination.baseline++;continue}
-   if(row.status==="sending"&&Number(row.updated_at||0)>now-900){destination.in_progress++;continue}
-   await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();
-   try{
-    await sendTelegramPublication(env,d,x);
-    await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,now,d.id,x.key).run();
-    summary.sent++;destination.sent++;
-   }catch(err){
-    const error=String(err?.message||err).slice(0,500);
-    await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(error,now,d.id,x.key).run();
-    summary.failed++;destination.failed++;destination.error=error;
-    console.error("NOYS Telegram publication failed",d.type,x.url,error);
-   }
+
+  const response = await fetch(ORIGIN + "/feed.xml", {
+    headers: { "accept": "application/atom+xml, application/xml, text/xml", "user-agent": "NOYS-Telegram-Publisher/1.0" }
+  });
+  if (!response.ok) throw new Error("NOYS RSS feed returned HTTP " + response.status);
+  const feed = parseTelegramFeed(await response.text());
+  if (!feed.length) throw new Error("NOYS RSS feed contains no publishable entries.");
+
+  let requestedUrl = "";
+  const rawUrl = manual ? options.entryUrl : env.TELEGRAM_TEST_URL;
+  if (rawUrl) {
+    try {
+      const url = new URL(String(rawUrl).trim());
+      if (url.protocol !== "https:" || (url.hostname !== "noysdc.ir" && !url.hostname.endsWith(".noysdc.ir"))) throw new Error("invalid host");
+      requestedUrl = url.href;
+    } catch (_) {
+      throw new Error("The content URL must be a valid HTTPS URL on noysdc.ir.");
+    }
   }
-  destination.status=destination.failed?(destination.sent?"partial":"failed"):(destination.sent?"sent":(destination.already_sent?"already_sent":(destination.in_progress?"in_progress":"baseline")));
- }
- return summary;
+  if (manual && !requestedUrl) throw new Error("برای ارسال فوری، لینک کامل مقاله یا اپیزود را وارد کنید.");
+  const selectedItem = requestedUrl ? feed.find(item => item.url === requestedUrl) : null;
+  if (requestedUrl && !selectedItem) throw new Error(manual ? "این لینک در فید فعلی نویز پیدا نشد." : "TELEGRAM_TEST_URL was not found in the current NOYS feed.");
+
+  const now = Math.floor(Date.now() / 1000);
+  const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, already_sent: 0, deferred: 0, test_url: requestedUrl || null, destination_results: [] };
+
+  for (const destination of destinations) {
+    const forceResend = forceResendDestinations.includes(destination.type);
+    const result = { type: destination.type, status: "pending", sent: 0, failed: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, error: null };
+    summary.destination_results.push(result);
+
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(destination.id).first();
+    if (!Number(count?.total || 0)) {
+      for (const item of feed) {
+        const selected = !!(selectedItem && item.key === selectedItem.key);
+        const status = selected ? "pending" : "baseline";
+        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)")
+          .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
+        if (!selected) { summary.baseline++; result.baseline++; }
+      }
+      if (!selectedItem) { result.status = "baseline"; continue; }
+    }
+
+    let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first())?.latest || 0);
+    const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
+      .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
+
+    for (const item of entries) {
+      let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
+        .bind(destination.id, item.key).first();
+
+      if (!row) {
+        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,'pending',0,?,?,?)")
+          .bind(destination.id, destination.type, item.key, item.url, item.title, now, now, item.kind).run();
+        row = { status: "pending", attempts: 0, updated_at: now, entry_kind: item.kind, poll_sent_at: null, sent_at: null };
+      }
+
+      if (row.entry_kind === "unknown" || !row.entry_kind) {
+        await env.DB.prepare("UPDATE telegram_publications SET entry_kind=? WHERE destination_id=? AND entry_key=?")
+          .bind(item.kind, destination.id, item.key).run();
+        row.entry_kind = item.kind;
+      }
+      if (row.status === "sent" && item.kind === "article") {
+        lastArticleSentAt = Math.max(lastArticleSentAt, Number(row.sent_at || 0));
+      }
+
+      if (row.status === "sent" && item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
+        try {
+          await sendTelegramPoll(env, destination.id, item);
+          await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?")
+            .bind(now, destination.id, item.key).run();
+          row.poll_sent_at = now;
+        } catch (pollError) {
+          console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
+        }
+      }
+
+      if (row.status === "sent" && !forceResend) {
+        summary.already_sent++; result.already_sent++;
+        continue;
+      }
+      if (row.status === "baseline") {
+        if (selectedItem && item.key === selectedItem.key) {
+          await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'")
+            .bind(now, destination.id, item.key).run();
+          row.status = "pending";
+        } else {
+          result.baseline++;
+          continue;
+        }
+      }
+      if (!manual && item.kind === "article" && lastArticleSentAt > now - 86400) {
+        summary.deferred++; result.deferred++;
+        continue;
+      }
+      if (row.status === "sending" && Number(row.updated_at || 0) > now - 900) {
+        result.in_progress++;
+        continue;
+      }
+
+      await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?")
+        .bind(now, destination.id, item.key).run();
+      try {
+        await sendTelegramPublication(env, destination, item);
+        await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=?")
+          .bind(now, now, item.kind, destination.id, item.key).run();
+        if (item.kind === "article") lastArticleSentAt = now;
+
+        if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
+          try {
+            await sendTelegramPoll(env, destination.id, item);
+            await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?")
+              .bind(now, destination.id, item.key).run();
+          } catch (pollError) {
+            console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
+          }
+        }
+        summary.sent++; result.sent++;
+      } catch (error) {
+        const message = String(error?.message || error).slice(0, 500);
+        await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=?")
+          .bind(message, now, destination.id, item.key).run();
+        summary.failed++; result.failed++; result.error = message;
+        console.error("NOYS Telegram publication failed", destination.type, item.url, message);
+      }
+    }
+
+    result.status = result.failed ? (result.sent ? "partial" : "failed")
+      : result.sent ? "sent"
+      : result.already_sent ? "already_sent"
+      : result.in_progress ? "in_progress"
+      : result.deferred ? "deferred"
+      : "baseline";
+  }
+  return summary;
 }
 
 export default {

@@ -41,9 +41,9 @@ test("no new D1 migration is introduced for the admin parity pages", () => {
 });
 
 test("manual publishing can explicitly resend an already-sent link without changing automatic deduplication", () => {
-  assert.ok(source.includes('const forceResendDestinations=manual&&Array.isArray(options.forceResendDestinations)?options.forceResendDestinations:[];'));
-  assert.ok(source.includes('const forceResend=forceResendDestinations.includes(d.type)'));
-  assert.ok(source.includes('if(row.status==="sent"&&!forceResend)'));
+  assert.ok(source.includes("const forceResendDestinations = manual && Array.isArray(options.forceResendDestinations) ? options.forceResendDestinations : [];"));
+  assert.ok(source.includes("const forceResend = forceResendDestinations.includes(destination.type)"));
+  assert.ok(source.includes('if (row.status === "sent" && !forceResend)'));
   assert.ok(source.includes("forceResendDestinations: Array.isArray(body.force_resend_destinations)"));
   assert.ok(source.includes("id=\"telegram-force-resend-channel\" type=\"checkbox\""));
   assert.ok(source.includes("id=\"telegram-force-resend-group\" type=\"checkbox\""));
