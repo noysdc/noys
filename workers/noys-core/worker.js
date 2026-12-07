@@ -2116,6 +2116,23 @@ async function sendTelegramPublication(env,dest,item){
  if(!message.ok)throw new Error("sendMessage: "+message.error);
  return {method:"sendMessage"};
 }
+function isTelegramArticleScheduleWindow(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const allowedDays = new Set(["Sat", "Mon", "Wed"]);
+  const hour = Number(values.hour);
+  const minute = Number(values.minute);
+  // The 30-minute window covers the 18:00 and 18:15 Cron checks,
+  // allowing one automatic retry without delaying podcasts.
+  return allowedDays.has(values.weekday) && hour === 18 && minute < 30;
+}
+
 async function runTelegramPublisher(env, options = {}) {
   const manual = options.manual === true;
   const forceResendDestinations = manual && Array.isArray(options.forceResendDestinations) ? options.forceResendDestinations : [];
@@ -2219,6 +2236,10 @@ async function runTelegramPublisher(env, options = {}) {
           result.baseline++;
           continue;
         }
+      }
+      if (!manual && item.kind === "article" && !isTelegramArticleScheduleWindow()) {
+        summary.deferred++; result.deferred++;
+        continue;
       }
       if (!manual && item.kind === "article" && lastArticleSentAt > now - 86400) {
         summary.deferred++; result.deferred++;
