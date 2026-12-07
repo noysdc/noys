@@ -16,30 +16,6 @@
   syncThemeColor();
   new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
-  /* ۲) نوار پایین موبایل: کپی منوی اصلی (بیرون از باکس منو، چون backdrop-filter
-        روی پدر باعث می‌شود position:fixed فرزند به پدر بچسبد) */
-  function buildTabbar() {
-    if (document.getElementById('lgTabbar')) return;
-    var src = document.querySelector('.nh-menu .nh-nav');
-    if (!src) return;
-
-    /* آیکون تب‌ها: هم در منوی بالا (دسکتاپ) و هم در نوار پایین (موبایل) */
-    var icons = ['fa-newspaper-o', 'fa-podcast', 'fa-folder-open-o'];
-    Array.prototype.forEach.call(src.querySelectorAll('a'), function (a, i) {
-      if (a.querySelector('i.lg-nav-ico')) return;
-      var ic = document.createElement('i');
-      ic.className = 'fa ' + (icons[i] || 'fa-circle-o') + ' lg-nav-ico';
-      ic.setAttribute('aria-hidden', 'true');
-      a.insertBefore(ic, a.firstChild);
-    });
-
-    var bar = src.cloneNode(true);
-    bar.id = 'lgTabbar';
-    bar.className = 'nh-nav lg-tabbar';
-    bar.setAttribute('aria-label', 'ناوبری پایین');
-    document.body.appendChild(bar);
-  }
-
   /* ۳) پخش/توقف روی نوار پلیر شناور */
   function enhancePlayer() {
     var fp = document.getElementById('noysFloatingPlayer');
@@ -106,7 +82,7 @@
     });
   }
 
-  function init() { buildTabbar(); enhancePlayer(); watchWrapper(); }
+  function init() { enhancePlayer(); watchWrapper(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
