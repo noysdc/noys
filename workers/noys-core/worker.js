@@ -1037,7 +1037,32 @@ async function handleTelegramCommand(update, env) {
     "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
   try {
-    if (command === "start" || command === "help") {
+    if (command === "start") {
+      // Register the Telegram command menu only after the private-chat/admin gate above.
+      // This makes the menu appear when the administrator presses Start, without
+      // exposing private management commands to other chats or users.
+      const menu = await telegramApi(env, "setMyCommands", {
+        scope: { type: "chat", chat_id: chatId },
+        commands: [
+          { command: "start", description: "شروع و نمایش راهنما" },
+          { command: "help", description: "راهنمای فرمان‌ها" },
+          { command: "stats", description: "آمار کلی ۳۰ روز اخیر" },
+          { command: "top", description: "مطالب پربازدید" },
+          { command: "articles", description: "مقاله‌های پربازدید" },
+          { command: "podcast", description: "آمار پادکست" },
+          { command: "traffic", description: "منابع ورودی" },
+          { command: "ads", description: "عملکرد تبلیغات" },
+          { command: "publish", description: "ارسال فوری مقاله به کانال و گروه" },
+          { command: "queue", description: "وضعیت صف انتشار تلگرام" },
+          { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
+          { command: "inbox", description: "صندوق درخواست‌ها" },
+          { command: "note", description: "ثبت یادداشت داخلی درخواست" },
+          { command: "feedback", description: "درخواست‌های جدید" },
+          { command: "health", description: "سلامت سرویس‌ها و webhook" }
+        ]
+      });
+      await send(help + (menu ? "\\n\\n✅ منوی فرمان‌های تلگرام فعال شد." : "\\n\\n⚠️ ثبت منوی فرمان‌ها ناموفق بود؛ دوباره /start را بزنید."));
+    } else if (command === "help") {
       await send(help);
     } else if (command === "publish") {
       const articleUrl = rawText.split(/\s+/).slice(1).join(" ").trim();
