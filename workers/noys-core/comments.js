@@ -137,6 +137,7 @@ function adminPage() {
 </script></html>`);
 }
 async function adminCommentsApi(request, env) {
+  if (request.method === "POST" && request.headers.get("origin") !== ORIGIN) return json({ error: "درخواست نامعتبر است." }, 403);
   if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (request.method === "GET" && new URL(request.url).pathname === "/admin/api/comments") {
     const status = new URL(request.url).searchParams.get("status") || "pending";
@@ -166,12 +167,19 @@ async function adminCommentsApi(request, env) {
 export async function handleCommentsRequest(request, env) {
   const path = new URL(request.url).pathname;
   if (path === "/api/v1/comments") {
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-      "access-control-allow-origin": ORIGIN, "access-control-allow-methods": "GET, POST, OPTIONS",
-      "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
-    }});
+    const origin = request.headers.get("origin") || "";
+    if (request.method === "OPTIONS") {
+      if (origin !== ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": ORIGIN, "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
+      }});
+    }
     if (request.method === "GET") return listApproved(request, env);
-    return submitComment(request, env);
+    const response = await submitComment(request, env);
+    const headers = new Headers(response.headers);
+    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   if (path === "/admin/comments" || path === "/admin/comments/") {
     if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
