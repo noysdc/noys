@@ -88,12 +88,13 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('/admin/api/substack/delete'));
   assert.ok(page.includes('"text/html":new Blob'));
   assert.ok(page.includes('body=ed.cloneNode(true)'), "copy should preserve rich HTML from the editor");
-  assert.ok(page.includes('body.querySelectorAll("div")'), "copy should normalize editor block containers into paragraphs");
+  assert.ok(page.includes('Array.from(body.querySelectorAll("div")).reverse()'), "copy should normalize nested editor blocks from the inside out");
   assert.ok(page.includes("const textBlocks=value=>"), "copy should turn plain-text line breaks into paragraph blocks");
   assert.ok(page.includes("node.replaceWith(textBlocks(node.nodeValue))"), "copy should preserve paragraphs from plain-text pastes");
   assert.ok(page.includes('const bodyHtml=Array.from(body.childNodes)'), "copy should serialize editor blocks without flattening paragraph boundaries");
-  assert.ok(page.includes('<h1><strong>'), "copy should explicitly bold the main title");
+  assert.ok(page.includes("<p><strong><b>'+safe(title)+'"), "copy should use a bold paragraph for the main title so Substack does not reinterpret it as the publication title");
   assert.ok(page.includes('<!--StartFragment-->'), "clipboard HTML should declare a fragment for rich-text editors");
+  assert.ok(page.includes('.split(sourceUrl).join("").trim()'), "plain-text clipboard must not expose the raw source URL");
   assert.ok(page.includes('ادامه مطلب در وب‌سایت نویز'), "copy should use a readable source link label");
   const script = page.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
