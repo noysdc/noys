@@ -1,0 +1,24 @@
+<section class="noys-comments" id="noys-comments" data-page-path="{{ page.url | escape }}">
+  <div class="noys-comments-heading">
+    <h2>دیدگاه‌ها</h2>
+    <p>دیدگاه‌ها پس از بررسی و تأیید منتشر می‌شوند.</p>
+  </div>
+  <div class="noys-comments-list" id="noys-comments-list" aria-live="polite">
+    <p class="noys-comments-muted">در حال دریافت دیدگاه‌ها…</p>
+  </div>
+  <form class="noys-comments-form" id="noys-comments-form">
+    <h3>دیدگاه شما</h3>
+    <label for="noys-comment-name">نام</label>
+    <input id="noys-comment-name" name="author_name" type="text" maxlength="60" autocomplete="name" required>
+    <label for="noys-comment-body">متن دیدگاه</label>
+    <textarea id="noys-comment-body" name="body" rows="5" maxlength="2000" required></textarea>
+    <div class="noys-comment-trap" aria-hidden="true">
+      <label for="noys-comment-website">وب‌سایت</label>
+      <input id="noys-comment-website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+    <button type="submit">ارسال دیدگاه</button>
+    <p class="noys-comments-feedback" id="noys-comments-feedback" role="status"></p>
+  </form>
+</section>
+<link rel="stylesheet" href="{{ '/assets/css/noys-comments.css' | relative_url }}">
+<script src="{{ '/assets/js/noys-comments.js' | relative_url }}" defer></script>
