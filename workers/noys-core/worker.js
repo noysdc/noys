@@ -1061,7 +1061,7 @@ async function handleTelegramCommand(update, env) {
           { command: "health", description: "سلامت سرویس‌ها و webhook" }
         ]
       });
-      await send(help + (menu ? "\\n\\n✅ منوی فرمان‌های تلگرام فعال شد." : "\\n\\n⚠️ ثبت منوی فرمان‌ها ناموفق بود؛ دوباره /start را بزنید."));
+      await send(help + (menu ? "\n\n✅ منوی فرمان‌های تلگرام فعال شد." : "\n\n⚠️ ثبت منوی فرمان‌ها ناموفق بود؛ دوباره /start را بزنید."));
     } else if (command === "help") {
       await send(help);
     } else if (command === "publish") {
@@ -1172,7 +1172,7 @@ async function handleTelegramCommand(update, env) {
           {text:"پاسخ شد #"+x.id,callback_data:await telegramContactButtonData(x.id,"a",env)},
           {text:"بایگانی #"+x.id,callback_data:await telegramContactButtonData(x.id,"r",env)}
         ]);
-        await send("📥 صندوق درخواست‌ها\\n\\n"+items.map((x,i)=>(i+1)+") #"+x.id+" · "+(TELEGRAM_CONTACT_TYPES[x.request_type]||x.request_type)+"\\n"+(x.topic||"بدون دسته")+" · "+x.name+"\\n"+(x.subject||"بدون عنوان")+"\\n"+String(x.message||"").slice(0,300)+"\\nوضعیت: "+(statusLabels[x.status]||x.status)+(x.admin_note?"\\nیادداشت: "+x.admin_note:"")).join("\\n\\n"),{inline_keyboard:keyboard});
+        await send("📥 صندوق درخواست‌ها\n\n"+items.map((x,i)=>(i+1)+") #"+x.id+" · "+(TELEGRAM_CONTACT_TYPES[x.request_type]||x.request_type)+"\\n"+(x.topic||"بدون دسته")+" · "+x.name+"\\n"+(x.subject||"بدون عنوان")+"\\n"+String(x.message||"").slice(0,300)+"\\nوضعیت: "+(statusLabels[x.status]||x.status)+(x.admin_note?"\\nیادداشت: "+x.admin_note:"")).join("\n\n"),{inline_keyboard:keyboard});
       }
     } else if (command === "note") {
       const match = rawText.match(/^\/note(?:@\w+)?\s+(\d+)\s+([\s\S]{1,2000})$/i);
