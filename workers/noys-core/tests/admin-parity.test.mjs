@@ -24,8 +24,13 @@ test("system health page checks D1 tables, webhook and actual destination permis
   for (const table of ["comments", "contact_requests", "page_views", "events", "telegram_admin_audit", "telegram_publications", "admin_sessions"]) {
     assert.ok(source.includes("SELECT 1 FROM " + table + " LIMIT 1"), "missing health check for " + table);
   }
-  assert.ok(source.includes('telegramApiRequest(env, "getWebhookInfo", {})'));
-  assert.ok(source.includes("telegramDestinationHealth(env, { id: String(id), type })"));
+  // Health checks use top-level helpers so adminSystemHealth can access them
+  // without relying on the Telegram webhook handler's local scope.
+  assert.ok(source.includes('async function healthTelegramApiRequest(env, method, payload)'));
+  assert.ok(source.includes('healthTelegramApiRequest(env, "getWebhookInfo", {})'));
+  assert.ok(source.includes('async function healthTelegramDestination(env, dest)'));
+  assert.ok(source.includes('healthTelegramDestination(env, { id: String(id), type })'));
+  assert.ok(source.includes('healthTelegramApiRequest(env, "getChatMember",'));
   assert.ok(source.includes("getChatMember"));
 });
 
