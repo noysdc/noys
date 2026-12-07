@@ -122,6 +122,37 @@ test("baseline, channel/group publishing and deduplication", async () => {
   assert.equal([...db.rows.values()].filter(row => row.status === "sent").length, 2);
 });
 
+test("automatic articles are limited to one per 24 hours while new episodes publish immediately", async () => {
+  const db = makeDb();
+  const oldArticle = "https://noysdc.ir/archive-article/";
+  const firstArticle = "https://noysdc.ir/first-new-article/";
+  const secondArticle = "https://noysdc.ir/second-new-article/";
+  const oldEpisode = "https://noysdc.ir/archive-episode/";
+  const newEpisode = "https://noysdc.ir/new-episode/";
+  let xml = feed([entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    const method = String(url).split("/").pop();
+    calls.push({ method, payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 });
+  };
+  const env = { DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true", TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890" };
+  await runScheduled(env);
+  assert.equal(calls.length, 0, "initial feed must only seed the baseline");
+  xml = feed([entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
+  await runScheduled(env);
+  assert.equal(calls.length, 2, "the first new article is sent to both destinations");
+  xml = feed([entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"), entry(secondArticle, "مقاله دوم", "article", "خلاصه"), entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
+  await runScheduled(env);
+  assert.equal(calls.length, 5, "the new episode bypasses the article interval and gets one group poll");
+  assert.equal(calls.filter(call => call.method === "sendPoll").length, 1);
+  const deferredRows = [...db.rows.values()].filter(row => row.entry_url === secondArticle);
+  assert.equal(deferredRows.length, 2);
+  assert.ok(deferredRows.every(row => row.status === "pending"), "the next article stays queued for the next daily slot");
+  const episodeRows = [...db.rows.values()].filter(row => row.entry_url === newEpisode);
+  assert.ok(episodeRows.every(row => row.status === "sent"));
+});
 test("publishing remains disabled unless explicitly enabled", async () => {
   let fetched = false;
   globalThis.fetch = async () => { fetched = true; throw new Error("unexpected fetch"); };
