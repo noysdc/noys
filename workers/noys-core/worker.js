@@ -2123,7 +2123,12 @@ async function runTelegramPublisher(env, options = {}){
    await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();
    try{
     await sendTelegramPublication(env,d,x);
-    await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,now,d.id,x.key).run();
+    await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=?").bind(now,now,x.kind,d.id,x.key).run();
+    if(x.kind==="article") lastArticleSentAt=now;
+    if(x.kind==="podcast" && d.type==="group" && !row.poll_sent_at){
+     try{await sendTelegramPoll(env,d.id,x);await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();}
+     catch(pollError){console.error("NOYS Telegram episode poll failed",d.type,x.url,String(pollError));}
+    }
     summary.sent++;destination.sent++;
    }catch(err){
     const error=String(err?.message||err).slice(0,500);
@@ -2132,7 +2137,7 @@ async function runTelegramPublisher(env, options = {}){
     console.error("NOYS Telegram publication failed",d.type,x.url,error);
    }
   }
-  destination.status=destination.failed?(destination.sent?"partial":"failed"):(destination.sent?"sent":(destination.already_sent?"already_sent":(destination.in_progress?"in_progress":"baseline")));
+  destination.status=destination.failed?(destination.sent?"partial":"failed"):(destination.sent?"sent":(destination.already_sent?"already_sent":(destination.in_progress?"in_progress":((destination.deferred||0)>0?"deferred":"baseline"))));
  }
  return summary;
 }
