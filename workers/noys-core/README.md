@@ -11,7 +11,7 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
   - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
   - `TELEGRAM_BOT_TOKEN`: private Telegram bot token used for comment and contact notifications
   - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
-  - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram approve/reject links for comments
+  - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram approve/reject/reply links for comments
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
