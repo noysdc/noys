@@ -38,7 +38,7 @@ test("Substack admin page renders a syntactically valid editor script and previe
   const page = await substackDashboard().text();
   assert.ok(page.includes('id="sb-preview-btn"'));
   assert.ok(page.includes('id="sb-preview-box"'));
-  const script = page.match(/<script>([\\s\\S]*?)<\\/script>/);
+  const script = page.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new Function(script[1]));
 });
