@@ -1001,10 +1001,12 @@ async function handleTelegramCommand(update, env) {
   });
   const help = [
     "🤖 مدیریت خصوصی NOYS","",
+    "/start — شروع و نمایش راهنما","/help — راهنمای فرمان‌ها",
     "/stats — آمار کلی ۳۰ روز اخیر","/top — مطالب پربازدید",
     "/articles — مقاله‌های پربازدید","/podcast — آمار پادکست",
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
+    "/queue — وضعیت صف و خطاهای انتشار تلگرام",
     "/comments — صف دیدگاه‌های منتظر بررسی","/feedback — درخواست‌ها و سرنخ‌ها",
     "/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
@@ -1099,6 +1101,13 @@ async function handleTelegramCommand(update, env) {
         ]);
         await send("📩 درخواست‌های جدید\n\n"+items.map((x,i)=>(i+1)+") "+(labels[x.request_type]||x.request_type)+" · "+x.name+"\n"+(x.subject||"بدون عنوان")+"\n"+String(x.message||"").slice(0,110)).join("\n\n"),{inline_keyboard:keyboard});
       }
+    } else if (command === "queue") {
+      const counts=await env.DB.prepare("SELECT destination_type,status,COUNT(*) AS total FROM telegram_publications GROUP BY destination_type,status ORDER BY destination_type,status").all();
+      const pending=await env.DB.prepare("SELECT destination_type,status,entry_title,entry_url,last_error FROM telegram_publications WHERE status IN ('pending','failed','sending') ORDER BY updated_at DESC LIMIT 8").all();
+      const labels={pending:"در صف",sending:"در حال ارسال",failed:"ناموفق",sent:"ارسال‌شده",baseline:"آرشیو ثبت‌شده"};
+      const lines=(counts.results||[]).map(x=>(x.destination_type==="channel"?"کانال":"گروه")+" · "+(labels[x.status]||x.status)+": "+telegramNumber(x.total));
+      const recent=pending.results||[];
+      await send(["📬 وضعیت انتشار تلگرام","",...(lines.length?lines:["هنوز سابقه‌ای برای انتشار ثبت نشده است."]),"", "موارد نیازمند پیگیری:",...(recent.length?recent.map((x,i)=>(i+1)+". "+(x.destination_type==="channel"?"کانال":"گروه")+" · "+(labels[x.status]||x.status)+"\n"+String(x.entry_title||x.entry_url).slice(0,100)+(x.last_error?"\nخطا: "+String(x.last_error).slice(0,140):"")):["موردی در صف یا دارای خطا نیست."])].join("\n"));
     } else if (command === "health") {
       const checks=[
         ["دیدگاه‌ها","SELECT 1 FROM comments LIMIT 1"],
@@ -1619,6 +1628,7 @@ async function handleCommentsRequest(request, env) {
         { command: "traffic", description: "منابع ورودی سایت" },
         { command: "ads", description: "عملکرد تبلیغات" },
         { command: "publish", description: "ارسال فوری یک مقاله به کانال و گروه" },
+        { command: "queue", description: "وضعیت صف و خطاهای انتشار تلگرام" },
         { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
         { command: "feedback", description: "پیشنهادها و درخواست‌های جدید" },
         { command: "health", description: "سلامت سرویس‌ها و webhook" },
