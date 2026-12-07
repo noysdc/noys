@@ -295,6 +295,77 @@ async function analyticsOverview(request, env) {
 
 
 
+
+function adsMonthBounds(value) {
+  const month = String(value || "");
+  const match = month.match(/^(\\d{4})-(0[1-9]|1[0-2])$/);
+  if (!match) return null;
+  const year = Number(match[1]), monthNumber = Number(match[2]);
+  const start = Math.floor(Date.UTC(year, monthNumber - 1, 1) / 1000);
+  const end = Math.floor(Date.UTC(year, monthNumber, 1) / 1000);
+  return { month, start, end, start_date: month + "-01", end_date: new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10) };
+}
+
+async function analyticsAdsMonthlyReport(request, env) {
+  const url = new URL(request.url);
+  const month = url.searchParams.get("month") || new Date().toISOString().slice(0, 7);
+  const bounds = adsMonthBounds(month);
+  if (!bounds) return json({ error: "ماه باید با قالب YYYY-MM ارسال شود." }, 400, { "cache-control": "no-store" });
+  try {
+    const queries = await Promise.allSettled([
+      env.DB.prepare("SELECT SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<?").bind(bounds.start, bounds.end).first(),
+      env.DB.prepare("SELECT campaign_id, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY campaign_id ORDER BY impressions DESC, clicks DESC, campaign_id ASC").bind(bounds.start, bounds.end).all(),
+      env.DB.prepare("SELECT placement, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY placement ORDER BY impressions DESC, placement ASC").bind(bounds.start, bounds.end).all(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(bounds.start, bounds.end).all()
+    ]);
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const withCtr = result => (result.status === "fulfilled" ? (result.value?.results || []) : []).map(row => {
+      const impressions = Number(row.impressions || 0), clicks = Number(row.clicks || 0);
+      return { ...row, impressions, clicks, ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0 };
+    });
+    const impressions = Number(totals.impressions || 0), clicks = Number(totals.clicks || 0);
+    return json({
+      month: bounds.month, start_date: bounds.start_date, end_date: bounds.end_date,
+      updated_at: Math.floor(Date.now() / 1000), impressions, clicks,
+      ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0,
+      by_campaign: withCtr(queries[1]), by_placement: withCtr(queries[2]),
+      daily: withCtr(queries[3]),
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
+    }, 200, { "cache-control": "no-store" });
+  } catch (error) {
+    console.error("NOYS monthly advertising report failed", error);
+    return json({ error: "گزارش ماهانه تبلیغات در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+async function analyticsAdsMonthlyCsvExport(request, env) {
+  const response = await analyticsAdsMonthlyReport(request, env);
+  const data = await response.json();
+  if (!response.ok) return json({ error: data.error || "گزارش ماهانه آماده نیست." }, response.status);
+  const csvCell = value => {
+    let cell = String(value ?? "");
+    if (/^[=+@-]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  };
+  const rows = [
+    ["نوع گزارش","ماه","کمپین","جایگاه","نمایش","کلیک","CTR","تاریخ"],
+    ["خلاصه",data.month,"","",data.impressions,data.clicks,String(data.ctr) + "%",""],
+    ...(data.by_campaign || []).map(item => ["کمپین",data.month,item.campaign_id,"",item.impressions,item.clicks,String(item.ctr) + "%",""]),
+    ...(data.by_placement || []).map(item => ["جایگاه",data.month,"",item.placement,item.impressions,item.clicks,String(item.ctr) + "%",""]),
+    ...(data.daily || []).map(item => ["روزانه",data.month,"","",item.impressions,item.clicks,String(item.ctr) + "%",item.day])
+  ];
+  const body = "\\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\\r\\n");
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": 'attachment; filename="noys-ads-month-' + data.month + '.csv"',
+      "cache-control": "no-store", "x-content-type-options": "nosniff"
+    }
+  });
+}
+
 async function analyticsAdsOverview(request, env) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
@@ -607,6 +678,22 @@ function adsDashboardWithAnalytics() {
   range.setAttribute('aria-label', 'بازه گزارش تبلیغات');
   range.innerHTML = '<option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option>';
   if (actions) actions.prepend(range);
+  const monthInput = root.createElement('input');
+  monthInput.type = 'month';
+  monthInput.id = 'ads-month';
+  monthInput.className = 'btn';
+  monthInput.setAttribute('aria-label', 'ماه گزارش تبلیغات');
+  monthInput.value = new Date().toISOString().slice(0, 7);
+  if (actions) actions.appendChild(monthInput);
+  const monthlyButton = root.createElement('button');
+  monthlyButton.type = 'button';
+  monthlyButton.className = 'btn';
+  monthlyButton.textContent = 'گزارش ماهانه';
+  if (actions) actions.appendChild(monthlyButton);
+  monthlyButton.addEventListener('click', () => {
+    if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value)) return;
+    location.href = '/admin/api/analytics/ads-monthly-export?month=' + encodeURIComponent(monthInput.value);
+  });
   const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let latestData = null;
@@ -671,6 +758,13 @@ export default {
     const path = url.pathname;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
+    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
+      if (!env.ADS_REPORT_SECRET) return json({ error: "Advertising report integration is not configured." }, 503);
+      const authorization = request.headers.get("authorization") || "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!supplied || !safeEqual(supplied, env.ADS_REPORT_SECRET)) return json({ error: "Unauthorized" }, 401);
+      return analyticsAdsMonthlyReport(request, env);
+    }
     if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
     if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
 
@@ -721,6 +815,8 @@ export default {
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
     if (path === "/admin/api/analytics/ads" && request.method === "GET") return analyticsAdsOverview(request, env);
+    if (path === "/admin/api/analytics/ads-monthly" && request.method === "GET") return analyticsAdsMonthlyReport(request, env);
+    if (path === "/admin/api/analytics/ads-monthly-export" && request.method === "GET") return analyticsAdsMonthlyCsvExport(request, env);
     if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
 
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
