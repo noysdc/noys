@@ -89,6 +89,8 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('"text/html":new Blob'));
   assert.ok(page.includes("body=ed.cloneNode(true)"), "copy should preserve rich HTML from the editor");
   assert.ok(page.includes("function markdownToHtml(value)"), "copy should convert Markdown source into semantic HTML");
+  assert.ok(page.includes("const sourceText=body.children.length?Array.from(body.childNodes)"), "copy should preserve blank-line boundaries between existing editor blocks");
+  assert.ok(page.includes("join(\\"\\n\\n\\")"), "Markdown conversion should keep paragraphs separated");
   assert.ok(page.includes("<strong>$1</strong>"), "copy should preserve Markdown bold emphasis");
   assert.ok(page.includes("نسخه آماده با تبدیل تیترها"), "copy should report the expanded formatting behavior");
   assert.ok(page.includes("first.remove()"), "copy should remove a duplicated leading title heading");
