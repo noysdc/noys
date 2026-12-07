@@ -87,12 +87,12 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('data-delete='));
   assert.ok(page.includes('/admin/api/substack/delete'));
   assert.ok(page.includes('"text/html":new Blob'));
-  assert.ok(page.includes("body=ed.cloneNode(true)"), "copy should preserve rich HTML from the editor");
-  assert.ok(page.includes("function markdownToHtml(value)"), "copy should convert Markdown source into semantic HTML");
-  assert.ok(page.includes("const sourceText=body.children.length?Array.from(body.childNodes)"), "copy should preserve blank-line boundaries between existing editor blocks");
-  assert.ok(page.includes("<strong>$1</strong>"), "copy should preserve Markdown bold emphasis");
-  assert.ok(page.includes("نسخه آماده با تبدیل تیترها"), "copy should report the expanded formatting behavior");
-  assert.ok(page.includes("first.remove()"), "copy should remove a duplicated leading title heading");
+  assert.ok(page.includes('body=ed.cloneNode(true)'), "copy should preserve rich HTML from the editor");
+  assert.ok(page.includes('body.querySelectorAll("div")'), "copy should normalize editor block containers into paragraphs");
+  assert.ok(page.includes('const bodyHtml=Array.from(body.childNodes)'), "copy should serialize editor blocks without flattening paragraph boundaries");
+  assert.ok(page.includes('<h1><strong>'), "copy should explicitly bold the main title");
+  assert.ok(page.includes('<!--StartFragment-->'), "clipboard HTML should declare a fragment for rich-text editors");
+  assert.ok(page.includes('ادامه مطلب در وب‌سایت نویز'), "copy should use a readable source link label");
   const script = page.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
