@@ -57,6 +57,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Set TELEGRAM_AUTO_PUBLISH to true to enable scheduled publishing; it is off unless explicitly enabled.
 - Set TELEGRAM_CHANNEL_ID and/or TELEGRAM_GROUP_ID to destination IDs. The bot needs channel administrator/post permission and permission to send messages in the group.
 - A 15-minute Cron Trigger polls the public Jekyll Atom feed at https://noysdc.ir/feed.xml. The podcast category uses a podcast announcement template; other entries use the article template.
+- Manual publishing is available independently of the Cron schedule and does not require TELEGRAM_AUTO_PUBLISH=true. In the authenticated admin panel, open /admin/publishing/ and submit one canonical article URL; in the private bot, send /publish https://noysdc.ir/article/. Both paths publish only that selected feed entry to configured destinations and use the same D1 deduplication records, so already-sent articles are not sent again.
 - The first successful poll for each destination records current entries as a baseline without sending them. Only entries discovered later are published, preventing an old-post dump when the feature is first enabled.
 - New entries are published oldest-first. A unique destination/feed-entry key prevents repeats. Status, retry attempts and bounded errors are stored in telegram_publications.
 - Announcements include title, short excerpt, optional image extracted from feed content and canonical NOYS page link. Group announcements include a discussion prompt.
@@ -99,6 +100,8 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
 - `GET /admin/ads/`: advertising performance dashboard
+- `GET /admin/publishing/`: authenticated manual Telegram publishing page
+- `POST /admin/api/telegram/publish`: authenticated immediate publishing of one selected feed article; independent of the Cron schedule
 - `GET /admin/content/`: content analytics dashboard
 - `GET /admin/podcast/`: podcast listening analytics dashboard
 - `GET /admin/sources/`: traffic-source analytics dashboard
@@ -124,6 +127,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 | `/podcast` | Listening totals and top episodes |
 | `/traffic` | Traffic-source breakdown |
 | `/ads` | Advertising impressions, clicks, CTR and leading campaigns |
+| `/publish <article-url>` | Immediately publish one selected article to configured channel/group destinations, independent of the Cron schedule |
 | `/comments` | Pending comment queue with approve/reject buttons |
 | `/feedback` | Pending contact requests with reviewed/closed buttons |
 | `/health` | D1 table checks, secret configuration and Telegram webhook status |
