@@ -39,3 +39,11 @@ test("no new D1 migration is introduced for the admin parity pages", () => {
   assert.ok(source.includes("FROM telegram_publications"));
   assert.ok(source.includes("telegram_admin_audit"));
 });
+
+test("manual publishing can explicitly resend an already-sent link without changing automatic deduplication", () => {
+  assert.ok(source.includes('const forceResend=manual&&options.forceResend===true'));
+  assert.ok(source.includes('if(row.status==="sent"&&!forceResend)'));
+  assert.ok(source.includes('forceResend: body.force_resend === true'));
+  assert.ok(source.includes('id="telegram-force-resend" type="checkbox"'));
+  assert.ok(source.includes('force_resend:document.getElementById("telegram-force-resend").checked'));
+});
