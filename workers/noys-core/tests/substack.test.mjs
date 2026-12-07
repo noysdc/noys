@@ -89,7 +89,7 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('"text/html":new Blob'));
   assert.ok(page.includes("const body=ed.cloneNode(true)"), "copy should preserve rich HTML from the editor");
   assert.ok(page.includes("first.remove()"), "copy should remove a duplicated leading title heading");
-  assert.ok(page.includes("raw.split(/\\\\n\\\\s*\\\\n/)"), "copy should convert plain-text paragraphs into HTML paragraphs");
+  assert.ok(page.includes("raw.split(/\\n\\s*\\n/)"), "copy should convert plain-text paragraphs into HTML paragraphs");
   const script = page.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
