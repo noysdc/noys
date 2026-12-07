@@ -30,5 +30,7 @@ test("admin and Telegram share the same inbox state transitions", () => {
   assert.ok(worker.includes('"/inbox — صندوق درخواست‌ها'));
   assert.ok(worker.includes('command === "note"'));
   assert.ok(worker.includes('request_type=?'));
+  assert.ok(worker.includes("const TELEGRAM_CONTACT_TYPES ="));
+  assert.ok(worker.includes("TELEGRAM_CONTACT_TYPES[arg]"));
   assert.ok(worker.includes('type:'));
 });
