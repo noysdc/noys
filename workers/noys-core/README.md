@@ -7,7 +7,7 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
 - D1 binding: `DB` → `noys-core-db`
 - Worker Secrets:
   - `ADMIN_PIN`: private 8-digit admin PIN
-  - `RATE_LIMIT_SECRET`: independent random secret (at least 32 random bytes)
+  - `RATE_LIMIT_SECRET`: independent random secret (at least 32 random bytes)\n  - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
