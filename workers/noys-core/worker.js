@@ -781,7 +781,7 @@ function clean(value, max) {
 }
 async function hash(value) {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
-  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  return base64url(new Uint8Array(digest));
 }
 function cookie(request, name) {
   for (const part of (request.headers.get("cookie") || "").split(";")) {
