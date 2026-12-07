@@ -1,4 +1,10 @@
 {% assign noys_listen_url = site.social-podcast | default: "https://podcastindex.org/podcast/8069277" %}
+{% assign noys_about_url = nil %}
+{% assign noys_disclaimer_url = nil %}
+{% for item in site.posts %}
+  {% if item.title contains "درباره من" %}{% assign noys_about_url = item.url %}{% endif %}
+  {% if item.title contains "سلب مسئولیت" %}{% assign noys_disclaimer_url = item.url %}{% endif %}
+{% endfor %}
 {% comment %} NOYS - فوتر جدید: لوگوی سفید + ارتباط با من + کپی‌رایت (با دیوایدر هم‌رنگ سایت) {% endcomment %}
 <footer class="nf">
   <div class="nh-divider" aria-hidden="true"></div>
@@ -28,10 +34,53 @@
 
   <div class="nf-copy">
     <p class="nf-copyright"><span>&copy;</span><span>{{ site.time | date: '%Y' }}</span><span>NOYS</span></p>
-    <p class="nf-copy-links">
-      <a href="{{ site.baseurl }}/disclaimer/">سلب مسئولیت</a>
-      <span aria-hidden="true">·</span>
-      <a href="{{ site.baseurl }}/feed.xml" target="_blank" rel="noopener">فید RSS</a>
-    </p>
+    <nav class="nf-copy-links" aria-label="پیوندهای اطلاعاتی">
+      {% if noys_disclaimer_url %}<a class="nf-info-link" href="{{ noys_disclaimer_url }}"><i class="fa fa-balance-scale" aria-hidden="true"></i><span>سلب مسئولیت</span></a>{% endif %}
+      <a class="nf-info-link" href="{{ site.baseurl }}/feed.xml" target="_blank" rel="noopener"><i class="fa fa-rss" aria-hidden="true"></i><span>فید RSS</span></a>
+      {% if noys_about_url %}<a class="nf-info-link" href="{{ noys_about_url }}"><i class="fa fa-info-circle" aria-hidden="true"></i><span>درباره ما</span></a>{% endif %}
+    </nav>
   </div>
 </footer>
+
+
+<style>
+.nf-copy-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+.nf-copy-links .nf-info-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid rgba(128,128,128,.22);
+  border-radius: 999px;
+  background: rgba(128,128,128,.07);
+  color: inherit;
+  font-size: .86rem;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 14px rgba(0,0,0,.035);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.nf-copy-links .nf-info-link i { font-size: .95rem; opacity: .82; }
+.nf-copy-links .nf-info-link:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,242,0,.58);
+  background: rgba(255,242,0,.12);
+}
+@media (max-width: 520px) {
+  .nf-copy-links { gap: 7px; }
+  .nf-copy-links .nf-info-link { min-height: 36px; padding: 7px 11px; font-size: .81rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-copy-links .nf-info-link { transition: none; }
+}
+</style>
