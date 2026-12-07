@@ -87,3 +87,20 @@
 .nf-contact-form-link{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin:10px 0 2px;padding:8px 16px;border:1px solid rgba(255,242,0,.32);border-radius:999px;background:rgba(255,242,0,.08);color:inherit;text-decoration:none;font-size:.88rem;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .nf-contact-form-link:hover{background:rgba(255,242,0,.14);border-color:rgba(255,242,0,.58);transform:translateY(-1px)}
 </style>
+
+<style>
+/* Keep informational footer links free of theme-generated underlines. */
+.nf-copy-links .nf-info-link,
+.nf-copy-links .nf-info-link:hover,
+.nf-copy-links .nf-info-link:focus,
+.nf-copy-links .nf-info-link:focus-visible {
+  text-decoration: none !important;
+  border-bottom: 0 !important;
+  background-image: none !important;
+}
+.nf-copy-links .nf-info-link::before,
+.nf-copy-links .nf-info-link::after {
+  content: none !important;
+  display: none !important;
+}
+</style>
