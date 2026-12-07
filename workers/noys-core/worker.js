@@ -755,6 +755,7 @@ function adsDashboardWithAnalytics() {
 const handleCommentsRequest = (() => {
 const COOKIE_NAME = "__Host-noys_admin";
 const ORIGIN = "https://noysdc.ir";
+const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
 const encoder = new TextEncoder();
 const fa = new Intl.NumberFormat("fa-IR");
 
@@ -836,7 +837,7 @@ async function actionUrl(id, action, env) {
   const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
   const payload = id + "." + action + "." + expires;
   const signature = await signAction(payload, env.COMMENTS_ACTION_SECRET);
-  return ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
+  return WORKER_ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
 }
 async function notifyTelegram(env, comment) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
@@ -848,7 +849,7 @@ async function notifyTelegram(env, comment) {
     comment.body,
     "",
     "برای بررسی و مدیریت:",
-    "https://noysdc.ir/admin/comments/",
+    WORKER_ORIGIN + "/admin/comments/",
   ].join("\\n");
   const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
   if (env.COMMENTS_ACTION_SECRET) {
