@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft, substackDashboard } from "../substack.js";
+import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "../substack.js";
 
 test("NOYS feed parser imports articles and excludes podcast entries and foreign links", () => {
   const xml = `<feed>
@@ -13,6 +13,20 @@ test("NOYS feed parser imports articles and excludes podcast entries and foreign
   assert.equal(items.length, 1);
   assert.equal(items[0].title, "پرونده تازه");
   assert.equal(items[0].url, "https://noysdc.ir/story/");
+  assert.equal(items[0].image, "https://noysdc.ir/assets/story.webp");
+});
+
+
+test("draft-list API returns body HTML and cover image needed by the editor", async () => {
+  let query = "";
+  const row = { id: 7, title: "آزمایش", body_html: "<p>متن ذخیره‌شده</p>", cover_image: "https://noysdc.ir/assets/cover.webp" };
+  const env = { DB: { prepare(sql) { query = sql; return { async all() { return { results: [row] }; } }; } } };
+  const response = await handleSubstackApi(new Request("https://desk.noysdc.ir/admin/api/substack/drafts"), env, "/admin/api/substack/drafts");
+  const data = await response.json();
+  assert.match(query, /body_html/);
+  assert.match(query, /cover_image/);
+  assert.equal(data.drafts[0].body_html, row.body_html);
+  assert.equal(data.drafts[0].cover_image, row.cover_image);
 });
 
 test("Substack RSS parser extracts published article links", () => {
