@@ -1014,7 +1014,7 @@ async function handleTelegramCommand(update, env) {
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
-    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — فیلتر وضعیت/نوع: all، progress، type:collaboration یا شماره",
+    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها؛ فیلتر وضعیت/نوع: all، progress، type:collaboration یا شماره",
     "/note <شماره> <متن> — ثبت یادداشت داخلی درخواست",
     "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
