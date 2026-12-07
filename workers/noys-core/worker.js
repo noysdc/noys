@@ -2068,80 +2068,154 @@ async function sendTelegramPublication(env,dest,item){
  if(!message.ok)throw new Error("sendMessage: "+message.error);
  return {method:"sendMessage"};
 }
-async function runTelegramPublisher(env, options = {}){
- const manual=options.manual===true;
- const forceResendDestinations=manual&&Array.isArray(options.forceResendDestinations)?options.forceResendDestinations:[];
- if(!manual&&env.TELEGRAM_AUTO_PUBLISH!=="true")return{skipped:"publishing_disabled"};
- if(!env.DB||!env.TELEGRAM_BOT_TOKEN)throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
- const dests=[env.TELEGRAM_CHANNEL_ID?{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}:null,env.TELEGRAM_GROUP_ID?{id:String(env.TELEGRAM_GROUP_ID),type:"group"}:null].filter(Boolean);
- if(!dests.length){if(manual)throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");return{skipped:"no_destinations"}}
- const res=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Telegram-Publisher/1.0"}});
- if(!res.ok)throw new Error("NOYS RSS feed returned HTTP "+res.status);
- const feed=parseTelegramFeed(await res.text());if(!feed.length)throw new Error("NOYS RSS feed contains no publishable entries.");
- let testUrl="";
- const requestedUrl=manual?options.entryUrl:env.TELEGRAM_TEST_URL;
- if(requestedUrl){
-  try{const u=new URL(String(requestedUrl).trim());if(u.protocol!=="https:"||(u.hostname!=="noysdc.ir"&&!u.hostname.endsWith(".noysdc.ir")))throw new Error("invalid host");testUrl=u.href}
-  catch(_){throw new Error("The article URL must be a valid HTTPS URL on noysdc.ir.")}
- }
- if(manual&&!testUrl)throw new Error("برای ارسال دستی، لینک مقاله را وارد کنید.");
- const testItem=testUrl?feed.find(x=>x.url===testUrl):null;
- if(testUrl&&!testItem)throw new Error(manual?"این لینک در فید فعلی نویز پیدا نشد.":"TELEGRAM_TEST_URL was not found in the current NOYS feed.");
- const now=Math.floor(Date.now()/1000),summary={manual,destinations:dests.length,entries:feed.length,sent:0,baseline:0,failed:0,already_sent:0,test_url:testUrl||null,destination_results:[]};
- for(const d of dests){
-  const forceResend=forceResendDestinations.includes(d.type);
-  const destination={type:d.type,status:"pending",sent:0,failed:0,already_sent:0,baseline:0,in_progress:0,error:null};
-  summary.destination_results.push(destination);
-  const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(d.id).first();
-  if(!Number(count?.total||0)){
-   for(const x of feed){
-    const isTest=!!(testItem&&x.key===testItem.key),status=isTest?"pending":"baseline";
-    await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)").bind(d.id,d.type,x.key,x.url,x.title,status,now,now,x.kind).run();
-    if(!isTest){summary.baseline++;destination.baseline++;}
-   }
-   if(!testItem){destination.status="baseline";continue;}
+async function runTelegramPublisher(env, options = {}) {
+  const manual = options.manual === true;
+  const forceResendDestinations = manual && Array.isArray(options.forceResendDestinations) ? options.forceResendDestinations : [];
+  if (!manual && env.TELEGRAM_AUTO_PUBLISH !== "true") return { skipped: "publishing_disabled" };
+  if (!env.DB || !env.TELEGRAM_BOT_TOKEN) throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
+  const destinations = [
+    env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+    env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+  ].filter(Boolean);
+  if (!destinations.length) {
+    if (manual) throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");
+    return { skipped: "no_destinations" };
   }
-  const entries=(testItem?[testItem]:feed).slice().reverse().sort((a,b)=>(a.kind==="podcast"?0:1)-(b.kind==="podcast"?0:1));
-  let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(d.id).first())?.latest || 0);
-  for(const x of entries){
-   let row=await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
-   if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,'pending',0,?,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now,x.kind).run();row={status:"pending",attempts:0,updated_at:now,entry_kind:x.kind,poll_sent_at:null}}
-   if(row.entry_kind==="unknown" || !row.entry_kind){await env.DB.prepare("UPDATE telegram_publications SET entry_kind=? WHERE destination_id=? AND entry_key=?").bind(x.kind,d.id,x.key).run();row.entry_kind=x.kind;}
-   if(row.status==="sent" && x.kind==="article") lastArticleSentAt=Math.max(lastArticleSentAt,Number(row.sent_at||0));
-   if(row.status==="sent" && x.kind==="podcast" && d.type==="group" && !row.poll_sent_at){
-    try{await sendTelegramPoll(env,d.id,x);await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();row.poll_sent_at=now;}
-    catch(pollError){console.error("NOYS Telegram episode poll failed",d.type,x.url,String(pollError));}
-   }
-  for(const x of entries){
-   let row=await env.DB.prepare("SELECT status,attempts,updated_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
-   if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();row={status:"pending",attempts:0,updated_at:now}}
-   if(row.status==="baseline"&&testItem&&x.key===testItem.key){
-    await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'").bind(now,d.id,x.key).run();row.status="pending";
-   }
-   if(row.status==="sent"&&!forceResend){summary.already_sent++;destination.already_sent++;continue}
-   if(row.status==="baseline"){destination.baseline++;continue}
-   if(!manual && x.kind==="article" && lastArticleSentAt>now-86400){destination.deferred=(destination.deferred||0)+1;continue}
-   if(row.status==="sending"&&Number(row.updated_at||0)>now-900){destination.in_progress++;continue}
-   await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();
-   try{
-    await sendTelegramPublication(env,d,x);
-    await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=?").bind(now,now,x.kind,d.id,x.key).run();
-    if(x.kind==="article") lastArticleSentAt=now;
-    if(x.kind==="podcast" && d.type==="group" && !row.poll_sent_at){
-     try{await sendTelegramPoll(env,d.id,x);await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();}
-     catch(pollError){console.error("NOYS Telegram episode poll failed",d.type,x.url,String(pollError));}
+
+  const response = await fetch(ORIGIN + "/feed.xml", {
+    headers: { "accept": "application/atom+xml, application/xml, text/xml", "user-agent": "NOYS-Telegram-Publisher/1.0" }
+  });
+  if (!response.ok) throw new Error("NOYS RSS feed returned HTTP " + response.status);
+  const feed = parseTelegramFeed(await response.text());
+  if (!feed.length) throw new Error("NOYS RSS feed contains no publishable entries.");
+
+  let requestedUrl = "";
+  const rawUrl = manual ? options.entryUrl : env.TELEGRAM_TEST_URL;
+  if (rawUrl) {
+    try {
+      const url = new URL(String(rawUrl).trim());
+      if (url.protocol !== "https:" || (url.hostname !== "noysdc.ir" && !url.hostname.endsWith(".noysdc.ir"))) throw new Error("invalid host");
+      requestedUrl = url.href;
+    } catch (_) {
+      throw new Error("The content URL must be a valid HTTPS URL on noysdc.ir.");
     }
-    summary.sent++;destination.sent++;
-   }catch(err){
-    const error=String(err?.message||err).slice(0,500);
-    await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(error,now,d.id,x.key).run();
-    summary.failed++;destination.failed++;destination.error=error;
-    console.error("NOYS Telegram publication failed",d.type,x.url,error);
-   }
   }
-  destination.status=destination.failed?(destination.sent?"partial":"failed"):(destination.sent?"sent":(destination.already_sent?"already_sent":(destination.in_progress?"in_progress":((destination.deferred||0)>0?"deferred":"baseline"))));
- }
- return summary;
+  if (manual && !requestedUrl) throw new Error("برای ارسال فوری، لینک کامل مقاله یا اپیزود را وارد کنید.");
+  const selectedItem = requestedUrl ? feed.find(item => item.url === requestedUrl) : null;
+  if (requestedUrl && !selectedItem) throw new Error(manual ? "این لینک در فید فعلی نویز پیدا نشد." : "TELEGRAM_TEST_URL was not found in the current NOYS feed.");
+
+  const now = Math.floor(Date.now() / 1000);
+  const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, already_sent: 0, deferred: 0, test_url: requestedUrl || null, destination_results: [] };
+
+  for (const destination of destinations) {
+    const forceResend = forceResendDestinations.includes(destination.type);
+    const result = { type: destination.type, status: "pending", sent: 0, failed: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, error: null };
+    summary.destination_results.push(result);
+
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(destination.id).first();
+    if (!Number(count?.total || 0)) {
+      for (const item of feed) {
+        const selected = !!(selectedItem && item.key === selectedItem.key);
+        const status = selected ? "pending" : "baseline";
+        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)")
+          .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
+        if (!selected) { summary.baseline++; result.baseline++; }
+      }
+      if (!selectedItem) { result.status = "baseline"; continue; }
+    }
+
+    let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first())?.latest || 0);
+    const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
+      .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
+
+    for (const item of entries) {
+      let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
+        .bind(destination.id, item.key).first();
+
+      if (!row) {
+        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,'pending',0,?,?,?)")
+          .bind(destination.id, destination.type, item.key, item.url, item.title, now, now, item.kind).run();
+        row = { status: "pending", attempts: 0, updated_at: now, entry_kind: item.kind, poll_sent_at: null, sent_at: null };
+      }
+
+      if (row.entry_kind === "unknown" || !row.entry_kind) {
+        await env.DB.prepare("UPDATE telegram_publications SET entry_kind=? WHERE destination_id=? AND entry_key=?")
+          .bind(item.kind, destination.id, item.key).run();
+        row.entry_kind = item.kind;
+      }
+      if (row.status === "sent" && item.kind === "article") {
+        lastArticleSentAt = Math.max(lastArticleSentAt, Number(row.sent_at || 0));
+      }
+
+      if (row.status === "sent" && item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
+        try {
+          await sendTelegramPoll(env, destination.id, item);
+          await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?")
+            .bind(now, destination.id, item.key).run();
+          row.poll_sent_at = now;
+        } catch (pollError) {
+          console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
+        }
+      }
+
+      if (row.status === "sent" && !forceResend) {
+        summary.already_sent++; result.already_sent++;
+        continue;
+      }
+      if (row.status === "baseline") {
+        if (selectedItem && item.key === selectedItem.key) {
+          await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'")
+            .bind(now, destination.id, item.key).run();
+          row.status = "pending";
+        } else {
+          result.baseline++;
+          continue;
+        }
+      }
+      if (!manual && item.kind === "article" && lastArticleSentAt > now - 86400) {
+        summary.deferred++; result.deferred++;
+        continue;
+      }
+      if (row.status === "sending" && Number(row.updated_at || 0) > now - 900) {
+        result.in_progress++;
+        continue;
+      }
+
+      await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?")
+        .bind(now, destination.id, item.key).run();
+      try {
+        await sendTelegramPublication(env, destination, item);
+        await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=?")
+          .bind(now, now, item.kind, destination.id, item.key).run();
+        if (item.kind === "article") lastArticleSentAt = now;
+
+        if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
+          try {
+            await sendTelegramPoll(env, destination.id, item);
+            await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?")
+              .bind(now, destination.id, item.key).run();
+          } catch (pollError) {
+            console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
+          }
+        }
+        summary.sent++; result.sent++;
+      } catch (error) {
+        const message = String(error?.message || error).slice(0, 500);
+        await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=?")
+          .bind(message, now, destination.id, item.key).run();
+        summary.failed++; result.failed++; result.error = message;
+        console.error("NOYS Telegram publication failed", destination.type, item.url, message);
+      }
+    }
+
+    result.status = result.failed ? (result.sent ? "partial" : "failed")
+      : result.sent ? "sent"
+      : result.already_sent ? "already_sent"
+      : result.in_progress ? "in_progress"
+      : result.deferred ? "deferred"
+      : "baseline";
+  }
+  return summary;
 }
 
 export default {
