@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+const start = worker.indexOf("function telegramFeedDecode");
+const end = worker.indexOf("\n\nexport default {", start);
+assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
+const publisherSource = worker.slice(start, end);
+function loadPublisher(fetchImpl) {
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication })",
+    { ORIGIN: "https://noysdc.ir", fetch: fetchImpl, console });
+}
+const articleUrl = "https://noysdc.ir/example-story/";
+const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
+<title>پرونده آزمایشی نویز</title><id>${articleUrl}</id><link rel="alternate" href="${articleUrl}"/>
+<category term="article"/><summary type="html">&lt;p&gt;معرفی کوتاه پرونده.&lt;/p&gt;</summary>
+<content type="html">&lt;p&gt;متن اصلی مقاله.&lt;/p&gt;&lt;img src="https://noysdc.ir/assets/story.webp"&gt;</content>
+</entry></feed>`;
+test("feed parser extracts title, teaser, canonical link and cover", () => {
+  const { parseTelegramFeed } = loadPublisher(async () => {});
+  const [item] = parseTelegramFeed(atom);
+  assert.equal(item.title, "پرونده آزمایشی نویز");
+  assert.equal(item.excerpt, "معرفی کوتاه پرونده.");
+  assert.equal(item.url, articleUrl);
+  assert.equal(item.image, "https://noysdc.ir/assets/story.webp");
+});
+test("channel and group copy differ and each has one link", () => {
+  const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
+  const [item] = parseTelegramFeed(atom);
+  const channel = telegramPublicationText(item, "channel"), group = telegramPublicationText(item, "group");
+  assert.notEqual(channel, group);
+  assert.equal(channel.split(articleUrl).length - 1, 1);
+  assert.equal(group.split(articleUrl).length - 1, 1);
+  assert.match(channel, /تازه در نویز/);
+  assert.match(group, /گفت‌وگو/);
+});
+test("text-only publication sends one message with one link", async () => {
+  const calls = [];
+  const { sendTelegramPublication } = loadPublisher(async (url, options) => {
+    calls.push({ url, payload: JSON.parse(options.body) });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 7 } }), { status: 200 });
+  });
+  const result = await sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "channel" },
+    { title: "عنوان", excerpt: "متن معرفی", url: articleUrl, image: "", kind: "article" });
+  assert.equal(result.method, "sendMessage");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith("/sendMessage"));
+  assert.equal(calls[0].payload.text.split(articleUrl).length - 1, 1);
+});
+test("cover image is included in the same single post when caption fits", async () => {
+  const calls = [];
+  const { sendTelegramPublication } = loadPublisher(async (url, options) => {
+    calls.push({ url, payload: JSON.parse(options.body) });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 8 } }), { status: 200 });
+  });
+  const result = await sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "group" },
+    { title: "عنوان", excerpt: "متن معرفی", url: articleUrl, image: "https://noysdc.ir/cover.webp", kind: "article" });
+  assert.equal(result.method, "sendPhoto");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith("/sendPhoto"));
+  assert.ok(calls[0].payload.caption.length <= 1024);
+});
+test("real Telegram error is preserved when both photo and text delivery fail", async () => {
+  let call = 0;
+  const { sendTelegramPublication } = loadPublisher(async () => {
+    call++;
+    return new Response(JSON.stringify({ ok: false, description: call === 1 ? "not enough rights to send photos" : "bot was kicked from the group" }), { status: 403 });
+  });
+  await assert.rejects(sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "group" },
+    { title: "عنوان", excerpt: "متن معرفی", url: articleUrl, image: "https://noysdc.ir/cover.webp", kind: "article" }),
+    /bot was kicked from the group/);
+  assert.equal(call, 2);
+});
