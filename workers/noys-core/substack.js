@@ -156,6 +156,26 @@ $("sb-copy").onclick=async()=>{
  Array.from(body.childNodes).forEach(node=>{if(node.nodeType===3&&/\\n/.test(node.nodeValue||""))node.replaceWith(textBlocks(node.nodeValue))});
  Array.from(body.querySelectorAll("div")).reverse().forEach(div=>{const hasBlock=Array.from(div.children).some(child=>/^(DIV|P|H1|H2|H3|UL|OL|BLOCKQUOTE|HR)$/.test(child.tagName));if(hasBlock){const fragment=document.createDocumentFragment();while(div.firstChild)fragment.appendChild(div.firstChild);div.replaceWith(fragment)}else{const p=document.createElement("p");while(div.firstChild)p.appendChild(div.firstChild);div.replaceWith(p)}});
  body.querySelectorAll("p,li,h1,h2,h3,blockquote").forEach(block=>{Array.from(block.childNodes).forEach(node=>{if(node.nodeType===3&&/\\n/.test(node.nodeValue||"")){const fragment=document.createDocumentFragment();String(node.nodeValue).replace(/\\r\\n?/g,"\\n").split("\\n").forEach((line,i)=>{if(i)fragment.appendChild(document.createElement("br"));fragment.appendChild(document.createTextNode(line))});node.replaceWith(fragment)}})});
+ // Substack collapses consecutive BR elements inside a single paragraph.
+ // Split paragraph-level BR boundaries into real paragraph nodes before copying.
+ Array.from(body.children).forEach(block=>{
+  if(block.tagName!=="P")return;
+  const breaks=Array.from(block.querySelectorAll("br"));
+  if(!breaks.length)return;
+  const replacement=document.createDocumentFragment();
+  let previous=null;
+  const appendPart=endNode=>{
+   const range=document.createRange();
+   if(previous)range.setStartAfter(previous);else range.setStart(block,0);
+   if(endNode)range.setEndBefore(endNode);else range.setEnd(block,block.childNodes.length);
+   const part=range.cloneContents(),p=document.createElement("p");
+   p.appendChild(part);
+   if(p.textContent.trim()||p.querySelector("img,a, strong,em,b,i"))replacement.appendChild(p);
+  };
+  breaks.forEach(br=>{appendPart(br);previous=br});
+  appendPart(null);
+  block.replaceWith(replacement);
+ });
  const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);let node;
  while((node=walker.nextNode()))if(sourceUrl&&node.nodeValue.includes(sourceUrl))node.nodeValue=node.nodeValue.split(sourceUrl).join("ادامه مطلب در وب‌سایت نویز");
  body.querySelectorAll("a").forEach(a=>{if(sourceUrl&&a.href===sourceUrl)a.textContent="ادامه مطلب در وب‌سایت نویز"});
