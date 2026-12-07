@@ -28,4 +28,5 @@ test("admin and Telegram share the same inbox state transitions", () => {
   assert.ok(worker.includes("/admin/api/requests"));
   assert.ok(worker.includes("UPDATE contact_requests SET status=?"));
   assert.ok(worker.includes('"/inbox — صندوق درخواست‌ها'));
+  assert.ok(worker.includes('command === "note"'));
 });
