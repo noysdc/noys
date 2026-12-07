@@ -2042,6 +2042,17 @@ function telegramPublicationText(item,type){
   : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",title,excerpt,"",podcast?"برای شنیدن روایت کامل: "+item.url:"برای خواندن متن کامل و جزئیات پرونده: "+item.url];
  return lines.filter((line,index)=>line!==""||lines[index-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").slice(0,3900);
 }
+async function sendTelegramPoll(env, chatId, item) {
+ const result = await telegramApiRequest(env, "sendPoll", {
+  chat_id: chatId,
+  question: "کدام بخش این اپیزود بیشتر در ذهنتان ماند؟",
+  options: ["روایت و ماجرا", "آدم‌ها و تصمیم‌ها", "پشت‌پرده و جزئیات", "تحلیل و نتیجه"],
+  is_anonymous: true,
+  allows_multiple_answers: false
+ });
+ if (!result.ok) throw new Error("sendPoll: " + result.error);
+ return result.result;
+}
 async function sendTelegramPublication(env,dest,item){
  const text=telegramPublicationText(item,dest.type);
  if(item.image&&text.length<=1024){
