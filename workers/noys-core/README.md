@@ -21,6 +21,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 2. `migrations/0002_page_views.sql`
 3. `migrations/0003_analytics_rate_limits.sql`
 4. `migrations/0004_contact_requests.sql`
+5. `migrations/0005_comment_replies.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -28,11 +29,13 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 ## Comments and contact requests
 
 - Comments are stored in the existing `comments` and `comments_rate_limits` D1 tables. Pending comments are never returned by the public comments API.
+- After a comment is approved, the owner receives a separate Telegram message with a signed, time-limited reply button. The reply form only accepts replies while the original comment remains approved; replies are stored in `comments.admin_reply` and shown publicly beneath that comment. Rejected and pending comments cannot receive public replies.
 - Comment submissions use a honeypot, a maximum of five submissions per IP hash per hour, and a 24-hour duplicate-content check. IP addresses are HMAC/SHA-256 hashed before storage; raw IPs are not stored.
 - Telegram notifications are best-effort: a notification failure does not undo a successfully stored comment or contact request. Delivery failures are logged; contact requests also store a `telegram_notified` flag for the admin inbox.
 - Contact requests are stored in `contact_requests`; per-IP limits use `contact_rate_limits`. The new migration is additive and does not modify existing analytics, advertising, podcast, comments, or admin-session rows.
 - The five accepted contact types are `topic_suggestion`, `article_error`, `documentary_tip`, `collaboration`, and `general_contact`.
 - Apply migration 0004 to the existing `noys-core-db` before deploying the Worker version that accepts contact requests.
+- Apply migration 0005 to the same database before deploying the Worker version that supports public replies to approved comments.
 - For Telegram approve/reject links, set `COMMENTS_ACTION_SECRET` to a separate strong random secret. If it is absent, comment notifications still link to the authenticated admin moderation page, but do not contain signed action links.
 
 ## Implemented analytics
@@ -79,7 +82,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `POST /admin/api/requests/{id}`: update a request to pending, reviewed, or closed
 - `GET /api/v1/comments?page=/article/`: public list of approved comments for one article
 - `POST /api/v1/comments`: submit a moderated comment; CORS is restricted to `https://noysdc.ir`
-- `POST /api/v1/comments/action`: confirm a signed, time-limited Telegram approve/reject action
+- `POST /api/v1/comments/action`: confirm a signed, time-limited Telegram approve/reject action or submit a signed public reply to an approved comment
 - `POST /api/v1/contact`: submit one of the five public contact request types; CORS is restricted to `https://noysdc.ir`
 
 
