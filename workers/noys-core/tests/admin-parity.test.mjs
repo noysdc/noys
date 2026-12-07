@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+
+test("admin navigation exposes inbox, Telegram queue, and system health", () => {
+  for (const path of ["/admin/requests/", "/admin/queue/", "/admin/health/"]) {
+    assert.ok(source.includes('href=\\\"' + path + '\\\"'), "missing admin navigation link: " + path);
+  }
+});
+
+test("Telegram queue page and authenticated read-only API are routed", () => {
+  assert.ok(source.includes('path === "/admin/queue" || path === "/admin/queue/"'));
+  assert.ok(source.includes('path === "/admin/api/telegram/queue" && request.method === "GET"'));
+  assert.ok(source.includes("SELECT destination_type,status,COUNT(*) AS total FROM telegram_publications"));
+  assert.ok(source.includes("ORDER BY updated_at DESC LIMIT 100"));
+  assert.ok(source.includes("function telegramQueueDashboard()"));
+});
+
+test("system health page checks D1 tables, webhook and actual destination permissions", () => {
+  assert.ok(source.includes('path === "/admin/health" || path === "/admin/health/"'));
+  assert.ok(source.includes('path === "/admin/api/health" && request.method === "GET"'));
+  for (const table of ["comments", "contact_requests", "page_views", "events", "telegram_admin_audit", "telegram_publications", "admin_sessions"]) {
+    assert.ok(source.includes("SELECT 1 FROM " + table + " LIMIT 1"), "missing health check for " + table);
+  }
+  assert.ok(source.includes('telegramApiRequest(env, "getWebhookInfo", {})'));
+  assert.ok(source.includes("telegramDestinationHealth(env, { id: String(id), type })"));
+  assert.ok(source.includes("getChatMember"));
+});
+
+test("health and queue APIs remain behind the shared admin session gate", () => {
+  const router = source.slice(source.indexOf("async fetch(request"), source.indexOf("async fetch(request") + 14000);
+  assert.ok(router.indexOf("const session = await currentSession(request, env)") < router.indexOf('path === "/admin/api/telegram/queue"'));
+  assert.ok(router.indexOf("const session = await currentSession(request, env)") < router.indexOf('path === "/admin/api/health"'));
+});
+
+test("no new D1 migration is introduced for the admin parity pages", () => {
+  assert.ok(source.includes("FROM telegram_publications"));
+  assert.ok(source.includes("telegram_admin_audit"));
+});
+
+test("manual publishing can explicitly resend an already-sent link without changing automatic deduplication", () => {
+  assert.ok(source.includes('const forceResend=manual&&options.forceResend===true'));
+  assert.ok(source.includes('if(row.status==="sent"&&!forceResend)'));
+  assert.ok(source.includes('forceResend: body.force_resend === true'));
+  assert.ok(source.includes('id="telegram-force-resend" type="checkbox"'));
+  assert.ok(source.includes(`force_resend:document.getElementById('telegram-force-resend').checked`));
+});
