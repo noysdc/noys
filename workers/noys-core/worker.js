@@ -1012,9 +1012,9 @@ async function handleTelegramCommand(update, env) {
     if (command === "start" || command === "help") {
       await send(help);
     } else if (command === "publish") {
-      const articleUrl = rawText.split(/\\s+/).slice(1).join(" ").trim();
+      const articleUrl = rawText.split(/\s+/).slice(1).join(" ").trim();
       if (!articleUrl) {
-        await send("برای ارسال فوری، لینک کامل مقاله را بعد از فرمان بفرست:\\n/publish https://noysdc.ir/article/");
+        await send("برای ارسال فوری، لینک کامل مقاله را بعد از فرمان بفرست:\n/publish https://noysdc.ir/article/");
       } else {
         const result = await runTelegramPublisher(env, { manual: true, entryUrl: articleUrl });
         await send([
@@ -1023,7 +1023,7 @@ async function handleTelegramCommand(update, env) {
           "خطا: " + telegramNumber(result.failed),
           "قبلاً ارسال‌شده: " + telegramNumber(result.already_sent),
           "مقصدهای تنظیم‌شده: " + telegramNumber(result.destinations)
-        ].join("\\n"));
+        ].join("\n"));
       }
     } else if (command === "stats") {
       const results = await Promise.allSettled([
@@ -1748,7 +1748,7 @@ async function runTelegramPublisher(env, options = {}){
  if(!manual&&env.TELEGRAM_AUTO_PUBLISH!=="true")return{skipped:"publishing_disabled"};
  if(!env.DB||!env.TELEGRAM_BOT_TOKEN)throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
  const dests=[env.TELEGRAM_CHANNEL_ID?{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}:null,env.TELEGRAM_GROUP_ID?{id:String(env.TELEGRAM_GROUP_ID),type:"group"}:null].filter(Boolean);
- if(!dests.length)return{skipped:"no_destinations"};
+ if(!dests.length){if(manual)throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");return{skipped:"no_destinations"}}
  const res=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Telegram-Publisher/1.0"}});
  if(!res.ok)throw new Error("NOYS RSS feed returned HTTP "+res.status);
  const feed=parseTelegramFeed(await res.text());if(!feed.length)throw new Error("NOYS RSS feed contains no publishable entries.");
@@ -1863,7 +1863,7 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "لینک مقاله معتبر نیست." }, 400); }
       try {
         const result = await runTelegramPublisher(env, { manual: true, entryUrl: body.url });
-        await telegramAudit(env, null, "manual_telegram_publish", null, null, "article", result.test_url, result.failed ? "partial" : (result.already_sent ? "already_sent" : "ok"), { sent: result.sent, failed: result.failed, already_sent: result.already_sent });
+        await telegramAudit(env, Date.now(), "manual_telegram_publish", null, null, "article", result.test_url, result.failed ? "partial" : (result.already_sent ? "already_sent" : "ok"), { sent: result.sent, failed: result.failed, already_sent: result.already_sent });
         return json({ ok: true, ...result });
       } catch (error) {
         console.error("NOYS manual Telegram publishing failed", String(error));
