@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import vm from "node:vm";
 import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft, substackDashboard } from "../substack.js";
 
 test("NOYS feed parser imports articles and excludes podcast entries and foreign links", () => {
@@ -40,5 +41,5 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('id="sb-preview-box"'));
   const script = page.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
-  assert.doesNotThrow(() => new Function(script[1]));
+  assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
 });
