@@ -842,13 +842,9 @@ function cookie(request, name) {
   return "";
 }
 async function isAdmin(request, env) {
-  const token = cookie(request, COOKIE_NAME);
-  if (!token || token.length > 128) return false;
-  const tokenHash = await hash(token);
-  const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?")
-    .bind(tokenHash, now).first();
-  return !!row;
+  // Reuse the canonical admin session validator used by the main dashboard.
+  // This keeps comments, inbox, and the rest of the admin area on one auth path.
+  return !!(await currentSession(request, env));
 }
 async function rateAllowed(request, env, knownIpHash) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";

@@ -37,3 +37,14 @@ test("admin and Telegram share the same inbox state transitions", () => {
   assert.ok(worker.includes('if (values.length) query = query.bind(...values)'));
   assert.ok(worker.includes('type:'));
 });
+
+test("comments and inbox admin routes reuse the canonical dashboard session validator", () => {
+  const start = worker.indexOf("async function isAdmin(request, env) {");
+  const end = worker.indexOf("\n}", start);
+  assert.ok(start >= 0 && end > start, "isAdmin helper must exist");
+  const helper = worker.slice(start, end + 2);
+  assert.match(helper, /currentSession\(request, env\)/);
+  assert.doesNotMatch(helper, /hash\(token\)|SELECT token_hash FROM admin_sessions/);
+  assert.ok(worker.includes('if (path === "/admin/comments" || path === "/admin/comments/")'));
+  assert.ok(worker.includes('if (path === "/admin/requests" || path === "/admin/requests/")'));
+});
