@@ -64,7 +64,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 
 ## Still pending
 - Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
-- Comment notification to Telegram is optional and requires Worker Secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Moderation is currently available in the authenticated NOYS admin panel; approve/reject buttons inside Telegram are a separate integration step and are not enabled yet.
+- Comment notifications to Telegram require Worker Secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. To enable expiring approve/reject links in each notification, also set `COMMENTS_ACTION_SECRET`. Each Telegram button opens a confirmation page; the moderation action is applied only after the owner confirms it. The authenticated NOYS admin panel remains available as a fallback.
 - Contact forms are not yet implemented.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 - Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
