@@ -16,6 +16,19 @@
   syncThemeColor();
   new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
+  /* ۲) نوار پایین موبایل: فقط کپی منوی اصلی؛ آیکون‌ها از HTML می‌آیند و دوباره ساخته نمی‌شوند. */
+  function buildTabbar() {
+    if (document.getElementById('lgTabbar')) return;
+    var src = document.querySelector('.nh-menu .nh-nav');
+    if (!src) return;
+
+    var bar = src.cloneNode(true);
+    bar.id = 'lgTabbar';
+    bar.className = 'nh-nav lg-tabbar';
+    bar.setAttribute('aria-label', 'ناوبری پایین');
+    document.body.appendChild(bar);
+  }
+
   /* ۳) پخش/توقف روی نوار پلیر شناور */
   function enhancePlayer() {
     var fp = document.getElementById('noysFloatingPlayer');
@@ -82,7 +95,7 @@
     });
   }
 
-  function init() { enhancePlayer(); watchWrapper(); }
+  function init() { buildTabbar(); enhancePlayer(); watchWrapper(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
