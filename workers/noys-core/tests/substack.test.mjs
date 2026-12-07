@@ -87,7 +87,7 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('data-delete='));
   assert.ok(page.includes('/admin/api/substack/delete'));
   assert.ok(page.includes('"text/html":new Blob'));
-  const script = page.match(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/);
+  const script = page.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
 });
