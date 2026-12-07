@@ -56,7 +56,7 @@ test("group moderation blocks links from non-owner and duplicate messages", () =
   assert.match(source, /now - 600/);
 });
 test("automatic article cadence is one per 24 hours while podcast entries bypass the interval", () => {
-  assert.match(worker, /lastArticleSentAt>now-86400/);
+  assert.ok(worker.includes("lastArticleSentAt > now - 86400"));
   assert.ok(worker.includes('x.kind==="podcast"'));
   assert.match(worker, /sendTelegramPoll/);
 });
