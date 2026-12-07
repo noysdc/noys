@@ -254,11 +254,10 @@ html[data-theme="dark"] .noys-world-heading p{color:var(--nh-muted) !important}
     </div>
 
     <nav class="nh-nav" aria-label="منوی اصلی">
-      <a href="{{ site.baseurl }}/" class="{% if page.url == '/' or page.url contains '/page/' %}is-active{% endif %}"><i class="fa fa-home" aria-hidden="true"></i><span>مجله</span></a>
+      <a href="{{ site.baseurl }}/" class="{% if page.url == '/' or page.url contains '/page/' %}is-active{% endif %}"><i class="fa fa-newspaper-o" aria-hidden="true"></i><span>مجله</span></a>
       <a href="{{ site.baseurl }}/podcast/" class="{% if page.url contains '/podcast/' %}is-active{% endif %}"><i class="fa fa-podcast" aria-hidden="true"></i><span>پادکست</span></a>
       <a href="{{ site.baseurl }}/series/" class="{% if page.url contains '/series/' %}is-active{% endif %}"><i class="fa fa-folder-open-o" aria-hidden="true"></i><span>پرونده‌ها</span></a>
       <a href="{{ site.baseurl }}/contact/?request=general_contact" data-contact-nav="message" class="{% if page.url contains '/contact/' %}is-active{% endif %}"><i class="fa fa-commenting-o" aria-hidden="true"></i><span>ارسال پیام</span></a>
-      <a href="{{ site.baseurl }}/contact/?request=topic_suggestion" data-contact-nav="suggestion"><i class="fa fa-lightbulb-o" aria-hidden="true"></i><span>پیشنهاد</span></a>
     </nav>
   </div>
 </div>
