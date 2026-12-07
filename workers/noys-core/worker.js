@@ -900,11 +900,26 @@ async function notifyTelegram(env, comment) {
     // A Telegram outage must never undo a successfully stored comment.
   }
 }
+async function notifyTelegramReplyPrompt(env, comment) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.COMMENTS_ACTION_SECRET) return;
+  const replyUrl = await actionUrl(comment.id, "reply", env);
+  const message = ["دیدگاه تأیید شد.", "نام: " + comment.author_name, "مقاله: " + comment.page_path, "", "برای نوشتن پاسخ عمومی، دکمه زیر را بزنید:"].join("\n");
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "پاسخ به دیدگاه", url: replyUrl }]] } }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) console.error("NOYS comment reply prompt failed", response.status, result?.description || "Telegram API error");
+  } catch (error) { console.error("NOYS comment reply prompt failed", String(error)); }
+}
+
 async function commentAction(request, env) {
   const url = new URL(request.url);
   const payload = url.searchParams.get("payload") || "";
   const signature = url.searchParams.get("sig") || "";
-  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject)\.\d+$/.test(payload) || !signature) {
+  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject|reply)\.\d+$/.test(payload) || !signature) {
     return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
   }
   const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
