@@ -16,15 +16,31 @@ layout: main
   <span class="podcast-episode-date">{{ page.date | date: '%Y/%m/%d' }}</span>
 
   {% if page.podcast_audio and page.podcast_audio != "" %}
-  <button
-    class="podcast-play-btn podcast-episode-play-btn"
-    type="button"
-    onclick='NOYS_PLAY_PODCAST({
-      audio: {{ page.podcast_audio | jsonify }},
-      title: {{ page.title | jsonify }},
-      cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify }}
-    })'
-  >▶ پخش این اپیزود</button>
+    {% assign noys_episode_id = page.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+    {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
+    <div class="podcast-rabthost-episode-wrap">
+      <iframe
+        class="podcast-rabthost-episode-embed"
+        src="https://rabt.host/embed/episode/{{ noys_episode_id }}"
+        width="100%"
+        height="190"
+        frameborder="0"
+        allow="autoplay"
+        loading="lazy"
+        title="{{ page.title | escape }}"
+      ></iframe>
+    </div>
+    {% else %}
+    <button
+      class="podcast-play-btn podcast-episode-play-btn"
+      type="button"
+      onclick='NOYS_PLAY_PODCAST({
+        audio: {{ page.podcast_audio | jsonify }},
+        title: {{ page.title | jsonify }},
+        cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify }}
+      })'
+    >▶ پخش این اپیزود</button>
+    {% endif %}
   {% endif %}
 
   <div class="podcast-episode-shownotes">
@@ -97,6 +113,21 @@ layout: main
     font-size: 13px;
     color: #999;
     margin-bottom: 18px;
+  }
+
+  .podcast-rabthost-episode-wrap {
+    width: 100%;
+    margin: 0 0 26px;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .podcast-rabthost-episode-embed {
+    display: block;
+    width: 100%;
+    height: 190px;
+    border: 0;
+    background: transparent;
   }
 
   .podcast-episode-play-btn {
