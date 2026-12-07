@@ -900,7 +900,8 @@ async function telegramReplyMarker(id, env) {
   const expires = Math.floor(Date.now() / 1000) + 30 * 60;
   const payload = "reply." + Number(id).toString(36) + "." + expires.toString(36);
   const signature = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0, 22);
-  return "[noys-reply:" + payload.slice(6) + ":" + signature + "]";
+  const [, id36, expires36] = payload.split(".");
+  return "[noys-reply:" + id36 + ":" + expires36 + ":" + signature + "]";
 }
 async function telegramAnswerCallback(env, callbackId, message, alert=false) {
   if (!callbackId) return;
@@ -961,7 +962,7 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
-  const match = data.match(/^n\.([0-9a-z]+)\.([arp hu])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
+  const match = data.match(/^n\.([0-9a-z]+)\.([arphu])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
   if (!match || !env.COMMENTS_ACTION_SECRET || !env.DB) {
     await telegramAnswerCallback(env, q.id, "دکمه معتبر نیست یا تنظیمات کامل نیست.", true);
     return;
