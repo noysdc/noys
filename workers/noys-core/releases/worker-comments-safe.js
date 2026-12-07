@@ -1,0 +1,1089 @@
+const SESSION_TTL = 12 * 60 * 60;
+const LOGIN_WINDOW = 15 * 60;
+const IP_LIMIT = 5;
+const GLOBAL_LIMIT = 30;
+const COOKIE_NAME = "__Host-noys_admin";
+
+const encoder = new TextEncoder();
+const DASHBOARD_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>داشبورد مدیریتی | NOYS</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--red:#ff8b8b}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:.4px}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0}.nav-title{font-size:10px;color:#737a80;margin:0 10px 8px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2;display:flex;gap:10px;align-items:center}.nav a.active,.nav a:hover{background:#2b2d2b;color:#fff}.nav a.active{box-shadow:inset -3px 0 var(--yellow)}.nav .ico{width:20px;text-align:center;color:var(--yellow)}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0;font-weight:800}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:9px;align-items:center}.pill{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:9px;color:#d9dddf;font:inherit}.avatar{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:#35383a;color:var(--yellow);font-weight:bold}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:20px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.metric-icon{width:30px;height:30px;border-radius:9px;background:#303022;color:var(--yellow);display:grid;place-items:center}.metric{font-size:27px;font-weight:800;line-height:1.3;margin:14px 0 4px;direction:ltr;text-align:right}.delta{font-size:11px;color:var(--green)}.muted{color:var(--muted)}.section{margin-top:20px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.chart-card{padding:20px}.chart{width:100%;height:210px;display:block}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-left:6px}.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td strong{font-weight:700}.status{display:inline-flex;padding:3px 9px;border-radius:20px;background:#1e3428;color:var(--green);font-size:10px}.status.wait{background:#34301b;color:#e9d875}.source{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.bar{height:5px;background:#34383b;border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:9px}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.nav-title,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.nav a span:last-child{display:none}.main{padding:22px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}\n@media(max-width:480px){.top{align-items:flex-start;flex-direction:column}.actions{width:100%;justify-content:space-between}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}.chart{height:165px}.side{overflow:hidden}.nav{min-width:0}.brand{font-size:16px}.mark{width:32px;height:32px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body>\n<div class=\"shell\">\n<aside class=\"side\">\n<a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a>\n<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a class=\"active\" href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/#overview-top-body\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/#podcast-metrics\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/#overview-sources\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a></nav>\n<div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>گزارش زنده و حریم خصوصی‌محور</div>\n</aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / ANALYTICS</div><h1>نمای کلی عملکرد</h1><div class=\"sub\">نمایی از وضعیت بازدید و تعامل مخاطبان</div></div><div class=\"actions\"><button id=\"analytics-export\" class=\"pill\" type=\"button\" disabled>خروجی CSV</button><span class=\"pill\">۳۰ روز گذشته⌄</span><span class=\"pill\" id=\"analytics-updated\">آخرین به‌روزرسانی: —</span><span class=\"avatar\">N</span></div></header>\n<div class=\"notice\">در حال دریافت آمار زنده از NOYS Core…</div>\n<section class=\"grid\" id=\"overview-metrics\">\n<article class=\"card\"><div class=\"metric-top\"><span>بازدید صفحه</span><span class=\"metric-icon\">▤</span></div><div class=\"metric\">—</div><div class=\"sub\">در بازه‌ی انتخاب‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>بازدیدکنندگان</span><span class=\"metric-icon\">◉</span></div><div class=\"metric\">—</div><div class=\"sub\">برآورد یکتای بازدیدکننده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>شروع پخش</span><span class=\"metric-icon\">▶</span></div><div class=\"metric\">—</div><div class=\"sub\">پخش‌های ثبت‌شده</div></article>\n<article class=\"card\"><div class=\"metric-top\"><span>کلیک تبلیغات</span><span class=\"metric-icon\">↗</span></div><div class=\"metric\">—</div><div class=\"sub\">کلیک‌های معتبر ثبت‌شده</div></article>\n</section>\n<section class=\"section card chart-card\"><div class=\"section-head\"><h2>روند بازدید</h2><span class=\"sub\">روزانه · داده پس از اتصال نمایش داده می‌شود</span></div><svg class=\"chart\" viewBox=\"0 0 900 220\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"جایگاه نمودار روند بازدید\"><g stroke=\"#303438\" stroke-width=\"1\"><path d=\"M0 35H900M0 85H900M0 135H900M0 185H900\"/></g><path d=\"M0 185 L900 185\" stroke=\"#555\" stroke-dasharray=\"4 6\" fill=\"none\"/><text x=\"450\" y=\"112\" fill=\"#8e969c\" font-size=\"15\" text-anchor=\"middle\">در حال دریافت داده‌های نمودار…</text></svg><div class=\"legend\"><span><i class=\"dot\"></i>بازدید صفحه</span><span>مقایسه با دوره‌ی قبل</span></div></section>\n<section class=\"section two\">\n<div class=\"card\"><div class=\"section-head\"><h2>محتوای پربازدید</h2><a class=\"sub\" href=\"#\">مشاهده همه</a></div><div class=\"table-wrap\"><table><thead><tr><th>عنوان</th><th>نوع</th><th>بازدید</th><th>وضعیت</th></tr></thead><tbody id=\"overview-top-body\"><tr><td colspan=\"4\" class=\"muted\">در انتظار دریافت داده…</td></tr></tbody></table></div></div>\n<div class=\"card\" id=\"overview-sources\"><div class=\"section-head\"><h2>منابع ورودی</h2><span class=\"sub\">سهم بازدید</span></div><div class=\"source\"><span>جست‌وجو</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>شبکه‌های اجتماعی</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>ورود مستقیم</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div><div class=\"source\"><span>سایر منابع</span><b>—</b></div><div class=\"bar\"><i style=\"width:0%\"></i></div></div>\n</section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">آمار از NOYS Core و دیتابیس اختصاصی دریافت می‌شود. شناسه‌های مخاطبان به‌صورت ناشناس نگهداری می‌شوند.</p>\n</main></div>\n</body></html>";
+const ADS_HTML = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\">\n<title>مدیریت تبلیغات | NOYS</title>\n<style>\n:root{color-scheme:dark;--bg:#101112;--panel:#191b1d;--panel2:#202326;--line:#303438;--muted:#9ba1a6;--text:#f3f4f4;--yellow:#fff200;--green:#76d6a0;--amber:#e9d875}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 'Vazirmatn RD',sans-serif}a{color:inherit;text-decoration:none}.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}.side{background:#151719;border-left:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800}.mark{width:38px;height:38px;border-radius:12px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:900}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:10px;color:#b9bec2}.nav a.active{background:#2b2d2b;color:#fff;box-shadow:inset -3px 0 var(--yellow)}.ico{color:var(--yellow);display:inline-block;width:24px}.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:11px}.main{padding:30px clamp(18px,4vw,52px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.eyebrow{color:var(--yellow);font-size:11px}.top h1{font-size:25px;margin:3px 0}.sub{color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:9px;color:#e5e7e8;font:inherit}.btn.primary{background:var(--yellow);color:#111;border-color:var(--yellow);font-weight:700}.notice{background:#252516;border:1px solid #625f20;color:#e7e2a2;border-radius:11px;padding:10px 14px;margin-bottom:18px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.k{color:var(--muted);font-size:12px}.v{font-size:25px;font-weight:800;margin-top:6px}.section{margin-top:20px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.campaign{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(240px,1fr) auto;gap:18px;align-items:center}.campaign-title{font-size:16px;font-weight:800}.campaign-meta{font-size:11px;color:var(--muted);margin-top:3px}.badge{display:inline-flex;border-radius:20px;padding:3px 9px;font-size:10px;background:#1e3428;color:var(--green)}.badge.pending{background:#34301b;color:var(--amber)}.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.slot{border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:#c3c8cb;font-size:10px}.slot.on{border-color:#59612b;color:#e8e17d;background:#29291b}.actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:10px;color:var(--muted);margin-top:18px}\n@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:12px 16px;flex-direction:row;align-items:center;gap:15px;border-left:0;border-bottom:1px solid var(--line)}.brand small,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px}.main{padding:22px 16px}.campaign{grid-template-columns:1fr 1fr}.campaign .actions{grid-column:1/-1}}\n@media(max-width:520px){.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}.campaign{grid-template-columns:1fr}.campaign .actions{grid-column:auto}.top h1{font-size:21px}}\n\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}\n:root{--bg:#090b12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);--line:rgba(255,255,255,.13);--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}\nhtml,body{min-height:100%}\nbody{font-family:'Vazirmatn RD',sans-serif!important;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.22),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.09),transparent 32%),#090b12!important}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%),linear-gradient(135deg,rgba(255,255,255,.018),transparent 55%)}\n.side,.card,.pill,.btn,.notice,.slot,.nav a,.avatar{background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055)}\n.side{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.10)!important}\n.card{border-radius:18px!important}\n.nav a.active,.nav a:hover{background:rgba(255,242,0,.11)!important;border-color:rgba(255,242,0,.25)!important}\n.notice{background:rgba(255,242,0,.075)!important;border-color:rgba(255,242,0,.24)!important;color:#f3edb1!important}\n.brand-logo{display:block;width:148px;height:auto;max-height:48px;object-fit:contain;filter:brightness(0) invert(1)}\n.metric-icon{background:rgba(255,242,0,.10)!important;border:1px solid rgba(255,242,0,.18)}\ninput{font-family:'Vazirmatn RD',sans-serif!important;background:rgba(0,0,0,.22)!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(14px)}\nbutton{font-family:'Vazirmatn RD',sans-serif!important}\na,button{transition:background .2s ease,border-color .2s ease,transform .2s ease}\n.btn:hover,.pill:hover{border-color:rgba(255,242,0,.35)!important}\n@media(max-width:900px){.side{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.side,.card,.pill,.btn,.notice,.slot,.nav a{background:#171a23!important}}\n\n</style>\n</head>\n<body><div class=\"shell\">\n<aside class=\"side\"><a class=\"brand\" href=\"/admin/\"><img class=\"brand-logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\"></a><nav class=\"nav\"><a href=\"/admin/\"><span class=\"ico\">▦</span>نمای کلی</a><a class=\"active\" href=\"/admin/ads/\"><span class=\"ico\">▣</span>تبلیغات</a><a href=\"/admin/#overview-top-body\"><span class=\"ico\">◉</span>محتوا</a><a href=\"/admin/#podcast-metrics\"><span class=\"ico\">♫</span>پادکست</a><a href=\"#\"><span class=\"ico\">⚙</span>تنظیمات</a></nav><div class=\"side-foot\">NOYS · پنل خصوصی مدیریت<br>گزارش زنده و حریم خصوصی‌محور</div></aside>\n<main class=\"main\">\n<header class=\"top\"><div><div class=\"eyebrow\">NOYS / CAMPAIGNS</div><h1>مدیریت تبلیغات</h1><div class=\"sub\">مدیریت کمپین‌ها، جایگاه‌ها و عملکرد تبلیغات</div></div><div class=\"actions\"><a class=\"btn\" href=\"https://github.com/noysdc/noys/blob/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">نمونه تنظیم کمپین</a><a class=\"btn primary\" href=\"https://github.com/noysdc/noys/new/master/_ads\" target=\"_blank\" rel=\"noopener\">＋ کمپین جدید</a><button id=\"ads-export\" class=\"btn\" type=\"button\" disabled>خروجی CSV</button></div></header>\n<div class=\"notice\">آمار عملکرد از رویدادهای ثبت‌شده در NOYS Core دریافت می‌شود. برای ساخت یا ویرایش کمپین، از فایل‌های تنظیمات سایت استفاده کنید.</div>\n<section class=\"stats\"><article class=\"card\"><div class=\"k\">کمپین‌های فعال</div><div class=\"v\">—</div><div class=\"sub\">از فایل‌های واقعی کمپین خوانده می‌شود</div></article><article class=\"card\"><div class=\"k\">نمایش تبلیغات</div><div class=\"v\">—</div><div class=\"sub\">پس از راه‌اندازی ثبت نمایش</div></article><article class=\"card\"><div class=\"k\">نرخ کلیک (CTR)</div><div class=\"v\">—</div><div class=\"sub\">کلیک معتبر ÷ نمایش معتبر</div></article></section>\n<section class=\"section\" id=\"ads-campaigns\"><div class=\"section-head\"><h2>کمپین‌ها</h2><span class=\"sub\">گزارش کمپین‌ها بر اساس رویدادهای ثبت‌شده</span><div class=\"actions\"><a class=\"btn\" href=\"#ads-performance\">مشاهده عملکرد</a><a class=\"btn\" href=\"https://github.com/noysdc/noys/edit/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">ویرایش کمپین</a></div></div><article class=\"card campaign\"><div><div class=\"campaign-title\">پرشین‌پاد <span class=\"badge\">فعال در فایل فعلی</span></div><div class=\"campaign-meta\">persianpod-intro · اولویت ۱۰ · فایل: _ads/persianpod.md</div><div class=\"slots\"><span class=\"slot on\">صفحه اصلی</span><span class=\"slot on\">میانه مقاله</span><span class=\"slot on\">انتهای مقاله</span><span class=\"slot on\">فهرست پادکست</span><span class=\"slot\">فوتر</span><span class=\"slot\">صفحه پادکست</span><span class=\"slot\">صفحه پرونده‌ها</span></div></div><div><div class=\"k\">آمار عملکرد</div><div class=\"v\">—</div><div class=\"sub\">نمایش: — &nbsp; کلیک: — &nbsp; CTR: —</div></div><div class=\"actions\"><a class=\"btn\" href=\"#ads-performance\">مشاهده جزئیات</a><a class=\"btn\" href=\"https://github.com/noysdc/noys/edit/master/_ads/persianpod.md\" target=\"_blank\" rel=\"noopener\">ویرایش کمپین</a></div></article></section>\n<section class=\"section card\" id=\"ads-performance\"><div class=\"section-head\"><h2>عملکرد جایگاه‌ها</h2><span class=\"sub\">پس از ثبت رویدادها فعال می‌شود</span></div><div class=\"table-wrap\"><table><thead><tr><th>جایگاه</th><th>محل نمایش</th><th>نمایش</th><th>کلیک</th><th>CTR</th></tr></thead><tbody><tr><td>homepage-feed</td><td>فید صفحه اصلی</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-middle</td><td>میانه مقاله بلند</td><td>—</td><td>—</td><td>—</td></tr><tr><td>article-after</td><td>انتهای مقاله</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-directory</td><td>فهرست پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>footer-banner</td><td>پیش از فوتر</td><td>—</td><td>—</td><td>—</td></tr><tr><td>podcast-page</td><td>صفحه پادکست</td><td>—</td><td>—</td><td>—</td></tr><tr><td>case-page</td><td>صفحه پرونده‌ها</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></section>\n<div class=\"footnote\"><a href=\"/admin/api/logout\" id=\"logout\">خروج از پنل</a></div><script>document.getElementById(\"logout\").addEventListener(\"click\",async e=>{e.preventDefault();await fetch(\"/admin/api/logout\",{method:\"POST\"});location.href=\"/admin/login/\"});</script><p class=\"footnote\">وضعیت کمپین از Front Matter فایل‌ها خوانده خواهد شد. برای ثبت آمار، نمایش واقعی باید با معیار قابل مشاهده بودن سنجیده شود و کلیک‌ها از مسیر امن Worker عبور کنند.</p>\n</main></div></body></html>";
+
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+function html(body, status = 200) {
+  return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src https://noysdc.ir data:; font-src https://noysdc.ir; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+}
+function redirect(path, status = 303) {
+  return new Response(null, { status, headers: { location: path, "cache-control": "no-store" } });
+}
+function b64url(bytes) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return b64url(new Uint8Array(digest));
+}
+async function hmac(value, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value))));
+}
+function safeEqual(a, b) {
+  const aa = encoder.encode(a), bb = encoder.encode(b);
+  let diff = aa.length ^ bb.length;
+  const n = Math.max(aa.length, bb.length);
+  for (let i = 0; i < n; i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+function getCookie(request, name) {
+  const raw = request.headers.get("cookie") || "";
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > -1 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return "";
+}
+function originIsValid(request) {
+  const origin = request.headers.get("origin");
+  return typeof origin === "string" && origin === new URL(request.url).origin;
+}
+async function rateState(db, scope, keyHash, now) {
+  const row = await db.prepare("SELECT window_start, attempts, locked_until FROM auth_attempts WHERE scope=? AND key_hash=?").bind(scope, keyHash).first();
+  if (!row || now - row.window_start >= LOGIN_WINDOW) return { blocked: false, attempts: 0 };
+  return { blocked: row.locked_until > now, attempts: row.attempts };
+}
+async function recordFailure(db, scope, keyHash, now, limit) {
+  await db.prepare(`INSERT INTO auth_attempts(scope,key_hash,window_start,attempts,locked_until)
+    VALUES(?,?,?,1,?)
+    ON CONFLICT(scope,key_hash) DO UPDATE SET
+      attempts=CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN 1 ELSE auth_attempts.attempts+1 END,
+      window_start=CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN excluded.window_start ELSE auth_attempts.window_start END,
+      locked_until=CASE WHEN (CASE WHEN excluded.window_start-auth_attempts.window_start>=? THEN 1 ELSE auth_attempts.attempts+1 END)>=? THEN excluded.window_start+? ELSE auth_attempts.locked_until END`)
+    .bind(scope, keyHash, now, 0, LOGIN_WINDOW, LOGIN_WINDOW, LOGIN_WINDOW, limit, LOGIN_WINDOW).run();
+}
+async function currentSession(request, env) {
+  const token = getCookie(request, COOKIE_NAME);
+  if (!token || token.length > 128) return null;
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT token_hash, expires_at FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash, now).first();
+  if (!row) return null;
+  await env.DB.prepare("UPDATE admin_sessions SET last_seen_at=? WHERE token_hash=?").bind(now, tokenHash).run();
+  return { tokenHash, expiresAt: row.expires_at };
+}
+function loginPage() {
+  return html("<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex,nofollow\">\n<title>ورود مدیریت | NOYS</title>\n<style>\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}\n@font-face{font-family:'Vazirmatn RD';src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 8%,rgba(90,105,190,.25),transparent 38%),radial-gradient(ellipse at 88% 85%,rgba(255,242,0,.10),transparent 32%),#090b12;color:#f5f6fa;font:14px/2 'Vazirmatn RD',sans-serif}\nbody:before{content:\"\";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.055),transparent 26%)}\n.box{position:relative;width:min(92vw,420px);padding:38px 34px;border-radius:26px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.065);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 24px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);text-align:center}\n.logo{display:block;width:min(210px,75%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 24px;filter:brightness(0) invert(1)}\n.muted{color:#a8adbb;font-size:12px}\nh1{font-size:22px;margin:0 0 4px;font-weight:800}\nlabel{display:block;text-align:right;margin:24px 0 7px}\ninput{width:100%;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.22);color:white;font:22px 'Vazirmatn RD',sans-serif;letter-spacing:7px;text-align:center;outline:none}\ninput:focus{border-color:rgba(255,242,0,.6);box-shadow:0 0 0 3px rgba(255,242,0,.10)}\nbutton{width:100%;margin-top:17px;padding:12px;border:1px solid rgba(255,242,0,.55);border-radius:13px;background:rgba(255,242,0,.94);color:#111;font:700 15px 'Vazirmatn RD',sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(255,242,0,.12)}\nbutton:hover{transform:translateY(-1px);background:#fff76b}\n.error{color:#ff9999;min-height:25px;font-size:12px;margin-top:8px}\n@media(max-width:480px){.box{padding:30px 22px;border-radius:22px}}\n@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.box{background:#171a23}}\n</style>\n</head>\n<body>\n<main class=\"box\">\n<img class=\"logo\" src=\"https://noysdc.ir/assets/img/template/noys-logo-wordmark.png\" alt=\"NOYS\">\n<h1>ورود به پنل مدیریت</h1>\n<div class=\"muted\">دسترسی خصوصی · NOYS Core</div>\n<form id=\"f\">\n<label for=\"pin\">کد امنیتی هشت‌رقمی</label>\n<input id=\"pin\" name=\"pin\" type=\"password\" inputmode=\"numeric\" pattern=\"[0-9]{8}\" maxlength=\"8\" autocomplete=\"one-time-code\" required>\n<div class=\"error\" id=\"err\" role=\"alert\"></div>\n<button type=\"submit\">ورود به پنل</button>\n</form>\n</main>\n<script>document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pin=document.getElementById('pin').value;const err=document.getElementById('err');err.textContent='';try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد');location.replace('/admin/')}catch(x){err.textContent=x.message;document.getElementById('pin').value=''}});</script>\n</body></html>");
+}
+
+
+const ANALYTICS_ORIGIN = "https://noysdc.ir";
+function analyticsLabel(value, max = 100) {
+  if (typeof value !== "string") return null;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+  return cleaned || null;
+}
+async function readLimitedJson(request, maxBytes) {
+  const reader = request.body && request.body.getReader ? request.body.getReader() : null;
+  if (!reader) {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) throw new RangeError("payload too large");
+    return JSON.parse(raw);
+  }
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch (_) {}
+      throw new RangeError("payload too large");
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function analyticsRateAllowed(request, env, limit) {
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  if (!ip) return true;
+  const ipHash = await hmac("analytics-ip:" + ip, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "INSERT INTO analytics_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "request_count=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN 1 ELSE analytics_rate_limits.request_count+1 END, " +
+    "window_start=CASE WHEN excluded.window_start-analytics_rate_limits.window_start>=60 THEN excluded.window_start ELSE analytics_rate_limits.window_start END " +
+    "RETURNING request_count"
+  ).bind(ipHash, now).first();
+  return Number(row?.request_count || 0) <= limit;
+}
+async function analyticsPageView(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const cors = {
+    "access-control-allow-origin": ANALYTICS_ORIGIN,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "Analytics is not configured" }, 503, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
+  let body;
+  try { body = await readLimitedJson(request, 4096); }
+  catch (error) {
+    if (error instanceof RangeError) return json({ error: "Payload too large" }, 413, cors);
+    return json({ error: "Invalid payload" }, 400, cors);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
+  const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  const path = analyticsLabel(body.path, 300);
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(visitorId) || !/^[A-Za-z0-9-]{16,64}$/.test(sessionId) ||
+      !path || !path.startsWith("/") || path.includes("?") || path.includes("#") || path.startsWith("//")) {
+    return json({ error: "Invalid event fields" }, 400, cors);
+  }
+  let referrerHost = analyticsLabel(body.referrer_host, 253);
+  if (referrerHost && (!/^[a-z0-9.-]+$/i.test(referrerHost) || ["noysdc.ir", "www.noysdc.ir"].includes(referrerHost.toLowerCase()))) referrerHost = null;
+  const source = analyticsLabel(body.utm_source, 100);
+  const medium = analyticsLabel(body.utm_medium, 100);
+  const campaign = analyticsLabel(body.utm_campaign, 120);
+  const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
+  const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    if (!await analyticsRateAllowed(request, env, 180)) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
+    await env.DB.prepare("INSERT INTO page_views(occurred_at,visitor_hash,session_hash,path,referrer_host,utm_source,utm_medium,utm_campaign) VALUES(?,?,?,?,?,?,?,?)")
+      .bind(now, visitorHash, sessionHash, path, referrerHost, source, medium, campaign).run();
+  } catch {
+    return json({ error: "Event could not be stored" }, 503, cors);
+  }
+  return json({ ok: true }, 202, cors);
+}
+
+
+const ANALYTICS_EVENT_TYPES = new Set(["audio_play", "audio_progress", "search_used", "ad_impression", "ad_click"]);
+const EVENT_METADATA_KEYS = new Set(["player", "source", "duration_bucket", "query_length_bucket", "listened_seconds_bucket"]);
+const AD_PLACEMENTS = new Set(["homepage-feed", "article-middle", "article-after", "podcast-directory", "podcast-page", "case-page", "footer-banner"]);
+async function analyticsEvent(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ANALYTICS_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const cors = {
+    "access-control-allow-origin": ANALYTICS_ORIGIN,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "Analytics is not configured" }, 503, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 4096) return json({ error: "Payload too large" }, 413, cors);
+  let body;
+  try { body = await readLimitedJson(request, 4096); }
+  catch (error) {
+    if (error instanceof RangeError) return json({ error: "Payload too large" }, 413, cors);
+    return json({ error: "Invalid payload" }, 400, cors);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payload" }, 400, cors);
+  const eventType = typeof body.event_type === "string" ? body.event_type : "";
+  const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : "";
+  const sessionId = typeof body.session_id === "string" ? body.session_id : "";
+  if (!ANALYTICS_EVENT_TYPES.has(eventType) ||
+      !/^[A-Za-z0-9-]{16,64}$/.test(visitorId) ||
+      !/^[A-Za-z0-9-]{16,64}$/.test(sessionId)) {
+    return json({ error: "Invalid event fields" }, 400, cors);
+  }
+  const contentId = analyticsLabel(body.content_id, 180);
+  const campaignId = (eventType === "ad_impression" || eventType === "ad_click") ? analyticsLabel(body.campaign_id, 80) : null;
+  const placement = (eventType === "ad_impression" || eventType === "ad_click") ? analyticsLabel(body.placement, 80) : null;
+  if ((eventType === "ad_impression" || eventType === "ad_click") &&
+      (!campaignId || !/^[a-z0-9][a-z0-9_-]{1,79}$/.test(campaignId) || !placement || !AD_PLACEMENTS.has(placement))) {
+    return json({ error: "Invalid advertising fields" }, 400, cors);
+  }
+  if ((eventType === "audio_play" || eventType === "audio_progress") &&
+      (!contentId || (!contentId.startsWith("/") || contentId.startsWith("//") || /[?#\\\u0000-\u001f\u007f]/.test(contentId)))) {
+    return json({ error: "Invalid content identifier" }, 400, cors);
+  }
+  let progress = null;
+  if (eventType === "audio_progress") {
+    progress = Number(body.progress_percent);
+    if (!Number.isInteger(progress) || progress < 1 || progress > 100) return json({ error: "Invalid progress" }, 400, cors);
+  }
+  let resultCount = null;
+  if (eventType === "search_used") {
+    resultCount = Number(body.result_count);
+    if (!Number.isInteger(resultCount) || resultCount < 0 || resultCount > 10000) return json({ error: "Invalid result count" }, 400, cors);
+  }
+  const metadata = {};
+  if (body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)) {
+    for (const [key, value] of Object.entries(body.metadata)) {
+      if (!EVENT_METADATA_KEYS.has(key)) continue;
+      if (typeof value === "string") metadata[key] = value.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 40);
+      else if (Number.isInteger(value) && value >= 0 && value <= 100000) metadata[key] = value;
+    }
+  }
+  const metadataJson = Object.keys(metadata).length ? JSON.stringify(metadata) : null;
+  const visitorHash = await hmac("visitor:" + visitorId, env.RATE_LIMIT_SECRET);
+  const sessionHash = await hmac("session:" + sessionId, env.RATE_LIMIT_SECRET);
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    if (!await analyticsRateAllowed(request, env, 90)) return json({ error: "Rate limit exceeded" }, 429, { ...cors, "retry-after": "60" });
+    await env.DB.prepare(
+      "INSERT INTO events(event_type,occurred_at,content_id,campaign_id,placement,progress_percent,result_count,visitor_hash,session_hash,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)"
+    ).bind(eventType, now, contentId, campaignId, placement, progress, resultCount, visitorHash, sessionHash, metadataJson).run();
+  } catch {
+    return json({ error: "Event could not be stored" }, 503, cors);
+  }
+  return json({ ok: true }, 202, cors);
+}
+
+async function analyticsOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const now = Math.floor(Date.now() / 1000);
+  const since = now - range * 86400;
+  try {
+    const queries = await Promise.allSettled([
+      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%'").bind(since).first(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
+      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
+      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END ORDER BY views DESC LIMIT 6").bind(since).all()
+    ]);
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const daily = queries[1].status === "fulfilled" ? queries[1].value : { results: [] };
+    const topPages = queries[2].status === "fulfilled" ? queries[2].value : { results: [] };
+    const sources = queries[3].status === "fulfilled" ? queries[3].value : { results: [] };
+    const totalViews = Number(totals.total_views || 0);
+    return json({
+      range,
+      updated_at: now,
+      total_views: totalViews,
+      unique_visitors: Number(totals.unique_visitors || 0),
+      pages_count: Number(totals.pages_count || 0),
+      average_per_day: Math.round((totalViews / range) * 10) / 10,
+      daily: daily.results || [],
+      top_pages: topPages.results || [],
+      sources: sources.results || [],
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
+    }, 200, { "cache-control": "no-store" });
+  } catch (error) {
+    console.error("NOYS analytics overview query failed", error);
+    return json({ error: "آمار در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+
+
+
+
+
+function adsMonthBounds(value) {
+  const month = String(value || "");
+  const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+  if (!match) return null;
+  const year = Number(match[1]), monthNumber = Number(match[2]);
+  const start = Math.floor(Date.UTC(year, monthNumber - 1, 1) / 1000);
+  const end = Math.floor(Date.UTC(year, monthNumber, 1) / 1000);
+  return { month, start, end, start_date: month + "-01", end_date: new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10) };
+}
+
+async function analyticsAdsMonthlyReport(request, env) {
+  const url = new URL(request.url);
+  const month = url.searchParams.get("month") || new Date().toISOString().slice(0, 7);
+  const bounds = adsMonthBounds(month);
+  if (!bounds) return json({ error: "ماه باید با قالب YYYY-MM ارسال شود." }, 400, { "cache-control": "no-store" });
+  try {
+    const queries = await Promise.allSettled([
+      env.DB.prepare("SELECT SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<?").bind(bounds.start, bounds.end).first(),
+      env.DB.prepare("SELECT campaign_id, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY campaign_id ORDER BY impressions DESC, clicks DESC, campaign_id ASC").bind(bounds.start, bounds.end).all(),
+      env.DB.prepare("SELECT placement, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY placement ORDER BY impressions DESC, placement ASC").bind(bounds.start, bounds.end).all(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? AND occurred_at<? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(bounds.start, bounds.end).all()
+    ]);
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const withCtr = result => (result.status === "fulfilled" ? (result.value?.results || []) : []).map(row => {
+      const impressions = Number(row.impressions || 0), clicks = Number(row.clicks || 0);
+      return { ...row, impressions, clicks, ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0 };
+    });
+    const impressions = Number(totals.impressions || 0), clicks = Number(totals.clicks || 0);
+    return json({
+      month: bounds.month, start_date: bounds.start_date, end_date: bounds.end_date,
+      updated_at: Math.floor(Date.now() / 1000), impressions, clicks,
+      ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0,
+      by_campaign: withCtr(queries[1]), by_placement: withCtr(queries[2]),
+      daily: withCtr(queries[3]),
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
+    }, 200, { "cache-control": "no-store" });
+  } catch (error) {
+    console.error("NOYS monthly advertising report failed", error);
+    return json({ error: "گزارش ماهانه تبلیغات در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+async function analyticsAdsMonthlyCsvExport(request, env) {
+  const response = await analyticsAdsMonthlyReport(request, env);
+  const data = await response.json();
+  if (!response.ok) return json({ error: data.error || "گزارش ماهانه آماده نیست." }, response.status);
+  const csvCell = value => {
+    let cell = String(value ?? "");
+    if (/^[=+@-]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  };
+  const rows = [
+    ["نوع گزارش","ماه","کمپین","جایگاه","نمایش","کلیک","CTR","تاریخ"],
+    ["خلاصه",data.month,"","",data.impressions,data.clicks,String(data.ctr) + "%",""],
+    ...(data.by_campaign || []).map(item => ["کمپین",data.month,item.campaign_id,"",item.impressions,item.clicks,String(item.ctr) + "%",""]),
+    ...(data.by_placement || []).map(item => ["جایگاه",data.month,"",item.placement,item.impressions,item.clicks,String(item.ctr) + "%",""]),
+    ...(data.daily || []).map(item => ["روزانه",data.month,"","",item.impressions,item.clicks,String(item.ctr) + "%",item.day])
+  ];
+  const body = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": 'attachment; filename="noys-ads-month-' + data.month + '.csv"',
+      "cache-control": "no-store", "x-content-type-options": "nosniff"
+    }
+  });
+}
+
+async function analyticsAdsOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const since = Math.floor(Date.now() / 1000) - range * 86400;
+  try {
+    const queries = await Promise.allSettled([
+      env.DB.prepare("SELECT SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT campaign_id, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY campaign_id ORDER BY impressions DESC, clicks DESC, campaign_id ASC").bind(since).all(),
+      env.DB.prepare("SELECT placement, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY placement ORDER BY impressions DESC, placement ASC").bind(since).all(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, SUM(CASE WHEN event_type='ad_impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type='ad_click' THEN 1 ELSE 0 END) AS clicks FROM events WHERE event_type IN ('ad_impression','ad_click') AND occurred_at>=? GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all()
+    ]);
+    if (queries[0].status !== "fulfilled") throw queries[0].reason;
+    const totals = queries[0].value || {};
+    const withCtr = result => {
+      const rows = result.status === "fulfilled" ? (result.value?.results || []) : [];
+      return rows.map(row => {
+        const shown = Number(row.impressions || 0);
+        const clicked = Number(row.clicks || 0);
+        return { ...row, impressions: shown, clicks: clicked, ctr: shown ? Math.round(clicked * 10000 / shown) / 100 : 0 };
+      });
+    };
+    const impressions = Number(totals.impressions || 0);
+    const clicks = Number(totals.clicks || 0);
+    return json({
+      range,
+      updated_at: Math.floor(Date.now() / 1000),
+      impressions,
+      clicks,
+      ctr: impressions ? Math.round(clicks * 10000 / impressions) / 100 : 0,
+      by_campaign: withCtr(queries[1]),
+      by_placement: withCtr(queries[2]),
+      daily: withCtr(queries[3]),
+      partial: queries.slice(1).some(item => item.status !== "fulfilled")
+    }, 200, { "cache-control": "no-store" });
+  } catch (error) {
+    console.error("NOYS analytics ads query failed", error);
+    return json({ error: "گزارش تبلیغات در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+
+
+async function analyticsPodcastOverview(request, env) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const since = Math.floor(Date.now() / 1000) - range * 86400;
+  try {
+    const [plays, listeners, searches, topEpisodes, milestones] = await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) AS total FROM events WHERE event_type='audio_play' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT COUNT(DISTINCT visitor_hash) AS total FROM events WHERE event_type='audio_play' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(AVG(result_count),0) AS average_results FROM events WHERE event_type='search_used' AND occurred_at>=?").bind(since).first(),
+      env.DB.prepare("SELECT content_id, COUNT(*) AS starts, COUNT(DISTINCT visitor_hash) AS listeners FROM events WHERE event_type='audio_play' AND occurred_at>=? GROUP BY content_id ORDER BY starts DESC, content_id ASC LIMIT 10").bind(since).all(),
+      env.DB.prepare("SELECT progress_percent, COUNT(*) AS events FROM events WHERE event_type='audio_progress' AND occurred_at>=? AND json_extract(metadata_json,'$.listened_seconds_bucket') IS NULL GROUP BY progress_percent ORDER BY progress_percent ASC").bind(since).all()
+    ]);
+    return json({
+      range,
+      updated_at: Math.floor(Date.now() / 1000),
+      audio_starts: Number(plays?.total || 0),
+      unique_listeners: Number(listeners?.total || 0),
+      listened_seconds: Number((await env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(metadata_json,'$.listened_seconds_bucket') AS INTEGER)),0) AS total FROM events WHERE event_type='audio_progress' AND occurred_at>=?").bind(since).first())?.total || 0),
+      searches: Number(searches?.total || 0),
+      average_search_results: Math.round(Number(searches?.average_results || 0) * 10) / 10,
+      top_episodes: topEpisodes.results || [],
+      listening_milestones: milestones.results || []
+    }, 200, { "cache-control": "no-store" });
+  } catch {
+    return json({ error: "گزارش پادکست در حال حاضر در دسترس نیست." }, 503, { "cache-control": "no-store" });
+  }
+}
+
+
+async function analyticsCsvExport(request, env, reportType) {
+  const url = new URL(request.url);
+  const requestedRange = Number(url.searchParams.get("range") || 30);
+  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const csvCell = value => {
+    let cell = String(value ?? "");
+    if (/^[=+@-]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  };
+  const rows = reportType === "ads"
+    ? [["بخش","کمپین","جایگاه","نمایش","کلیک","CTR","تاریخ"]]
+    : [["بخش","شاخص","مقدار","جزئیات"]];
+  try {
+    const response = reportType === "ads"
+      ? await analyticsAdsOverview(request, env)
+      : await analyticsOverview(request, env);
+    const data = await response.json();
+    if (!response.ok) return json({ error: data.error || "گزارش آماده نیست." }, response.status);
+    if (reportType === "ads") {
+      rows.push(["جمع کل","","",data.impressions,data.clicks,String(data.ctr) + "٪",""]);
+      (data.by_campaign || []).forEach(item => rows.push(["کمپین",item.campaign_id,"",item.impressions,item.clicks,String(item.ctr) + "٪",""]));
+      (data.by_placement || []).forEach(item => rows.push(["جایگاه","",item.placement,item.impressions,item.clicks,String(item.ctr) + "٪",""]));
+      (data.daily || []).forEach(item => rows.push(["روزانه","","",item.impressions,item.clicks,String(item.ctr) + "٪",item.day]));
+    } else {
+      rows.push(["بازدید","کل بازدید",data.total_views,""]);
+      rows.push(["بازدید","بازدیدکننده یکتا",data.unique_visitors,""]);
+      rows.push(["بازدید","میانگین روزانه",data.average_per_day,""]);
+      rows.push(["بازدید","صفحات دارای بازدید",data.pages_count,""]);
+      (data.daily || []).forEach(item => rows.push(["روند روزانه",item.day,item.views,"بازدید"]));
+      (data.top_pages || []).forEach(item => rows.push(["صفحات پربازدید",item.path,item.views,"بازدید"]));
+      (data.sources || []).forEach(item => rows.push(["منابع ورودی",item.source,item.views,"بازدید"]));
+      const podcastResponse = await analyticsPodcastOverview(request, env);
+      if (podcastResponse.ok) {
+        const podcast = await podcastResponse.json();
+        rows.push(["پادکست","شروع پخش",podcast.audio_starts,""]);
+        rows.push(["پادکست","شنونده یکتا",podcast.unique_listeners,""]);
+        rows.push(["پادکست","ثانیه شنیده‌شده",podcast.listened_seconds,""]);
+        rows.push(["جست‌وجو","تعداد جست‌وجو",podcast.searches,""]);
+        (podcast.top_episodes || []).forEach(item => rows.push(["اپیزودها",item.content_id,item.starts,"شنونده یکتا: " + item.listeners]));
+        (podcast.listening_milestones || []).forEach(item => rows.push(["پیشرفت شنیدن",String(item.progress_percent) + "٪",item.events,"رویداد"]));
+      }
+      const adsResponse = await analyticsAdsOverview(request, env);
+      if (adsResponse.ok) {
+        const adsData = await adsResponse.json();
+        rows.push(["تبلیغات","نمایش",adsData.impressions,""]);
+        rows.push(["تبلیغات","کلیک",adsData.clicks,""]);
+        rows.push(["تبلیغات","نرخ کلیک",String(adsData.ctr) + "٪",""]);
+        (adsData.by_campaign || []).forEach(item => rows.push(["کمپین تبلیغاتی",item.campaign_id,item.impressions,"کلیک: " + item.clicks + "؛ CTR: " + item.ctr + "٪"]));
+        (adsData.by_placement || []).forEach(item => rows.push(["جایگاه تبلیغاتی",item.placement,item.impressions,"کلیک: " + item.clicks + "؛ CTR: " + item.ctr + "٪"]));
+        (adsData.daily || []).forEach(item => rows.push(["روند تبلیغات",item.day,item.impressions,"کلیک: " + item.clicks]));
+      }
+    }
+    const body = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+    const filename = reportType === "ads" ? "noys-ads-" + range + "d.csv" : "noys-analytics-" + range + "d.csv";
+    return new Response(body, {
+      status: 200,
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="' + filename + '"',
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      }
+    });
+  } catch (error) {
+    console.error("NOYS analytics CSV export failed", error);
+    return json({ error: "ساخت فایل خروجی ناموفق بود. گزارش را دوباره بارگذاری کنید." }, 503);
+  }
+}
+
+function dashboardWithAnalytics() {
+  const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
+  const script = `<script>
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const number = (value) => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const range = $('#analytics-range');
+  const metrics = document.querySelectorAll('#overview-metrics .metric');
+  let latestOverview = null;
+  let latestPodcast = null;
+  let latestAds = null;
+  const exportButton = document.getElementById('analytics-export') || document.createElement('button');
+  exportButton.type = 'button';
+  exportButton.className = 'pill';
+  exportButton.textContent = 'خروجی CSV';
+  exportButton.disabled = true;
+  if (!exportButton.isConnected) document.querySelector('.actions')?.appendChild(exportButton);
+  exportButton.addEventListener('click', () => {
+    location.href = '/admin/api/analytics/export?range=' + encodeURIComponent(range.value);
+  });
+  const notice = $('.notice');
+  const chart = $('.chart');
+  const topBody = $('#overview-top-body');
+  const sourceRows = document.querySelectorAll('#overview-sources .source');
+  const sourceBars = document.querySelectorAll('#overview-sources .bar i');
+  const updated = document.getElementById('analytics-updated');
+  const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function renderChart(items) {
+    const values = items.map(item => Number(item.views || 0));
+    const max = Math.max(1, ...values);
+    const coords = values.map((value, index) => ({
+      x: values.length < 2 ? 450 : 24 + (index * 852 / (values.length - 1)),
+      y: 180 - (value / max) * 135,
+      value
+    }));
+    const points = coords.map(point => point.x.toFixed(1) + ',' + point.y.toFixed(1));
+    const line = points.length > 1 ? 'M' + points.join(' L') : '';
+    const area = points.length > 1 ? line + ' L876 185 L24 185 Z' : '';
+    const markers = coords.map(point =>
+      '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (coords.length === 1 ? '7' : '5') + '" fill="#fff200" stroke="#090b12" stroke-width="2"><title>' + number(point.value) + ' بازدید</title></circle>'
+    ).join('');
+    const grid = '<g stroke="rgba(255,255,255,.12)" stroke-width="1"><path d="M0 35H900M0 85H900M0 135H900M0 185H900"/></g>';
+    const plot = points.length > 1
+      ? (area ? '<path d="' + area + '" fill="rgba(255,242,0,.09)"/>' : '') +
+        '<path d="' + line + '" fill="none" stroke="#fff200" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '';
+    const empty = '<text x="450" y="112" fill="#a8adbb" font-size="15" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
+    const summary = points.length
+      ? '<text x="450" y="215" fill="#a8adbb" font-size="11" text-anchor="middle">' + safe(items.length) + ' روز دارای داده</text>'
+      : empty;
+    chart.innerHTML = grid + plot + markers + summary;
+  }
+  async function load() {
+    notice.textContent = 'در حال دریافت آمار واقعی از NOYS Core…';
+    try {
+      const response = await fetch('/admin/api/analytics/overview?range=' + encodeURIComponent(range.value), {credentials:'same-origin', cache:'no-store'});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'دریافت آمار ناموفق بود');
+      latestOverview = data;
+      exportButton.disabled = false;
+      metrics[0].textContent = number(data.total_views);
+      metrics[1].textContent = number(data.unique_visitors);
+      metrics[2].textContent = number(data.average_per_day);
+      metrics[3].textContent = number(data.pages_count);
+      const labels = document.querySelectorAll('#overview-metrics .sub');
+      if (labels[2]) labels[2].textContent = 'میانگین بازدید در هر روز';
+      if (labels[3]) labels[3].textContent = 'تعداد مسیرهای دارای بازدید';
+      const cards = document.querySelectorAll('#overview-metrics .metric-top span:first-child');
+      if (cards[2]) cards[2].textContent = 'میانگین روزانه';
+      if (cards[3]) cards[3].textContent = 'صفحات پربازدید';
+      renderChart(data.daily || []);
+      topBody.innerHTML = (data.top_pages || []).length ? data.top_pages.map(row =>
+        '<tr><td><strong>' + safe(row.path) + '</strong></td><td>صفحه</td><td>' + number(row.views) + '</td><td><span class="status">ثبت‌شده</span></td></tr>'
+      ).join('') : '<tr><td colspan="4" class="muted">در این بازه بازدیدی ثبت نشده است.</td></tr>';
+      const sourceList = data.sources || [];
+      sourceRows.forEach((row, index) => {
+        const item = sourceList[index];
+        row.innerHTML = '<span>' + (item ? safe(item.source) : '—') + '</span><b>' + (item ? number(item.views) : '—') + '</b>';
+        const bar = sourceBars[index];
+        if (bar) bar.style.width = item && data.total_views ? Math.max(0, Math.min(100, item.views * 100 / data.total_views)) + '%' : '0%';
+      });
+      const date = new Date(data.updated_at * 1000);
+      updated.textContent = 'به‌روزرسانی: ' + date.toLocaleTimeString('fa-IR', {hour:'2-digit',minute:'2-digit'});
+      const selectedRange = range.options[range.selectedIndex]?.text || (range.value + ' روز');
+      notice.textContent = 'آمار زنده از دیتابیس NOYS Core · بازه: ' + selectedRange;
+      const heading = document.querySelector('.chart-card .section-head .sub');
+      if (heading) heading.textContent = 'روند روزانه بازدید · ' + range.options[range.selectedIndex].text;
+    } catch (error) {
+      notice.textContent = 'خطا در دریافت آمار: ' + error.message;
+    }
+  }
+  async function loadAdsForExport() {
+    try {
+      const response = await fetch('/admin/api/analytics/ads?range=' + encodeURIComponent(range.value), {credentials:'same-origin', cache:'no-store'});
+      const data = await response.json();
+      if (response.ok) latestAds = data;
+    } catch (_) { latestAds = null; }
+  }
+  range.addEventListener('change', () => { load(); loadAdsForExport(); });
+  load();
+  loadAdsForExport();
+})();
+</script>`;
+  const podcastSection = `
+<section class="section card">
+  <div class="section-head"><h2>عملکرد پادکست و جست‌وجو</h2><span class="sub">آمار رویدادهای واقعی · همان بازه زمانی</span></div>
+  <div class="grid" id="podcast-metrics">
+    <article class="card"><div class="metric-top"><span>شروع پخش</span></div><div class="metric">—</div><div class="sub">تعداد شروع پخش ثبت‌شده</div></article>
+    <article class="card"><div class="metric-top"><span>شنونده یکتا</span></div><div class="metric">—</div><div class="sub">بر اساس شناسه ناشناس</div></article>
+    <article class="card"><div class="metric-top"><span>زمان شنیدن</span></div><div class="metric">—</div><div class="sub">دقیقه فعال پخش</div></article>
+    <article class="card"><div class="metric-top"><span>جست‌وجوها</span></div><div class="metric">—</div><div class="sub">جلسه‌های جست‌وجوی ثبت‌شده</div></article>
+  </div>
+  <div class="two section">
+    <div class="card"><div class="section-head"><h2>اپیزودهای پربازدید</h2></div><div class="table-wrap"><table><thead><tr><th>صفحه اپیزود</th><th>شروع پخش</th><th>شنونده یکتا</th></tr></thead><tbody id="podcast-top-body"><tr><td colspan="3" class="muted">در انتظار داده</td></tr></tbody></table></div></div>
+    <div class="card"><div class="section-head"><h2>نقاط پیشرفت شنیدن</h2></div><div class="table-wrap"><table><thead><tr><th>پیشرفت</th><th>تعداد</th></tr></thead><tbody id="podcast-milestone-body"><tr><td colspan="2" class="muted">در انتظار داده</td></tr></tbody></table></div></div>
+  </div>
+  <p class="footnote" id="podcast-report-notice">پس از اجرای Migration 0003 و Deploy نسخه جدید Worker، داده‌های تازه اینجا نمایش داده می‌شوند.</p>
+</section>`;
+  const podcastScript = `<script>
+(() => {
+  const range = document.getElementById('analytics-range');
+  const cards = document.querySelectorAll('#podcast-metrics .metric');
+  const topBody = document.getElementById('podcast-top-body');
+  const milestoneBody = document.getElementById('podcast-milestone-body');
+  const notice = document.getElementById('podcast-report-notice');
+  const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function loadPodcast() {
+    try {
+      const response = await fetch('/admin/api/analytics/podcast?range=' + encodeURIComponent(range.value), { credentials:'same-origin', cache:'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'گزارش در دسترس نیست');
+      latestPodcast = data;
+      cards[0].textContent = number(data.audio_starts);
+      cards[1].textContent = number(data.unique_listeners);
+      cards[2].textContent = number(Math.round((data.listened_seconds || 0) / 60));
+      cards[3].textContent = number(data.searches);
+      topBody.innerHTML = (data.top_episodes || []).length ? data.top_episodes.map(item =>
+        '<tr><td>' + safe(item.content_id) + '</td><td>' + number(item.starts) + '</td><td>' + number(item.listeners) + '</td></tr>'
+      ).join('') : '<tr><td colspan="3" class="muted">هنوز شروع پخشی ثبت نشده است.</td></tr>';
+      milestoneBody.innerHTML = (data.listening_milestones || []).length ? data.listening_milestones.map(item =>
+        '<tr><td>' + number(item.progress_percent) + '٪</td><td>' + number(item.events) + '</td></tr>'
+      ).join('') : '<tr><td colspan="2" class="muted">هنوز پیشرفت شنیدن ثبت نشده است.</td></tr>';
+      notice.textContent = 'گزارش پادکست به‌روزرسانی شد · ' + range.options[range.selectedIndex].text;
+    } catch (error) {
+      notice.textContent = 'گزارش پادکست هنوز آماده نیست: ' + error.message;
+    }
+  }
+  range.addEventListener('change', loadPodcast);
+  loadPodcast();
+})();
+</script>`;
+  return DASHBOARD_HTML
+    .replace('<span class="pill">۳۰ روز گذشته⌄</span>', rangeControl)
+    .replace('<section class="section two">', podcastSection + '<section class="section two">')
+    .replace('</body>', script + podcastScript + '</body>');
+}
+
+
+function adsDashboardWithAnalytics() {
+  const script = `<script>
+(() => {
+  const root = document;
+  const actions = root.querySelector('.top .actions');
+  const range = root.createElement('select');
+  range.id = 'ads-range';
+  range.className = 'btn';
+  range.setAttribute('aria-label', 'بازه گزارش تبلیغات');
+  range.innerHTML = '<option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">۱۲ ماه گذشته</option>';
+  if (actions) actions.prepend(range);
+  const monthInput = root.createElement('input');
+  monthInput.type = 'month';
+  monthInput.id = 'ads-month';
+  monthInput.className = 'btn';
+  monthInput.setAttribute('aria-label', 'ماه گزارش تبلیغات');
+  monthInput.value = new Date().toISOString().slice(0, 7);
+  if (actions) actions.appendChild(monthInput);
+  const monthlyButton = root.createElement('button');
+  monthlyButton.type = 'button';
+  monthlyButton.className = 'btn';
+  monthlyButton.textContent = 'گزارش ماهانه';
+  if (actions) actions.appendChild(monthlyButton);
+  monthlyButton.addEventListener('click', () => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value)) return;
+    location.href = '/admin/api/analytics/ads-monthly-export?month=' + encodeURIComponent(monthInput.value);
+  });
+  const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let latestData = null;
+  const exportButton = root.getElementById('ads-export') || root.createElement('button');
+  exportButton.type = 'button';
+  exportButton.className = 'btn';
+  exportButton.textContent = 'خروجی CSV';
+  exportButton.disabled = true;
+  if (!exportButton.isConnected && actions) actions.appendChild(exportButton);
+  exportButton.addEventListener('click', () => {
+    location.href = '/admin/api/analytics/ads-export?range=' + encodeURIComponent(range.value);
+  });
+  const stats = root.querySelectorAll('.stats .card');
+  const campaignSection = root.querySelector('.section:not(.card) .campaign');
+  const campaignHeading = root.querySelector('.section:not(.card) .section-head .sub');
+  const placementBody = root.querySelector('.section.card table tbody');
+  const notice = root.querySelector('.notice');
+  async function load() {
+    if (notice) notice.textContent = 'در حال دریافت آمار تبلیغات از NOYS Core…';
+    try {
+      const response = await fetch('/admin/api/analytics/ads?range=' + encodeURIComponent(range.value), {credentials:'same-origin',cache:'no-store'});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'گزارش تبلیغات دریافت نشد');
+      latestData = data;
+      exportButton.disabled = false;
+      if (stats[0]) {
+        const label = stats[0].querySelector('.k');
+        const value = stats[0].querySelector('.v');
+        if (label) label.textContent = 'کمپین‌های دارای داده';
+        if (value) value.textContent = number((data.by_campaign || []).length);
+      }
+      if (stats[1] && stats[1].querySelector('.v')) stats[1].querySelector('.v').textContent = number(data.impressions);
+      if (stats[2] && stats[2].querySelector('.v')) stats[2].querySelector('.v').textContent = number(data.ctr) + '٪';
+      if (stats[1]) { const sub=stats[1].querySelector('.sub'); if(sub) sub.textContent='نمایش‌های واقعی و قابل مشاهده'; }
+      if (stats[2]) { const sub=stats[2].querySelector('.sub'); if(sub) sub.textContent=number(data.clicks)+' کلیک ÷ '+number(data.impressions)+' نمایش'; }
+      if (campaignHeading) campaignHeading.textContent = 'گزارش بر اساس شناسه کمپین';
+      if (campaignSection) {
+        campaignSection.innerHTML = (data.by_campaign || []).length ? data.by_campaign.map(item =>
+          '<div class="card" style="display:grid;gap:5px"><strong>' + safe(item.campaign_id || 'بدون شناسه') + '</strong><span class="sub">نمایش: ' + number(item.impressions) + ' · کلیک: ' + number(item.clicks) + ' · CTR: ' + number(item.ctr) + '٪</span></div>'
+        ).join('') : '<div class="empty">هنوز رویداد تبلیغاتی در این بازه ثبت نشده است.</div>';
+      }
+      if (placementBody) {
+        placementBody.innerHTML = (data.by_placement || []).length ? data.by_placement.map(item =>
+          '<tr><td>' + safe(item.placement || '—') + '</td><td>جایگاه سایت</td><td>' + number(item.impressions) + '</td><td>' + number(item.clicks) + '</td><td>' + number(item.ctr) + '٪</td></tr>'
+        ).join('') : '<tr><td colspan="5" class="empty">هنوز داده‌ای ثبت نشده است.</td></tr>';
+      }
+      if (notice) notice.textContent = 'گزارش زنده از NOYS Core · بازه: ' + range.options[range.selectedIndex].text + ' · نمایش و کلیک تبلیغات جدا از بازدید صفحه محاسبه می‌شوند.';
+    } catch (error) {
+      if (notice) notice.textContent = 'خطا در دریافت گزارش تبلیغات: ' + error.message;
+    }
+  }
+  range.addEventListener('change', load);
+  load();
+})();
+</script>`;
+  return ADS_HTML.replace('</body>', script + '</body>');
+}
+
+const handleCommentsRequest = (() => {
+const COOKIE_NAME = "__Host-noys_admin";
+const ORIGIN = "https://noysdc.ir";
+const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
+const encoder = new TextEncoder();
+const fa = new Intl.NumberFormat("fa-IR");
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+function html(body, status = 200) {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "same-origin",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+function clean(value, max) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max) : "";
+}
+async function hash(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return base64url(new Uint8Array(digest));
+}
+function cookie(request, name) {
+  for (const part of (request.headers.get("cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > -1 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return "";
+}
+async function isAdmin(request, env) {
+  const token = cookie(request, COOKIE_NAME);
+  if (!token || token.length > 128) return false;
+  const tokenHash = await hash(token);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?")
+    .bind(tokenHash, now).first();
+  return !!row;
+}
+async function rateAllowed(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await hash((env.RATE_LIMIT_SECRET || "") + ":comments:" + ip);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "INSERT INTO comments_rate_limits(ip_hash,window_start,request_count) VALUES(?,?,1) " +
+    "ON CONFLICT(ip_hash) DO UPDATE SET " +
+    "request_count=CASE WHEN excluded.window_start-comments_rate_limits.window_start>=3600 THEN 1 ELSE comments_rate_limits.request_count+1 END, " +
+    "window_start=CASE WHEN excluded.window_start-comments_rate_limits.window_start>=3600 THEN excluded.window_start ELSE comments_rate_limits.window_start END " +
+    "RETURNING request_count"
+  ).bind(ipHash, now).first();
+  return { allowed: Number(row?.request_count || 0) <= 5, ipHash };
+}
+function validPagePath(value) {
+  return typeof value === "string" && value.length <= 300 && value.startsWith("/") &&
+    !value.startsWith("//") && !/[?#\u0000-\u001f]/.test(value) && value !== "/admin/" &&
+    !value.startsWith("/api/");
+}
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+async function signAction(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(payload))));
+}
+function safeEqual(a, b) {
+  const aa = encoder.encode(a), bb = encoder.encode(b);
+  let diff = aa.length ^ bb.length;
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+async function actionUrl(id, action, env) {
+  const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
+  const payload = id + "." + action + "." + expires;
+  const signature = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  return WORKER_ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
+}
+async function notifyTelegram(env, comment) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const text = [
+    "📝 دیدگاه جدید در NOYS",
+    "مقاله: " + comment.page_path,
+    "نام: " + comment.author_name,
+    "",
+    comment.body,
+    "",
+    "برای بررسی و مدیریت:",
+    WORKER_ORIGIN + "/admin/comments/",
+  ].join("\n");
+  const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
+  if (env.COMMENTS_ACTION_SECRET) {
+    const [approveUrl, rejectUrl] = await Promise.all([
+      actionUrl(comment.id, "approve", env),
+      actionUrl(comment.id, "reject", env),
+    ]);
+    payload.reply_markup = { inline_keyboard: [[
+      { text: "تأیید دیدگاه", url: approveUrl },
+      { text: "رد دیدگاه", url: rejectUrl },
+    ]] };
+  }
+  try {
+    await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (_) {
+    // A Telegram outage must never undo a successfully stored comment.
+  }
+}
+async function commentAction(request, env) {
+  const url = new URL(request.url);
+  const payload = url.searchParams.get("payload") || "";
+  const signature = url.searchParams.get("sig") || "";
+  if (!env.COMMENTS_ACTION_SECRET || !/^\\d+\\.(approve|reject)\\.\\d+$/.test(payload) || !signature) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
+  }
+  const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  const [idText, action, expiresText] = payload.split(".");
+  if (!safeEqual(signature, expected) || Number(expiresText) < Math.floor(Date.now() / 1000)) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند منقضی</title><p>این پیوند معتبر نیست یا مهلتش تمام شده است.</p></html>", 403);
+  }
+  if (request.method === "GET") {
+    const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
+    const color = action === "approve" ? "#3d9b69" : "#b44c4c";
+    return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}button{margin-top:16px;padding:12px 24px;border:0;border-radius:9px;background:${color};color:white;font:inherit;cursor:pointer}</style><main class="box"><h2>${label}</h2><p>برای نهایی شدن این عملیات، دکمه زیر را بزنید.</p><form method="post" action="/api/v1/comments/action?payload=${encodeURIComponent(payload)}&sig=${encodeURIComponent(signature)}"><button type="submit">تأیید نهایی</button></form></main></html>`);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
+  const status = action === "approve" ? "approved" : "rejected";
+  const result = await env.DB.prepare(
+    "UPDATE comments SET status=?,moderated_at=?,moderated_by='telegram-link' WHERE id=? AND status='pending'"
+  ).bind(status, Math.floor(Date.now() / 1000), Number(idText)).run();
+  const message = result.meta?.changes
+    ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
+    : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
+}
+async function submitComment(request, env) {
+  const origin = request.headers.get("origin") || "";
+  if (origin !== ORIGIN) return json({ error: "درخواست از مبدأ مجاز ارسال نشده است." }, 403);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
+  if (!env.DB || !env.RATE_LIMIT_SECRET) return json({ error: "سامانه دیدگاه هنوز پیکربندی نشده است." }, 503);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 6000) return json({ error: "متن ارسالی بیش از حد مجاز است." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "درخواست نامعتبر است." }, 400);
+  // Honeypot: silently accept bot submissions without storing or notifying.
+  if (clean(body.website, 200)) return json({ ok: true, message: "دیدگاه پس از بررسی نمایش داده می‌شود." }, 202);
+  const pagePath = clean(body.page_path, 300);
+  const author = clean(body.author_name, 60);
+  const message = clean(body.body, 2000);
+  if (!validPagePath(pagePath) || author.length < 2 || message.length < 3) {
+    return json({ error: "نام یا متن دیدگاه معتبر نیست." }, 400);
+  }
+  const { allowed, ipHash } = await rateAllowed(request, env);
+  if (!allowed) return json({ error: "تعداد ارسال‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
+  const normalized = message.toLocaleLowerCase("fa").replace(/\s+/g, " ");
+  const contentHash = await hash(normalized);
+  const now = Math.floor(Date.now() / 1000);
+  const duplicate = await env.DB.prepare(
+    "SELECT id FROM comments WHERE ip_hash=? AND content_hash=? AND created_at>? LIMIT 1"
+  ).bind(ipHash, contentHash, now - 86400).first();
+  if (duplicate) return json({ error: "این دیدگاه قبلاً ارسال شده است." }, 409);
+  const result = await env.DB.prepare(
+    "INSERT INTO comments(page_path,author_name,body,status,content_hash,ip_hash,created_at) VALUES(?,?,?,'pending',?,?,?)"
+  ).bind(pagePath, author, message, contentHash, ipHash, now).run();
+  const comment = { id: result.meta?.last_row_id, page_path: pagePath, author_name: author, body: message };
+  await notifyTelegram(env, comment);
+  return json({ ok: true, message: "دیدگاه شما ثبت شد و پس از بررسی نمایش داده می‌شود." }, 202);
+}
+async function listApproved(request, env) {
+  const url = new URL(request.url);
+  const pagePath = clean(url.searchParams.get("page"), 300);
+  if (!validPagePath(pagePath)) return json({ error: "مسیر مقاله معتبر نیست." }, 400);
+  const rows = await env.DB.prepare(
+    "SELECT id, author_name, body, created_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
+  ).bind(pagePath).all();
+  return json({ comments: rows.results || [] }, 200, { "access-control-allow-origin": ORIGIN, "vary": "Origin" });
+}
+function adminPage() {
+  return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>مدیریت دیدگاه‌ها | NOYS</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#171a23;--line:#343946;--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:14px/1.9 Tahoma,Arial}.wrap{max-width:1000px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:22px;margin:0}.muted{color:var(--muted);font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 13px;background:#202431;color:var(--text)}button.active{border-color:var(--yellow);color:var(--yellow)}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}.actions{display:flex;gap:8px}.approve{border-color:#377e57;color:#8ee0ae}.reject{border-color:#8b4141;color:#ff9a9a}.notice{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;color:var(--muted)}a{color:var(--yellow)}@media(max-width:600px){body{padding:15px}}
+</style><main class="wrap"><header><div><h1>مدیریت دیدگاه‌های NOYS</h1><div class="muted">دیدگاه‌ها پیش از تأیید در سایت نمایش داده نمی‌شوند.</div></div><a href="/admin/">بازگشت به پنل</a></header><div class="notice" id="notice">در حال دریافت دیدگاه‌ها…</div><nav class="tabs"><button data-status="pending" class="active">در انتظار بررسی</button><button data-status="approved">تأییدشده‌ها</button><button data-status="rejected">ردشده‌ها</button></nav><section id="items"></section></main>
+<script>
+(()=>{let status='pending';const items=document.getElementById('items'),notice=document.getElementById('notice');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=n=>new Date(Number(n)*1000).toLocaleString('fa-IR');async function load(){notice.textContent='در حال دریافت…';try{const r=await fetch('/admin/api/comments?status='+status,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'خطا در دریافت');items.innerHTML=(d.comments||[]).map(c=>'<article class="item"><div class="meta"><b>'+esc(c.author_name)+'</b><span>'+fmt(c.created_at)+'</span><a href="'+esc(c.page_path)+'" target="_blank" rel="noopener">مشاهده مقاله</a><span>شناسه: '+esc(c.id)+'</span></div><div class="body">'+esc(c.body)+'</div>'+(status==='pending'?'<div class="actions"><button class="approve" data-id="'+esc(c.id)+'" data-action="approve">تأیید</button><button class="reject" data-id="'+esc(c.id)+'" data-action="reject">رد دیدگاه</button></div>': '')+'</article>').join('')||'<p class="muted">موردی در این بخش وجود ندارد.</p>';notice.textContent='تعداد: '+(d.comments||[]).length}catch(e){notice.textContent=e.message}}document.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-status]').forEach(x=>x.classList.toggle('active',x===b));status=b.dataset.status;load()}));items.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;try{const r=await fetch('/admin/api/comments/'+b.dataset.id,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:b.dataset.action})});const d=await r.json();if(!r.ok)throw Error(d.error||'عملیات انجام نشد');await load()}catch(x){notice.textContent=x.message;b.disabled=false}});load()})();
+</script></html>`);
+}
+async function adminCommentsApi(request, env) {
+  if (request.method === "POST" && request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "درخواست نامعتبر است." }, 403);
+  if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (request.method === "GET" && new URL(request.url).pathname === "/admin/api/comments") {
+    const status = new URL(request.url).searchParams.get("status") || "pending";
+    if (!["pending", "approved", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const rows = await env.DB.prepare(
+      "SELECT id,page_path,author_name,body,status,created_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
+    ).bind(status).all();
+    return json({ comments: rows.results || [] });
+  }
+  const match = new URL(request.url).pathname.match(/^\/admin\/api\/comments\/(\d+)$/);
+  if (request.method === "POST" && match) {
+    const id = Number(match[1]);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+    const action = body?.action;
+    if (!["approve", "reject"].includes(action)) return json({ error: "عملیات نامعتبر است." }, 400);
+    const status = action === "approve" ? "approved" : "rejected";
+    const now = Math.floor(Date.now() / 1000);
+    const result = await env.DB.prepare(
+      "UPDATE comments SET status=?,moderated_at=?,moderated_by='admin' WHERE id=? AND status='pending'"
+    ).bind(status, now, id).run();
+    if (!result.meta?.changes) return json({ error: "این دیدگاه وجود ندارد یا قبلاً بررسی شده است." }, 409);
+    return json({ ok: true, status });
+  }
+  return json({ error: "Not found" }, 404);
+}
+async function handleCommentsRequest(request, env) {
+  const path = new URL(request.url).pathname;
+  if (path === "/api/v1/comments/action") return env.DB ? commentAction(request, env) : json({ error: "Database unavailable" }, 503);
+  if (path === "/api/v1/comments") {
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
+    const origin = request.headers.get("origin") || "";
+    if (request.method === "OPTIONS") {
+      if (origin !== ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": ORIGIN, "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin",
+      }});
+    }
+    if (request.method === "GET") return listApproved(request, env);
+    const response = await submitComment(request, env);
+    const headers = new Headers(response.headers);
+    if (origin === ORIGIN) { headers.set("access-control-allow-origin", ORIGIN); headers.set("vary", "Origin"); }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  if (path === "/admin/comments" || path === "/admin/comments/") {
+    if (!await isAdmin(request, env)) return new Response(null, { status: 302, headers: { location: "/admin/login/", "cache-control": "no-store" } });
+    return adminPage();
+  }
+  if (path === "/admin/api/comments" || /^\/admin\/api\/comments\/\d+$/.test(path)) {
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
+    return adminCommentsApi(request, env);
+  }
+  return null;
+}
+
+return handleCommentsRequest;
+})();
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const commentsResponse = await handleCommentsRequest(request, env);
+    if (commentsResponse) return commentsResponse;
+    if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
+    if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
+    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
+      if (!env.ADS_REPORT_SECRET) return json({ error: "Advertising report integration is not configured." }, 503);
+      const authorization = request.headers.get("authorization") || "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!supplied || !safeEqual(supplied, env.ADS_REPORT_SECRET)) return json({ error: "Unauthorized" }, 401);
+      return analyticsAdsMonthlyReport(request, env);
+    }
+    if (!path.startsWith("/admin")) return new Response("Not found", { status: 404 });
+    if (!env.DB || !env.ADMIN_PIN || !env.RATE_LIMIT_SECRET) return new Response("Admin service is not configured.", { status: 503 });
+
+    if (path === "/admin/login" || path === "/admin/login/") return request.method === "GET" ? loginPage() : new Response("Method not allowed", { status: 405 });
+
+    if (path === "/admin/api/login" && request.method === "POST") {
+      if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
+      const pin = typeof body.pin === "string" ? body.pin : "";
+      if (!/^\d{8}$/.test(pin)) return json({ error: "کد باید هشت رقم باشد." }, 400);
+
+      const ip = request.headers.get("cf-connecting-ip") || "unknown";
+      const ipHash = await hmac(ip, env.RATE_LIMIT_SECRET);
+      const now = Math.floor(Date.now() / 1000);
+      const ipState = await rateState(env.DB, "ip", ipHash, now);
+      const globalState = await rateState(env.DB, "global", "all", now);
+      if (ipState.blocked || ipState.attempts >= IP_LIMIT || globalState.blocked || globalState.attempts >= GLOBAL_LIMIT) {
+        return json({ error: "تعداد تلاش‌ها بیش از حد مجاز است. کمی بعد دوباره امتحان کنید." }, 429, { "retry-after": String(LOGIN_WINDOW) });
+      }
+      if (!safeEqual(pin, env.ADMIN_PIN)) {
+        await recordFailure(env.DB, "ip", ipHash, now, IP_LIMIT);
+        await recordFailure(env.DB, "global", "all", now, GLOBAL_LIMIT);
+        return json({ error: "کد واردشده صحیح نیست." }, 401);
+      }
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE scope='ip' AND key_hash=?").bind(ipHash).run();
+      const random = new Uint8Array(32); crypto.getRandomValues(random);
+      const token = b64url(random);
+      const tokenHash = await sha256(token);
+      const expires = now + SESSION_TTL;
+      await env.DB.prepare("INSERT INTO admin_sessions(token_hash,created_at,expires_at,last_seen_at) VALUES(?,?,?,?)").bind(tokenHash, now, expires, now).run();
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL}; HttpOnly; Secure; SameSite=Strict` });
+    }
+
+    if (path === "/admin/api/logout" && request.method === "POST") {
+      if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
+      const session = await currentSession(request, env);
+      if (session) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(session.tokenHash).run();
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+    }
+
+    const session = await currentSession(request, env);
+    if (!session) return redirect("/admin/login/");
+
+    if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
+    if (path === "/admin/api/analytics/ads-export" && request.method === "GET") return analyticsCsvExport(request, env, "ads");
+    if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
+    if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
+    if (path === "/admin/api/analytics/ads" && request.method === "GET") return analyticsAdsOverview(request, env);
+    if (path === "/admin/api/analytics/ads-monthly" && request.method === "GET") return analyticsAdsMonthlyReport(request, env);
+    if (path === "/admin/api/analytics/ads-monthly-export" && request.method === "GET") return analyticsAdsMonthlyCsvExport(request, env);
+    if (path.startsWith("/admin/api/")) return json({ error: "Not found" }, 404);
+
+    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    if (path === "/admin" || path === "/admin/") return html(dashboardWithAnalytics());
+    if (path === "/admin/ads" || path === "/admin/ads/") return html(adsDashboardWithAnalytics());
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  },
+};
