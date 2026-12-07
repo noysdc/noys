@@ -110,6 +110,8 @@ series_part: 3
 
 ## منابع و مطالعه بیشتر
 
+- [وزارت منابع انسانی و توسعه‌ی اجتماعی عربستان – ماده‌ی ۷ و استثناهای قانون کار](https://www.hrsd.gov.sa/en/definitions-and-general-provisions)
+- [قانون کار عربستان – متن رسمی، ماده‌ی ۷](https://laws.boe.gov.sa/BoeLaws/Laws/SearchDetails/?Id=08381293-6388-48e2-8ad2-a9a700f2aa94)
 - [Omar Hesham AlShehabi – Policing labour in empire: The modern origins of the kafala sponsorship system in the Gulf Arab States](https://doi.org/10.1080/13530194.2019.1580183)
 - [ILO – Sponsorship reform and internal labour market mobility، ۲۰۲۳](https://www.ilo.org/resource/other/sponsorship-reform-and-internal-labour-market-mobility-migrant-workers-arab)
 - [Council on Foreign Relations – What Is the Kafala System؟ (به‌روزرسانی ۲۰۲۲)](https://www.cfr.org/backgrounder/what-kafala-system)
