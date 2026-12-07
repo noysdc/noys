@@ -900,17 +900,49 @@ async function notifyTelegram(env, comment) {
     // A Telegram outage must never undo a successfully stored comment.
   }
 }
+async function notifyTelegramReplyPrompt(env, comment) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.COMMENTS_ACTION_SECRET) return;
+  const replyUrl = await actionUrl(comment.id, "reply", env);
+  const message = ["دیدگاه تأیید شد.", "نام: " + comment.author_name, "مقاله: " + comment.page_path, "", "برای نوشتن پاسخ عمومی، دکمه زیر را بزنید:"].join("\n");
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "پاسخ به دیدگاه", url: replyUrl }]] } }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) console.error("NOYS comment reply prompt failed", response.status, result?.description || "Telegram API error");
+  } catch (error) { console.error("NOYS comment reply prompt failed", String(error)); }
+}
+
 async function commentAction(request, env) {
   const url = new URL(request.url);
   const payload = url.searchParams.get("payload") || "";
   const signature = url.searchParams.get("sig") || "";
-  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject)\.\d+$/.test(payload) || !signature) {
+  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject|reply)\.\d+$/.test(payload) || !signature) {
     return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
   }
   const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
   const [idText, action, expiresText] = payload.split(".");
   if (!safeEqual(signature, expected) || Number(expiresText) < Math.floor(Date.now() / 1000)) {
     return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند منقضی</title><p>این پیوند معتبر نیست یا مهلتش تمام شده است.</p></html>", 403);
+  }
+  if (action === "reply") {
+    const comment = await env.DB.prepare("SELECT id,status FROM comments WHERE id=?").bind(Number(idText)).first();
+    if (!comment || comment.status !== "approved") return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>فقط برای دیدگاه‌های تأییدشده می‌توان پاسخ عمومی ثبت کرد.</p></html>", 409);
+    if (request.method === "GET") {
+      const form = "<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>پاسخ به دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(92vw,560px);padding:26px;border:1px solid #343946;border-radius:16px;background:#171a23}textarea{box-sizing:border-box;width:100%;min-height:180px;padding:12px;border:1px solid #454b59;border-radius:10px;background:#10131b;color:#fff;font:inherit}button{margin-top:14px;padding:11px 22px;border:0;border-radius:9px;background:#fff200;color:#171717;font:inherit;cursor:pointer}</style><main class=\"box\"><h2>پاسخ عمومی به دیدگاه</h2><p>این پاسخ پس از ثبت، زیر دیدگاه اصلی در سایت نمایش داده می‌شود.</p><form method=\"post\" action=\"/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature) + "\"><label for=\"reply\">متن پاسخ</label><textarea id=\"reply\" name=\"reply\" maxlength=\"2000\" required></textarea><button type=\"submit\">ثبت و انتشار پاسخ</button></form></main></html>";
+      return html(form);
+    }
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
+    const origin = request.headers.get("origin") || "";
+    if (origin && origin !== WORKER_ORIGIN) return json({ error: "درخواست نامعتبر است." }, 403);
+    let reply = "";
+    try { reply = clean((await request.formData()).get("reply"), 2000); } catch { return json({ error: "متن پاسخ معتبر نیست." }, 400); }
+    if (reply.length < 2) return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>پاسخ باید حداقل دو نویسه داشته باشد.</p></html>", 400);
+    const saved = await env.DB.prepare("UPDATE comments SET admin_reply=?,admin_replied_at=?,admin_replied_by='telegram-link' WHERE id=? AND status='approved'").bind(reply, Math.floor(Date.now()/1000), Number(idText)).run();
+    if (!saved.meta?.changes) return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><p>پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.</p></html>", 409);
+    return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>پاسخ منتشر شد</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}</style><main class=\"box\"><h2>پاسخ با موفقیت ثبت شد.</h2><p>پاسخ عمومی زیر دیدگاه در سایت NOYS نمایش داده می‌شود.</p><a href=\"https://noysdc.ir\">بازگشت به نویز</a></main></html>");
   }
   if (request.method === "GET") {
     const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
@@ -925,6 +957,10 @@ async function commentAction(request, env) {
   const message = result.meta?.changes
     ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
     : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  if (result.meta?.changes && action === "approve") {
+    const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(Number(idText)).first();
+    if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
+  }
   return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
 }
 
@@ -1106,7 +1142,7 @@ async function listApproved(request, env) {
   const pagePath = clean(url.searchParams.get("page"), 300);
   if (!validPagePath(pagePath)) return json({ error: "مسیر مقاله معتبر نیست." }, 400);
   const rows = await env.DB.prepare(
-    "SELECT id, author_name, body, created_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
+    "SELECT id, author_name, body, created_at, admin_reply, admin_replied_at FROM comments WHERE page_path=? AND status='approved' ORDER BY created_at ASC LIMIT 100"
   ).bind(pagePath).all();
   return json({ comments: rows.results || [] }, 200, { "access-control-allow-origin": ORIGIN, "vary": "Origin" });
 }
@@ -1126,7 +1162,7 @@ async function adminCommentsApi(request, env) {
     const status = new URL(request.url).searchParams.get("status") || "pending";
     if (!["pending", "approved", "rejected"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
     const rows = await env.DB.prepare(
-      "SELECT id,page_path,author_name,body,status,created_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
+      "SELECT id,page_path,author_name,body,status,created_at,admin_reply,admin_replied_at FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 100"
     ).bind(status).all();
     return json({ comments: rows.results || [] });
   }
@@ -1143,6 +1179,10 @@ async function adminCommentsApi(request, env) {
       "UPDATE comments SET status=?,moderated_at=?,moderated_by='admin' WHERE id=? AND status='pending'"
     ).bind(status, now, id).run();
     if (!result.meta?.changes) return json({ error: "این دیدگاه وجود ندارد یا قبلاً بررسی شده است." }, 409);
+    if (action === "approve") {
+      const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(id).first();
+      if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
+    }
     return json({ ok: true, status });
   }
   return json({ error: "Not found" }, 404);

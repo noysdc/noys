@@ -13,7 +13,7 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'دریافت دیدگاه‌ها ممکن نشد.');
       list.innerHTML = (data.comments || []).map(comment =>
-        '<article class="noys-comment"><div class="noys-comment-meta"><strong>' + escapeHtml(comment.author_name) + '</strong><time>' + date(comment.created_at) + '</time></div><p>' + escapeHtml(comment.body) + '</p></article>'
+        '<article class="noys-comment"><div class="noys-comment-meta"><strong>' + escapeHtml(comment.author_name) + '</strong><time>' + date(comment.created_at) + '</time></div><p>' + escapeHtml(comment.body) + '</p>' + (comment.admin_reply ? '<div class="noys-comment-reply"><strong>پاسخ نویز</strong><p>' + escapeHtml(comment.admin_reply) + '</p></div>' : '') + '</article>'
       ).join('') || '<p class="noys-comments-muted">هنوز دیدگاهی برای این مقاله ثبت نشده است.</p>';
     } catch (_) {
       list.innerHTML = '<p class="noys-comments-muted">در حال حاضر دریافت دیدگاه‌ها ممکن نیست.</p>';

@@ -519,3 +519,9 @@ html[data-theme="gray"] #noys-comments .noys-comment {
 @media (prefers-reduced-motion: reduce) {
   #noys-comments *, #noys-comments *::before, #noys-comments *::after { scroll-behavior: auto !important; }
 }
+
+/* Public NOYS reply from the editorial team */
+#noys-comments .noys-comment-reply{margin:14px 0 0;padding:12px 15px;border-inline-start:3px solid var(--nh-accent,#c9bd00);border-radius:12px;background:rgba(255,242,0,.09)}
+#noys-comments .noys-comment-reply strong{display:block;font-size:.86rem}
+#noys-comments .noys-comment-reply p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+html[data-theme="dark"] #noys-comments .noys-comment-reply{background:rgba(255,242,0,.075)}
