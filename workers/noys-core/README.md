@@ -56,15 +56,16 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 
 - Set TELEGRAM_AUTO_PUBLISH to true to enable scheduled publishing; it is off unless explicitly enabled.
 - Set TELEGRAM_CHANNEL_ID and/or TELEGRAM_GROUP_ID to destination IDs. The bot needs channel administrator/post permission and permission to send messages in the group.
-- A 15-minute Cron Trigger polls the public Jekyll Atom feed at https://noysdc.ir/feed.xml. The podcast category uses a podcast announcement template; other entries use the article template.
+- A 15-minute Cron Trigger checks the public Jekyll Atom feed at https://noysdc.ir/feed.xml so new podcast episodes are detected promptly. This is a feed check, not a 15-minute article posting schedule. Automatic articles are limited to one per 24 hours per destination; deferred articles remain queued. New podcast episodes bypass the article interval and are announced on the next feed check.
 - Manual publishing is available independently of the Cron schedule and does not require TELEGRAM_AUTO_PUBLISH=true. In the authenticated admin panel, open /admin/publishing/ and submit one canonical article URL; in the private bot, send /publish https://noysdc.ir/article/. Both paths publish only that selected feed entry to configured destinations and use the same D1 deduplication records, so already-sent articles are not sent again.
 - The first successful poll for each destination records current entries as a baseline without sending them. Only entries discovered later are published, preventing an old-post dump when the feature is first enabled.
 - New entries are published oldest-first. A unique destination/feed-entry key prevents repeats. Status, retry attempts and bounded errors are stored in telegram_publications.
-- Announcements include title, short excerpt, optional image extracted from feed content and canonical NOYS page link. Group announcements include a discussion prompt.
+- Announcements include title, an excerpt, optional cover image and canonical NOYS page link. Group announcements include a discussion prompt. Episode announcements never upload audio files; they contain only the announcement and episode-page link. A one-question poll is automatically posted to the group for each new episode.
 - Audio files are never uploaded to Telegram; podcast announcements link to the episode page.
 - Failed sends are retried on a later run. If Telegram accepted a message but the Worker stopped before D1 recorded success, a retry may cause one duplicate because Telegram does not offer an idempotency key for sendMessage/sendPhoto.
-- Historical import, group polls and discussion moderation are intentionally left for a later phase.
-- Apply migration 0008 before enabling the Cron Trigger. Set the trigger to */15 * * * * in Cloudflare or use the Wrangler configuration. Dashboard deployments need the Cron Trigger configured separately.
+- Group moderation blocks links from everyone except the account configured in TELEGRAM_ADMIN_USER_ID and deletes duplicate messages repeated by the same user within 10 minutes. The bot must be an administrator with Delete Messages permission in the group. If TELEGRAM_ADMIN_USER_ID is unset, links from all users are blocked, including the owner.
+- The private admin bot supports `/poll question | option one | option two` for an on-demand group poll. `/publish <url> force` resends a previously published article or episode to both destinations; the authenticated publishing page retains per-destination resend controls.
+- Apply migrations 0008, 0009 and 0010 before deploying this version. Keep the trigger at */15 * * * * to detect new episodes promptly; article publication remains limited to one per 24 hours per destination. Dashboard deployments need the Cron Trigger configured separately.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
@@ -127,7 +128,8 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 | `/podcast` | Listening totals and top episodes |
 | `/traffic` | Traffic-source breakdown |
 | `/ads` | Advertising impressions, clicks, CTR and leading campaigns |
-| `/publish <article-url>` | Immediately publish one selected article to configured channel/group destinations, independent of the Cron schedule |
+| `/publish <article-or-episode-url> [force]` | Immediately publish one selected article or episode; add `force` to resend to both destinations |
+| `/poll question \| option one \| option two` | Publish a custom anonymous poll to the group (2–10 options) |
 | `/comments` | Pending comment queue with approve/reject buttons |
 | `/feedback` | Pending contact requests with reviewed/closed buttons |
 | `/health` | D1 table checks, secret configuration and Telegram webhook status |
