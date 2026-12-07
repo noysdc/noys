@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+const helperStart = worker.indexOf("async function telegramApiRequest", worker.indexOf("// Telegram Bot API helper for routes outside"));
+const helperEnd = worker.indexOf("\nasync function telegramApi(", helperStart);
 const start = worker.indexOf("function telegramFeedDecode");
 const end = worker.indexOf("\n\nexport default {", start);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must remain present");
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
-const publisherSource = worker.slice(start, end);
+const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
   return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication })",
     { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
