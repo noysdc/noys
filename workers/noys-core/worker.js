@@ -1106,8 +1106,9 @@ async function handleTelegramCommand(update, env) {
         if (selectedType !== "all") { conditions.push("request_type=?"); values.push(selectedType); }
         const sql = "SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests" +
           (conditions.length ? " WHERE " + conditions.join(" AND ") : "") + " ORDER BY created_at ASC LIMIT 8";
-        const query = env.DB.prepare(sql);
-        const r = (values.length ? query.bind(...values) : query).all ? await (values.length ? query.bind(...values) : query).all() : {results:[]};
+        let query = env.DB.prepare(sql);
+        if (values.length) query = query.bind(...values);
+        const r = await query.all();
         items = r.results || [];
       }
       if (!items.length) await send("✅ درخواستی در این فیلتر وجود ندارد.\\nبرای همه درخواست‌ها /inbox all را در پنل ببین.");
