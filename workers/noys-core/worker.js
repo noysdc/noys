@@ -1359,7 +1359,7 @@ async function notifyContactTelegram(env, item) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true,
-        ...(env.COMMENTS_ACTION_SECRET ? { reply_markup: { inline_keyboard: [[
+        ...(env.COMMENTS_ACTION_SECRET && env.TELEGRAM_WEBHOOK_SECRET ? { reply_markup: { inline_keyboard: [[
           { text: "در حال بررسی", callback_data: await telegramContactButtonData(item.id, "v", env) },
           { text: "بستن درخواست", callback_data: await telegramContactButtonData(item.id, "c", env) }
         ]] } } : {})
