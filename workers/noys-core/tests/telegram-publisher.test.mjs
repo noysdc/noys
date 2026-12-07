@@ -38,6 +38,23 @@ test("channel and group copy differ and each has one link", () => {
   assert.match(channel, /تازه در نویز/);
   assert.match(group, /گفت‌وگو/);
 });
+test("full article content is preferred over RSS summary and clipped into one distinct teaser per destination", () => {
+  const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
+  const body = "این متن اصلی مقاله است. ".repeat(18);
+  const encoded = body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const feed = `<feed><entry><title>مقاله کامل</title><id>${articleUrl}</id><link rel="alternate" href="${articleUrl}"/><category term="article"/><summary>خلاصه کوتاه فید</summary><content type="html">&lt;p&gt;${encoded}&lt;/p&gt;</content></entry></feed>`;
+  const [item] = parseTelegramFeed(feed);
+  assert.match(item.excerpt, /متن اصلی مقاله/);
+  assert.doesNotMatch(item.excerpt, /خلاصه کوتاه فید/);
+  const channel = telegramPublicationText(item, "channel");
+  const group = telegramPublicationText(item, "group");
+  assert.notEqual(channel, group);
+  for (const message of [channel, group]) {
+    assert.ok(message.length <= 1024);
+    assert.equal(message.split(articleUrl).length - 1, 1);
+  }
+  assert.match(group, /پرسش این پرونده/);
+});
 test("text-only publication sends one message with one link", async () => {
   const calls = [];
   const { sendTelegramPublication } = loadPublisher(async (url, options) => {
