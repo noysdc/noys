@@ -142,13 +142,9 @@ hide-newsletter: true
   type.addEventListener('change', updateForm);
   updateForm();
 
-  const contactNavLinks = document.querySelectorAll('[data-contact-nav]');
-  if (contactNavLinks.length) {
-    contactNavLinks.forEach(link => link.classList.toggle(
-      'is-active',
-      link.dataset.contactNav === (requestedType === 'topic_suggestion' ? 'suggestion' : 'message')
-    ));
-  }
+  // فقط یک دکمه‌ی «ارسال پیام» در منوی سایت وجود دارد؛
+  // انتخاب نوع درخواست داخل فرم انجام می‌شود، نه با دکمه‌ی دوم در منو.
+  document.querySelectorAll('[data-contact-nav]').forEach(link => link.classList.add('is-active'));
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
