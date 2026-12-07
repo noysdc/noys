@@ -62,6 +62,27 @@ function validPagePath(value) {
     !value.startsWith("//") && !/[?#\u0000-\u001f]/.test(value) && value !== "/admin/" &&
     !value.startsWith("/api/");
 }
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+async function signAction(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(payload))));
+}
+function safeEqual(a, b) {
+  const aa = encoder.encode(a), bb = encoder.encode(b);
+  let diff = aa.length ^ bb.length;
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) diff |= (aa[i] || 0) ^ (bb[i] || 0);
+  return diff === 0;
+}
+async function actionUrl(id, action, env) {
+  const expires = Math.floor(Date.now() / 1000) + 7 * 86400;
+  const payload = id + "." + action + "." + expires;
+  const signature = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  return ORIGIN + "/api/v1/comments/action?payload=" + encodeURIComponent(payload) + "&sig=" + encodeURIComponent(signature);
+}
 async function notifyTelegram(env, comment) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   const text = [
@@ -73,16 +94,54 @@ async function notifyTelegram(env, comment) {
     "",
     "برای بررسی و مدیریت:",
     "https://noysdc.ir/admin/comments/",
-  ].join("\n");
+  ].join("\\n");
+  const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
+  if (env.COMMENTS_ACTION_SECRET) {
+    const [approveUrl, rejectUrl] = await Promise.all([
+      actionUrl(comment.id, "approve", env),
+      actionUrl(comment.id, "reject", env),
+    ]);
+    payload.reply_markup = { inline_keyboard: [[
+      { text: "تأیید دیدگاه", url: approveUrl },
+      { text: "رد دیدگاه", url: rejectUrl },
+    ]] };
+  }
   try {
     await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }),
+      body: JSON.stringify(payload),
     });
   } catch (_) {
     // A Telegram outage must never undo a successfully stored comment.
   }
+}
+async function commentAction(request, env) {
+  const url = new URL(request.url);
+  const payload = url.searchParams.get("payload") || "";
+  const signature = url.searchParams.get("sig") || "";
+  if (!env.COMMENTS_ACTION_SECRET || !/^\\d+\\.(approve|reject)\\.\\d+$/.test(payload) || !signature) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
+  }
+  const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
+  const [idText, action, expiresText] = payload.split(".");
+  if (!safeEqual(signature, expected) || Number(expiresText) < Math.floor(Date.now() / 1000)) {
+    return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند منقضی</title><p>این پیوند معتبر نیست یا مهلتش تمام شده است.</p></html>", 403);
+  }
+  if (request.method === "GET") {
+    const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
+    const color = action === "approve" ? "#3d9b69" : "#b44c4c";
+    return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}button{margin-top:16px;padding:12px 24px;border:0;border-radius:9px;background:${color};color:white;font:inherit;cursor:pointer}</style><main class="box"><h2>${label}</h2><p>برای نهایی شدن این عملیات، دکمه زیر را بزنید.</p><form method="post" action="/api/v1/comments/action?payload=${encodeURIComponent(payload)}&sig=${encodeURIComponent(signature)}"><button type="submit">تأیید نهایی</button></form></main></html>`);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
+  const status = action === "approve" ? "approved" : "rejected";
+  const result = await env.DB.prepare(
+    "UPDATE comments SET status=?,moderated_at=?,moderated_by='telegram-link' WHERE id=? AND status='pending'"
+  ).bind(status, Math.floor(Date.now() / 1000), Number(idText)).run();
+  const message = result.meta?.changes
+    ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
+    : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نتیجه مدیریت دیدگاه | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}a{color:#fff200}</style><main class="box"><h2>مدیریت دیدگاه</h2><p>${message}</p><a href="/admin/comments/">بازگشت به مدیریت دیدگاه‌ها</a></main></html>`, result.meta?.changes ? 200 : 409);
 }
 async function submitComment(request, env) {
   const origin = request.headers.get("origin") || "";
@@ -166,6 +225,7 @@ async function adminCommentsApi(request, env) {
 }
 export async function handleCommentsRequest(request, env) {
   const path = new URL(request.url).pathname;
+  if (path === "/api/v1/comments/action") return commentAction(request, env);
   if (path === "/api/v1/comments") {
     const origin = request.headers.get("origin") || "";
     if (request.method === "OPTIONS") {
