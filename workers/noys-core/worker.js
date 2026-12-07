@@ -1123,7 +1123,8 @@ async function handleTelegramCommand(update, env) {
           { command: "podcast", description: "آمار پادکست" },
           { command: "traffic", description: "منابع ورودی" },
           { command: "ads", description: "عملکرد تبلیغات" },
-          { command: "publish", description: "ارسال فوری مقاله به کانال و گروه" },
+          { command: "publish", description: "ارسال مقاله یا اپیزود به کانال و گروه" },
+          { command: "poll", description: "ساخت نظرسنجی در گروه" },
           { command: "queue", description: "وضعیت صف انتشار تلگرام" },
           { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
           { command: "inbox", description: "صندوق درخواست‌ها" },
@@ -1136,11 +1137,13 @@ async function handleTelegramCommand(update, env) {
     } else if (command === "help") {
       await send(help);
     } else if (command === "publish") {
-      const articleUrl = rawText.split(/\s+/).slice(1).join(" ").trim();
+      const args = rawText.split(/\s+/).slice(1);
+      const articleUrl = args[0] || "";
+      const force = args.slice(1).some(x => x.toLowerCase() === "force");
       if (!articleUrl) {
-        await send("برای ارسال فوری، لینک کامل مقاله را بعد از فرمان بفرست:\n/publish https://noysdc.ir/article/");
+        await send("برای ارسال فوری مقاله یا اپیزود، لینک کامل را بعد از فرمان بفرست. برای ارسال مجدد بنویس force:\n/publish https://noysdc.ir/article/ force");
       } else {
-        const result = await runTelegramPublisher(env, { manual: true, entryUrl: articleUrl });
+        const result = await runTelegramPublisher(env, { manual: true, entryUrl: articleUrl, forceResendDestinations: force ? ["channel", "group"] : [] });
         const labels = { sent: "ارسال شد", failed: "ارسال ناموفق", partial: "ارسال ناقص", already_sent: "قبلاً ارسال شده", baseline: "بدون ارسال جدید", in_progress: "در حال ارسال", pending: "در انتظار" };
         await send([
           result.failed > 0 ? (result.sent > 0 ? "⚠️ بخشی از انتشار انجام شد." : "❌ انتشار انجام نشد.") : (result.sent > 0 ? "✅ انتشار انجام شد." : "ℹ️ ارسال جدیدی انجام نشد."),
@@ -1150,6 +1153,17 @@ async function handleTelegramCommand(update, env) {
           "خطا: " + telegramNumber(result.failed),
           "قبلاً ارسال‌شده: " + telegramNumber(result.already_sent)
         ].join("\n"));
+      }
+    } else if (command === "poll") {
+      const raw = rawText.replace(/^\/poll(?:@\w+)?\s*/i, "").trim();
+      const parts = raw.split("|").map(x => x.trim()).filter(Boolean);
+      if (!env.TELEGRAM_GROUP_ID) await send("شناسه گروه تنظیم نشده است.");
+      else if (parts.length < 3 || parts.length > 11 || parts[0].length > 300 || parts.slice(1).some(x => x.length > 100)) {
+        await send("قالب درست:\n/poll پرسش نظرسنجی | گزینه اول | گزینه دوم\nحداقل دو و حداکثر ده گزینه لازم است.");
+      } else {
+        const result = await telegramApiRequest(env, "sendPoll", { chat_id: String(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
+        await send(result.ok ? "نظرسنجی در گروه منتشر شد." : "ارسال نظرسنجی ناموفق بود: " + result.error);
+        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, env.TELEGRAM_GROUP_ID, "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
       }
     } else if (command === "stats") {
       const results = await Promise.allSettled([
