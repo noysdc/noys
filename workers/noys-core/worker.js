@@ -808,6 +808,51 @@ async function adminTelegramQueue(request, env) {
     return json({ error: "صف انتشار تلگرام در دسترس نیست. وجود جدول سوابق انتشار را بررسی کنید." }, 503, { "cache-control": "no-store" });
   }
 }
+async function healthTelegramApiRequest(env, method, payload) {
+  if (!env.TELEGRAM_BOT_TOKEN) return { ok: false, error: "توکن ربات تنظیم نشده است", status: null };
+  let response;
+  try {
+    response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null };
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok) {
+    return { ok: false, error: String(result?.description || "Telegram API error").slice(0, 300), status: response.status };
+  }
+  return { ok: true, result: result.result || true, status: response.status };
+}
+
+async function healthTelegramDestination(env, dest) {
+  if (!env.TELEGRAM_BOT_TOKEN) return { ok: false, error: "توکن ربات تنظیم نشده است." };
+  const chat = await healthTelegramApiRequest(env, "getChat", { chat_id: dest.id });
+  if (!chat.ok) return { ok: false, error: "getChat: " + chat.error };
+  const expectedTypeOk = dest.type === "channel"
+    ? chat.result?.type === "channel"
+    : ["group", "supergroup"].includes(chat.result?.type);
+  if (!expectedTypeOk) {
+    return { ok: false, title: chat.result?.title || "", error: "نوع مقصد با تنظیم کانال/گروه مطابقت ندارد." };
+  }
+  const me = await healthTelegramApiRequest(env, "getMe", {});
+  if (!me.ok) return { ok: false, title: chat.result?.title || "", error: "getMe: " + me.error };
+  const member = await healthTelegramApiRequest(env, "getChatMember", { chat_id: dest.id, user_id: me.result.id });
+  if (!member.ok) return { ok: false, title: chat.result?.title || "", error: "getChatMember: " + member.error };
+  const status = member.result?.status || "unknown";
+  const canPost = dest.type === "channel"
+    ? status === "creator" || (status === "administrator" && member.result?.can_post_messages === true)
+    : ["member", "administrator", "creator"].includes(status) || (status === "restricted" && member.result?.can_send_messages === true);
+  const canDelete = dest.type !== "group" || status === "creator" || (status === "administrator" && member.result?.can_delete_messages === true);
+  const ok = canPost && canDelete;
+  const error = !canPost
+    ? (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.")
+    : (!canDelete ? "ربات باید در گروه اجازه حذف پیام‌ها داشته باشد تا ضداسپم فعال شود." : "");
+  return { ok, title: chat.result?.title || chat.result?.username || "", bot_status: status, can_delete_messages: canDelete, error };
+}
+
 async function adminSystemHealth(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
   const tableChecks = [
@@ -837,13 +882,13 @@ async function adminSystemHealth(request, env) {
   telegram.push({ label: "انتشار خودکار", ok: env.TELEGRAM_AUTO_PUBLISH === "true", detail: env.TELEGRAM_AUTO_PUBLISH === "true" ? "فعال" : "غیرفعال" });
   telegram.push({ label: "شناسه اختصاصی مدیر", ok: !!env.TELEGRAM_ADMIN_USER_ID, detail: env.TELEGRAM_ADMIN_USER_ID ? "ارسال لینک در گروه فقط برای این حساب مجاز است" : "تنظیم نشده؛ هیچ‌کس مجاز به ارسال لینک نخواهد بود" });
   if (env.TELEGRAM_BOT_TOKEN) {
-    const webhook = await telegramApiRequest(env, "getWebhookInfo", {});
+    const webhook = await healthTelegramApiRequest(env, "getWebhookInfo", {});
     const expectedUrl = WORKER_ORIGIN + "/api/v1/telegram/webhook";
     const webhookOk = webhook.ok && webhook.result?.url === expectedUrl;
     telegram.push({ label: "Webhook تلگرام", ok: !!webhookOk, detail: webhookOk ? "نشانی webhook صحیح است · صف معوق: " + Number(webhook.result?.pending_update_count || 0) : webhook.error || (webhook.ok ? "نشانی webhook با آدرس مورد انتظار یکسان نیست" : "وضعیت webhook دریافت نشد") });
     for (const [label, id, type] of [["دسترسی کانال", env.TELEGRAM_CHANNEL_ID, "channel"], ["دسترسی گروه", env.TELEGRAM_GROUP_ID, "group"]]) {
       if (!id) { telegram.push({ label, ok: false, detail: "شناسه مقصد تنظیم نشده است" }); continue; }
-      const result = await telegramDestinationHealth(env, { id: String(id), type });
+      const result = await healthTelegramDestination(env, { id: String(id), type });
       telegram.push({ label, ok: !!result.ok, detail: [result.title, result.bot_status, result.error].filter(Boolean).join(" · ") || (result.ok ? "دسترسی تأیید شد" : "دسترسی تأیید نشد") });
     }
   } else {
