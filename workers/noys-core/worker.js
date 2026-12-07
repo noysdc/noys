@@ -850,7 +850,7 @@ async function notifyTelegram(env, comment) {
     "",
     "برای بررسی و مدیریت:",
     WORKER_ORIGIN + "/admin/comments/",
-  ].join("\\n");
+  ].join("\n");
   const payload = { chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true };
   if (env.COMMENTS_ACTION_SECRET) {
     const [approveUrl, rejectUrl] = await Promise.all([
