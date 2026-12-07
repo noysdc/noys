@@ -8,6 +8,9 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
 - Worker Secrets:
   - `ADMIN_PIN`: private 8-digit admin PIN
   - `RATE_LIMIT_SECRET`: independent random secret (at least 32 random bytes)\n  - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
+  - `TELEGRAM_BOT_TOKEN`: private Telegram bot token used for comment and contact notifications
+  - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
+  - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram approve/reject links for comments
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
@@ -16,8 +19,20 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 1. `migrations/0001_initial.sql`
 2. `migrations/0002_page_views.sql`
 3. `migrations/0003_analytics_rate_limits.sql`
+4. `migrations/0004_contact_requests.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
+
+
+## Comments and contact requests
+
+- Comments are stored in the existing `comments` and `comments_rate_limits` D1 tables. Pending comments are never returned by the public comments API.
+- Comment submissions use a honeypot, a maximum of five submissions per IP hash per hour, and a 24-hour duplicate-content check. IP addresses are HMAC/SHA-256 hashed before storage; raw IPs are not stored.
+- Telegram notifications are best-effort: a notification failure does not undo a successfully stored comment or contact request. Delivery failures are logged; contact requests also store a `telegram_notified` flag for the admin inbox.
+- Contact requests are stored in `contact_requests`; per-IP limits use `contact_rate_limits`. The new migration is additive and does not modify existing analytics, advertising, podcast, comments, or admin-session rows.
+- The five accepted contact types are `topic_suggestion`, `article_error`, `documentary_tip`, `collaboration`, and `general_contact`.
+- Apply migration 0004 to the existing `noys-core-db` before deploying the Worker version that accepts contact requests.
+- For Telegram approve/reject links, set `COMMENTS_ACTION_SECRET` to a separate strong random secret. If it is absent, comment notifications still link to the authenticated admin moderation page, but do not contain signed action links.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
@@ -49,6 +64,17 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
 - `GET /admin/ads/`: advertising performance dashboard
+- `GET /admin/comments/`: authenticated comment moderation queue
+- `GET /admin/requests/`: authenticated contact-request inbox with pending/reviewed/closed states
+- `GET /admin/api/comments?status=pending`: authenticated comment queue
+- `POST /admin/api/comments/{id}`: approve or reject a pending comment
+- `GET /admin/api/requests?status=pending`: authenticated contact-request queue
+- `POST /admin/api/requests/{id}`: update a request to pending, reviewed, or closed
+- `GET /api/v1/comments?page=/article/`: public list of approved comments for one article
+- `POST /api/v1/comments`: submit a moderated comment; CORS is restricted to `https://noysdc.ir`
+- `POST /api/v1/comments/action`: confirm a signed, time-limited Telegram approve/reject action
+- `POST /api/v1/contact`: submit one of the five public contact request types; CORS is restricted to `https://noysdc.ir`
+
 
 ## Still pending
 - Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
