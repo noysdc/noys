@@ -302,3 +302,64 @@ html[data-theme="gray"] .noys-comments-form textarea { background: rgba(255,255,
 @media (prefers-reduced-motion: reduce) {
   .noys-comment, .noys-comments-form button { transition: none; }
 }
+
+ 
+/* NOYS article tags — glass pills consistent with site controls */
+.page-footer .page-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0 8px;
+  padding: 12px 0 4px;
+}
+.page-footer .page-tag .tag {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  margin: 0 !important;
+  padding: 6px 13px !important;
+  border: 1px solid rgba(128,128,128,.22) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.52), rgba(160,170,185,.13)) !important;
+  color: inherit !important;
+  font-size: .84rem;
+  line-height: 1.35;
+  text-decoration: none !important;
+  box-shadow: 0 4px 14px rgba(24,32,45,.045), inset 0 1px 0 rgba(255,255,255,.48);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.page-footer .page-tag .tag:hover {
+  transform: translateY(-2px);
+  border-color: rgba(205,194,0,.58) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,242,0,.18)) !important;
+  box-shadow: 0 7px 18px rgba(24,32,45,.08), inset 0 1px 0 rgba(255,255,255,.62);
+}
+.page-footer .page-tag .tag-hash {
+  color: var(--nh-accent, #b7ad00);
+  font-weight: 700;
+  opacity: .9;
+}
+html[data-theme="dark"] .page-footer .page-tag .tag {
+  border-color: rgba(255,255,255,.13) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.035)) !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.07);
+}
+html[data-theme="dark"] .page-footer .page-tag .tag:hover {
+  border-color: rgba(255,242,0,.42) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,242,0,.10)) !important;
+}
+html[data-theme="gray"] .page-footer .page-tag .tag {
+  border-color: rgba(100,110,125,.20) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.72), rgba(225,229,235,.48)) !important;
+}
+@media (max-width: 600px) {
+  .page-footer .page-tag { gap: 7px; padding-top: 10px; }
+  .page-footer .page-tag .tag { min-height: 32px; padding: 6px 11px !important; font-size: .81rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-footer .page-tag .tag { transition: none; }
+}
