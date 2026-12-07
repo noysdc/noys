@@ -84,3 +84,20 @@
   .nf-copy-links .nf-info-link { transition: none; }
 }
 </style>
+
+<style>
+/* Keep informational footer links free of theme-generated underlines. */
+.nf-copy-links .nf-info-link,
+.nf-copy-links .nf-info-link:hover,
+.nf-copy-links .nf-info-link:focus,
+.nf-copy-links .nf-info-link:focus-visible {
+  text-decoration: none !important;
+  border-bottom: 0 !important;
+  background-image: none !important;
+}
+.nf-copy-links .nf-info-link::before,
+.nf-copy-links .nf-info-link::after {
+  content: none !important;
+  display: none !important;
+}
+</style>
