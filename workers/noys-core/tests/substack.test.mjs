@@ -17,16 +17,26 @@ test("NOYS feed parser imports articles and excludes podcast entries and foreign
 });
 
 
-test("draft-list API returns body HTML and cover image needed by the editor", async () => {
+test("draft-list API returns body HTML and backfills missing cover images", async () => {
   let query = "";
-  const row = { id: 7, title: "آزمایش", body_html: "<p>متن ذخیره‌شده</p>", cover_image: "https://noysdc.ir/assets/cover.webp" };
-  const env = { DB: { prepare(sql) { query = sql; return { async all() { return { results: [row] }; } }; } } };
-  const response = await handleSubstackApi(new Request("https://desk.noysdc.ir/admin/api/substack/drafts"), env, "/admin/api/substack/drafts");
-  const data = await response.json();
-  assert.match(query, /body_html/);
-  assert.match(query, /cover_image/);
-  assert.equal(data.drafts[0].body_html, row.body_html);
-  assert.equal(data.drafts[0].cover_image, row.cover_image);
+  const row = { id: 7, title: "آزمایش", source_url: "https://noysdc.ir/story/", body_html: "<p>متن ذخیره‌شده</p>", cover_image: null };
+  const updates = [];
+  const env = { DB: { prepare(sql) {
+    query = sql;
+    if (sql.startsWith("SELECT")) return { async all() { return { results: [row] }; } };
+    return { bind(...args) { updates.push(args); return this; }, async run() { return {}; } };
+  } } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('<html><head><meta property="og:image" content="/assets/cover.webp"></head></html>');
+  try {
+    const response = await handleSubstackApi(new Request("https://desk.noysdc.ir/admin/api/substack/drafts"), env, "/admin/api/substack/drafts");
+    const data = await response.json();
+    assert.match(query, /body_html/);
+    assert.match(query, /cover_image/);
+    assert.equal(data.drafts[0].body_html, row.body_html);
+    assert.equal(data.drafts[0].cover_image, "https://noysdc.ir/assets/cover.webp");
+    assert.equal(updates.length, 1);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test("Substack RSS parser extracts published article links", () => {
