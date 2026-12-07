@@ -32,5 +32,8 @@ test("admin and Telegram share the same inbox state transitions", () => {
   assert.ok(worker.includes('request_type=?'));
   assert.ok(worker.includes("const TELEGRAM_CONTACT_TYPES ="));
   assert.ok(worker.includes("TELEGRAM_CONTACT_TYPES[arg]"));
+  assert.ok(worker.indexOf("const TELEGRAM_CONTACT_TYPES =") < worker.indexOf("async function handleTelegramCommand("), "Telegram request type labels must be defined in handler scope");
+  assert.ok(worker.includes('const conditions = [], values = []'));
+  assert.ok(worker.includes('if (values.length) query = query.bind(...values)'));
   assert.ok(worker.includes('type:'));
 });
