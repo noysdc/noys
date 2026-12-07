@@ -117,3 +117,14 @@ test("publishing remains disabled unless explicitly enabled", async () => {
   });
   assert.equal(fetched, false);
 });
+
+test("webhook setup endpoint returns JSON 401 without an admin session", async () => {
+  const response = await worker.fetch(
+    new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/admin/api/telegram-webhook/setup"),
+    { DB: makeDb(), ADMIN_PIN: "12345678", RATE_LIMIT_SECRET: "test-rate-secret" }
+  );
+  assert.equal(response.status, 401);
+  assert.match(response.headers.get("content-type") || "", /application\/json/i);
+  const body = await response.json();
+  assert.equal(body.error, "Unauthorized");
+});
