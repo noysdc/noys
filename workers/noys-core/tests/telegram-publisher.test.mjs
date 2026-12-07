@@ -47,7 +47,7 @@ test("new episode poll is a single anonymous poll with four response options", a
 });
 test("group moderation blocks links from non-owner and duplicate messages", () => {
   const start = worker.indexOf("async function moderateTelegramGroupMessage");
-  const end = worker.indexOf("\\nasync function telegramWebhook", start);
+  const end = worker.indexOf("\nasync function telegramWebhook", start);
   const source = worker.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(source, /TELEGRAM_ADMIN_USER_ID/);
@@ -57,7 +57,7 @@ test("group moderation blocks links from non-owner and duplicate messages", () =
 });
 test("automatic article cadence is one per 24 hours while podcast entries bypass the interval", () => {
   assert.match(worker, /lastArticleSentAt>now-86400/);
-  assert.match(worker, /x\\.kind==="podcast"/);
+  assert.ok(worker.includes('x.kind==="podcast"'));
   assert.match(worker, /sendTelegramPoll/);
 });
 test("feed parser extracts title, teaser, canonical link and cover", () => {
