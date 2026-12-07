@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: 22
       - name: Run NOYS Core Worker tests
-        run: node --test workers/noys-core/tests/telegram-publishing.test.mjs
+        run: node --test workers/noys-core/tests/*.test.mjs

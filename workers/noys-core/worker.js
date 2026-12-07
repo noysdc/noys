@@ -1007,8 +1007,9 @@ async function handleTelegramCommand(update, env) {
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
-    "/comments — صف دیدگاه‌های منتظر بررسی","/feedback — درخواست‌ها و سرنخ‌ها",
-    "/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
+    "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها (all/new/progress/answered/archived یا شماره)",
+    "/note <شماره> <متن> — ثبت یادداشت داخلی درخواست",
+    "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
   try {
     if (command === "start" || command === "help") {
@@ -1088,18 +1089,40 @@ async function handleTelegramCommand(update, env) {
         ]);
         await send("📝 صف دیدگاه‌ها\n\n"+items.map((x,i)=>(i+1)+") "+x.author_name+" · "+x.page_path+"\n"+String(x.body||"").slice(0,160)).join("\n\n"),{inline_keyboard:keyboard});
       }
-    } else if (command === "feedback") {
-      const r=await env.DB.prepare("SELECT id,request_type,name,subject,message FROM contact_requests WHERE status='pending' ORDER BY created_at ASC LIMIT 8").all();
-      const items=r.results||[];
-      if(!items.length) await send("✅ درخواست جدیدی برای بررسی وجود ندارد.");
+    } else if (command === "feedback" || command === "inbox") {
+      const arg = rawText.split(/\s+/).slice(1).join(" ").trim();
+      const statusMap = {all:"all",new:"pending",pending:"pending",progress:"in_progress",in_progress:"in_progress",answered:"answered",archived:"archived"};
+      let items = [];
+      if (/^\d+$/.test(arg)) {
+        const item = await env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE id=?").bind(Number(arg)).first();
+        if (item) items = [item];
+      } else {
+        const status = statusMap[arg] || "pending";
+        const query = status === "all"
+          ? env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests ORDER BY created_at ASC LIMIT 8")
+          : env.DB.prepare("SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status FROM contact_requests WHERE status=? ORDER BY created_at ASC LIMIT 8").bind(status);
+        const r = await query.all();
+        items = r.results || [];
+      }
+      if (!items.length) await send("✅ درخواستی در این فیلتر وجود ندارد.\\nبرای همه درخواست‌ها /inbox all را در پنل ببین.");
       else {
-        const labels={topic_suggestion:"پیشنهاد موضوع",article_error:"گزارش مقاله",documentary_tip:"سرنخ مستند",collaboration:"همکاری",general_contact:"پیام عمومی"};
+        const statusLabels={pending:"جدید",in_progress:"در حال بررسی",answered:"پاسخ داده‌شده",archived:"بایگانی"};
         const keyboard=[];
         for(const x of items) keyboard.push([
-          {text:"بررسی شد #"+x.id,callback_data:await telegramContactButtonData(x.id,"v",env)},
-          {text:"بستن #"+x.id,callback_data:await telegramContactButtonData(x.id,"c",env)}
+          {text:"بررسی #"+x.id,callback_data:await telegramContactButtonData(x.id,"i",env)},
+          {text:"پاسخ شد #"+x.id,callback_data:await telegramContactButtonData(x.id,"a",env)},
+          {text:"بایگانی #"+x.id,callback_data:await telegramContactButtonData(x.id,"r",env)}
         ]);
-        await send("📩 درخواست‌های جدید\n\n"+items.map((x,i)=>(i+1)+") "+(labels[x.request_type]||x.request_type)+" · "+x.name+"\n"+(x.subject||"بدون عنوان")+"\n"+String(x.message||"").slice(0,110)).join("\n\n"),{inline_keyboard:keyboard});
+        await send("📥 صندوق درخواست‌ها\\n\\n"+items.map((x,i)=>(i+1)+") #"+x.id+" · "+(CONTACT_TYPES[x.request_type]||x.request_type)+"\\n"+(x.topic||"بدون دسته")+" · "+x.name+"\\n"+(x.subject||"بدون عنوان")+"\\n"+String(x.message||"").slice(0,300)+"\\nوضعیت: "+(statusLabels[x.status]||x.status)+(x.admin_note?"\\nیادداشت: "+x.admin_note:"")).join("\\n\\n"),{inline_keyboard:keyboard});
+      }
+    } else if (command === "note") {
+      const match = rawText.match(/^\/note(?:@\w+)?\s+(\d+)\s+([\s\S]{1,2000})$/i);
+      if (!match) {
+        await send("برای ثبت یادداشت، این قالب را بفرست:\n/note 25 متن یادداشت داخلی");
+      } else {
+        const note = clean(match[2], 2000);
+        const result = await env.DB.prepare("UPDATE contact_requests SET admin_note=? WHERE id=?").bind(note, Number(match[1])).run();
+        await send(result?.meta?.changes ? "📝 یادداشت درخواست #" + match[1] + " ذخیره شد." : "درخواستی با این شماره پیدا نشد.");
       }
     } else if (command === "queue") {
       const counts=await env.DB.prepare("SELECT destination_type,status,COUNT(*) AS total FROM telegram_publications GROUP BY destination_type,status ORDER BY destination_type,status").all();
@@ -1162,7 +1185,7 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
-  const feedbackMatch = data.match(/^f\.([0-9a-z]+)\.([vc])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
+  const feedbackMatch = data.match(/^f\.([0-9a-z]+)\.([vciar])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
   if (feedbackMatch) {
     const [, id36, code, exp36, signature] = feedbackMatch;
     const payload=id36+"."+code+"."+exp36;
@@ -1171,10 +1194,10 @@ async function handleTelegramCallback(update, env) {
     if(!Number.isSafeInteger(id)||id<1||!safeEqual(signature,expected)||!Number.isFinite(expires)||expires<Math.floor(Date.now()/1000)){
       await telegramAnswerCallback(env,q.id,"این دکمه منقضی یا نامعتبر است.",true); return;
     }
-    const status=code==="v"?"reviewed":"closed";
-    const result=await env.DB.prepare("UPDATE contact_requests SET status=? WHERE id=? AND status='pending'").bind(status,id).run();
-    if(!result?.meta?.changes){await telegramAnswerCallback(env,q.id,"این درخواست قبلاً بررسی شده یا دیگر در صف جدید نیست.",true);return;}
-    await telegramAnswerCallback(env,q.id,status==="reviewed"?"درخواست به وضعیت در حال بررسی منتقل شد.":"درخواست بسته شد.");
+    const status=({v:"in_progress",i:"in_progress",a:"answered",c:"archived",r:"archived"})[code];
+    const result=await env.DB.prepare("UPDATE contact_requests SET status=? WHERE id=? AND status!='archived'").bind(status,id).run();
+    if(!result?.meta?.changes){await telegramAnswerCallback(env,q.id,"این درخواست پیدا نشد یا قبلاً بایگانی شده است.",true);return;}
+    await telegramAnswerCallback(env,q.id,({in_progress:"درخواست به وضعیت در حال بررسی منتقل شد.",answered:"درخواست به‌عنوان پاسخ‌داده‌شده ثبت شد.",archived:"درخواست بایگانی شد."})[status]);
     await telegramApi(env,"editMessageReplyMarkup",{chat_id:chatId,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}});
     await telegramAudit(env,update.update_id,"feedback_"+status,q.from?.id,chatId,"contact_request",id,"ok",{});
     return;
@@ -1355,7 +1378,14 @@ const CONTACT_TYPES = {
   article_error: "گزارش اشکال مقاله",
   documentary_tip: "ارسال اطلاعات و سرنخ",
   collaboration: "درخواست همکاری",
-  general_contact: "پیام و تماس عمومی"
+  general_contact: "ارتباط با مدیریت"
+};
+const CONTACT_TOPICS = {
+  topic_suggestion: ["کسب‌وکارهای سایه","کلاهبرداری و فریب","بازار سیاه و قاچاق","پرونده‌های واقعی","شخصیت‌ها و ماجراهای تاریخی","سایر"],
+  article_error: ["اطلاعات نادرست","اشتباه تاریخی یا زمانی","نام یا آمار نادرست","لینک خراب یا منبع نامعتبر","نکته تکمیلی","سایر"],
+  documentary_tip: ["معرفی منبع و گزارش","سند و مدرک","شاهد یا تجربه مستقیم","اطلاعات تکمیلی یک پرونده","معرفی پرونده تازه","سایر"],
+  collaboration: ["پژوهش و راستی‌آزمایی","ترجمه و ویرایش","نویسندگی و روایت","صدا و تدوین","تصویر و تولید سه‌بعدی","همکاری رسانه‌ای","سایر"],
+  general_contact: ["انتقاد و پیشنهاد","مشکل فنی سایت","تبلیغات و حمایت","رسانه و روابط عمومی","سایر"]
 };
 async function contactRateAllowed(request, env) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -1372,19 +1402,21 @@ async function contactRateAllowed(request, env) {
 }
 async function notifyContactTelegram(env, item) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+  const extra = item.metadata || {};
   const message = [
-    "📩 درخواست جدید در NOYS",
+    "📩 درخواست جدید در NOYS · #" + item.id,
     "نوع: " + (CONTACT_TYPES[item.request_type] || item.request_type),
+    "موضوع دسته‌بندی: " + (item.topic || "—"),
     "نام: " + item.name,
     "ایمیل: " + (item.email || "ثبت نشده"),
     "تلگرام: " + (item.telegram || "ثبت نشده"),
-    "موضوع: " + (item.subject || "—"),
+    "عنوان: " + (item.subject || "—"),
     "صفحه مرتبط: " + (item.page_path || "—"),
+    ...Object.entries(extra).filter(([k,v]) => v).map(([k,v]) => k + ": " + v),
     "",
     item.message,
     "",
-    "مدیریت درخواست‌ها:",
-    WORKER_ORIGIN + "/admin/requests/"
+    "مدیریت کامل: " + WORKER_ORIGIN + "/admin/requests/"
   ].join("\n");
   try {
     const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
@@ -1393,8 +1425,9 @@ async function notifyContactTelegram(env, item) {
       body: JSON.stringify({
         chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true,
         ...(env.COMMENTS_ACTION_SECRET && env.TELEGRAM_WEBHOOK_SECRET ? { reply_markup: { inline_keyboard: [[
-          { text: "در حال بررسی", callback_data: await telegramContactButtonData(item.id, "v", env) },
-          { text: "بستن درخواست", callback_data: await telegramContactButtonData(item.id, "c", env) }
+          { text: "در حال بررسی", callback_data: await telegramContactButtonData(item.id, "i", env) },
+          { text: "پاسخ داده شد", callback_data: await telegramContactButtonData(item.id, "a", env) },
+          { text: "بایگانی", callback_data: await telegramContactButtonData(item.id, "r", env) }
         ]] } } : {})
       })
     });
@@ -1427,67 +1460,108 @@ async function submitContactRequest(request, env) {
   const subject = clean(body.subject, 180);
   const message = clean(body.message, 3000);
   const pagePath = clean(body.page_path, 500);
+  const topic = clean(body.topic, 100);
   if (!Object.prototype.hasOwnProperty.call(CONTACT_TYPES, type)) return json({ error: "نوع درخواست معتبر نیست." }, 400);
+  if (!CONTACT_TOPICS[type].includes(topic)) return json({ error: "موضوع انتخاب‌شده برای این نوع درخواست معتبر نیست." }, 400);
   if (name.length < 2 || message.length < 5 || (!email && !telegram)) return json({ error: "نام، راه ارتباطی و متن پیام را کامل کنید." }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "نشانی ایمیل معتبر نیست." }, 400);
   if (pagePath && (!pagePath.startsWith("/") || pagePath.startsWith("//") || /[?#\u0000-\u001f]/.test(pagePath))) return json({ error: "نشانی صفحه مرتبط معتبر نیست." }, 400);
+  const metadata = {};
+  const metadataFields = {
+    evidence_url: ["نشانی منبع", 500],
+    source_kind: ["نوع منبع", 80],
+    collaboration_role: ["زمینه همکاری", 100],
+    portfolio_url: ["نمونه‌کار", 500],
+    preferred_contact: ["راه ارتباطی ترجیحی", 30]
+  };
+  for (const [key, [label, max]] of Object.entries(metadataFields)) {
+    const value = clean(body[key], max);
+    if (value) metadata[key] = value;
+  }
+  if (metadata.evidence_url) {
+    try { const u = new URL(metadata.evidence_url); if (!["http:", "https:"].includes(u.protocol)) throw new Error(); }
+    catch { return json({ error: "نشانی منبع یا نمونه‌کار معتبر نیست." }, 400); }
+  }
+  if (metadata.portfolio_url) {
+    try { const u = new URL(metadata.portfolio_url); if (!["http:", "https:"].includes(u.protocol)) throw new Error(); }
+    catch { return json({ error: "نشانی نمونه‌کار معتبر نیست." }, 400); }
+  }
+  const metadataJson = Object.keys(metadata).length ? JSON.stringify(metadata) : null;
   const { allowed, ipHash } = await contactRateAllowed(request, env);
   if (!allowed) return json({ error: "تعداد درخواست‌ها زیاد است. یک ساعت دیگر دوباره تلاش کنید." }, 429, { "retry-after": "3600" });
-  const contentHash = await hash([type, subject, message].join("|").toLocaleLowerCase("fa").replace(/\s+/g, " "));
+  const contentHash = await hash([type, topic, subject, message, metadataJson || ""].join("|").toLocaleLowerCase("fa").replace(/\s+/g, " "));
   const now = Math.floor(Date.now() / 1000);
   const duplicate = await env.DB.prepare(
     "SELECT id FROM contact_requests WHERE ip_hash=? AND content_hash=? AND created_at>? LIMIT 1"
   ).bind(ipHash, contentHash, now - 86400).first();
   if (duplicate) return json({ error: "این درخواست قبلاً ارسال شده است." }, 409);
   const result = await env.DB.prepare(
-    "INSERT INTO contact_requests(request_type,name,email,telegram,subject,message,page_path,status,ip_hash,content_hash,created_at,telegram_notified) VALUES(?,?,?,?,?,?,?,'pending',?,?,?,0)"
-  ).bind(type, name, email || null, telegram || null, subject || null, message, pagePath || null, ipHash, contentHash, now).run();
-  const item = { id: result.meta?.last_row_id, request_type: type, name, email, telegram, subject, message, page_path: pagePath };
+    "INSERT INTO contact_requests(request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,status,ip_hash,content_hash,created_at,telegram_notified) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?,?,0)"
+  ).bind(type, topic, name, email || null, telegram || null, subject || null, message, pagePath || null, metadataJson, ipHash, contentHash, now).run();
+  const item = { id: result.meta?.last_row_id, request_type: type, topic, name, email, telegram, subject, message, page_path: pagePath, metadata };
   const notified = await notifyContactTelegram(env, item);
   await env.DB.prepare("UPDATE contact_requests SET telegram_notified=? WHERE id=?").bind(notified ? 1 : 0, item.id).run();
-  return json({ ok: true, message: "پیام شما با موفقیت ثبت شد. ممنون که با NOYS در ارتباط هستید." }, 202);
+  return json({ ok: true, message: "درخواستت با موفقیت ثبت شد. ممنون که به NOYS کمک می‌کنی." }, 202);
 }
+
 async function contactRequestsPage(request, env) {
-  const status = new URL(request.url).searchParams.get("status") || "pending";
-  const selected = ["pending", "reviewed", "closed"].includes(status) ? status : "pending";
+  const url = new URL(request.url);
+  const status = url.searchParams.get("status") || "pending";
+  const selected = ["all", "pending", "in_progress", "answered", "archived"].includes(status) ? status : "pending";
+  const type = url.searchParams.get("type") || "all";
+  const validType = type === "all" || Object.prototype.hasOwnProperty.call(CONTACT_TYPES, type);
+  const where = [selected === "all" ? "1=1" : "status=?"];
+  const binds = selected === "all" ? [] : [selected];
+  if (validType && type !== "all") { where.push("request_type=?"); binds.push(type); }
   const rows = await env.DB.prepare(
-    "SELECT id,request_type,name,email,telegram,subject,message,page_path,status,created_at,telegram_notified FROM contact_requests WHERE status=? ORDER BY created_at DESC LIMIT 100"
-  ).bind(selected).all();
+    "SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status,created_at,telegram_notified FROM contact_requests WHERE " + where.join(" AND ") + " ORDER BY created_at DESC LIMIT 100"
+  ).bind(...binds).all();
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const items = (rows.results || []).map(item =>
-    "<article class='item'><div class='meta'><b>" + esc(CONTACT_TYPES[item.request_type] || item.request_type) +
-    "</b><span>" + esc(item.name) + "</span><span>" + esc(item.email || "") + "</span><span>" +
-    esc(item.telegram || "") + "</span><span>" + new Date(Number(item.created_at) * 1000).toLocaleString("fa-IR") +
-    "</span></div><h3>" + esc(item.subject || "بدون عنوان") + "</h3><p class='body'>" + esc(item.message) +
-    "</p>" + (item.page_path ? "<p><a href='" + esc(item.page_path) + "' target='_blank' rel='noopener'>صفحه مرتبط</a></p>" : "") +
-    "<p class='meta'>اعلان تلگرام: " + (item.telegram_notified ? "ارسال شد" : "ارسال نشده؛ نیازمند بررسی") + "</p>" +
-    (selected !== "closed" ? "<form method='post' action='/admin/api/requests/" + item.id + "' class='actions'><button name='status' value='reviewed'>در حال بررسی</button><button name='status' value='closed'>بستن درخواست</button></form>" : "") +
-    "</article>"
-  ).join("");
-  return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>درخواست‌های ارتباطی | NOYS</title><style>:root{color-scheme:dark;--bg:#090b12;--panel:#171a23;--line:#343946;--muted:#a8adbb;--text:#f5f6fa;--yellow:#fff200}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:14px/1.9 Tahoma,Arial}.wrap{max-width:1100px;margin:auto}header,.tabs,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{font-size:22px}.muted,.meta{color:var(--muted);font-size:12px}.tabs{justify-content:flex-start;margin:18px 0}.tabs a,button{padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:#202431;color:var(--text);text-decoration:none;font:inherit;cursor:pointer}.tabs a.active{border-color:var(--yellow);color:var(--yellow)}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap}.body{white-space:pre-wrap;overflow-wrap:anywhere}.actions{justify-content:flex-start;margin-top:12px}a{color:var(--yellow)}</style><main class='wrap'><header><div><h1>درخواست‌های ارتباطی NOYS</h1><p class='muted'>مدیریت پیام‌ها و سرنخ‌های دریافتی</p></div><a href='/admin/'>بازگشت به پنل</a></header><nav class='tabs'><a class='" + (selected === "pending" ? "active" : "") + "' href='/admin/requests/?status=pending'>جدید</a><a class='" + (selected === "reviewed" ? "active" : "") + "' href='/admin/requests/?status=reviewed'>در حال بررسی</a><a class='" + (selected === "closed" ? "active" : "") + "' href='/admin/requests/?status=closed'>بسته‌شده</a></nav>" +
-    (items || "<p class='muted'>درخواستی در این بخش وجود ندارد.</p>") + "</main></html>");
+  const statusLabels = {pending:"جدید",in_progress:"در حال بررسی",answered:"پاسخ داده‌شده",archived:"بایگانی‌شده"};
+  const tabs = [["pending","جدید"],["in_progress","در حال بررسی"],["answered","پاسخ داده‌شده"],["archived","بایگانی‌شده"],["all","همه"]];
+  const typeOptions = [["all","همه انواع"],...Object.entries(CONTACT_TYPES)];
+  const items = (rows.results || []).map(item => {
+    let metadata = {};
+    try { metadata = item.metadata_json ? JSON.parse(item.metadata_json) : {}; } catch {}
+    const extra = Object.entries(metadata).map(([k,v]) => "<p class='extra'><b>" + esc(k) + ":</b> " + esc(v) + "</p>").join("");
+    const actions = [["pending","جدید"],["in_progress","در حال بررسی"],["answered","پاسخ داده‌شده"],["archived","بایگانی"]]
+      .filter(([value]) => value !== item.status)
+      .map(([value,label]) => "<button name='status' value='" + value + "'>" + label + "</button>").join("");
+    return "<article class='item'><div class='meta'><b>#" + item.id + " · " + esc(CONTACT_TYPES[item.request_type] || item.request_type) + "</b><span>" + esc(item.topic || "بدون موضوع") + "</span><span>" + esc(item.name) + "</span><span>" + esc(item.email || "") + "</span><span>" + esc(item.telegram || "") + "</span><span>" + new Date(Number(item.created_at) * 1000).toLocaleString("fa-IR") + "</span><span class='state'>" + (statusLabels[item.status] || esc(item.status)) + "</span></div><h3>" + esc(item.subject || "بدون عنوان") + "</h3>" + (item.page_path ? "<p><a href='" + esc(item.page_path) + "' target='_blank' rel='noopener'>صفحه مرتبط</a></p>" : "") + "<p class='body'>" + esc(item.message) + "</p>" + extra + "<p class='meta'>اعلان تلگرام: " + (item.telegram_notified ? "ارسال شد" : "ارسال نشده") + "</p><form method='post' action='/admin/api/requests/" + item.id + "' class='actions'><label>یادداشت داخلی <textarea name='admin_note' rows='2'>" + esc(item.admin_note || "") + "</textarea></label><div class='buttons'>" + actions + "<button name='status' value='" + esc(item.status) + "'>ذخیره یادداشت</button></div></form></article>";
+  }).join("");
+  const tabHtml = tabs.map(([value,label]) => "<a class='" + (selected === value ? "active" : "") + "' href='/admin/requests/?status=" + value + (type !== "all" ? "&type=" + encodeURIComponent(type) : "") + "'>" + label + "</a>").join("");
+  const typeHtml = typeOptions.map(([value,label]) => "<option value='" + esc(value) + "'" + (type === value ? " selected" : "") + ">" + esc(label) + "</option>").join("");
+  return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>صندوق دریافت | NOYS</title><style>@font-face{font-family:Vazirmatn;src:url('https://noysdc.ir/assets/fonts/Vazirmatn-RD-Regular.woff2')}*{box-sizing:border-box}body{margin:0;padding:24px;background:#090b12;color:#f5f6fa;font:14px/1.9 Vazirmatn,Tahoma,Arial}.wrap{max-width:1120px;margin:auto}header,.tabs,.actions,.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{font-size:23px}.muted,.meta{color:#a8adbb;font-size:12px}.tabs{justify-content:flex-start;margin:18px 0}.tabs a,button,select{padding:8px 13px;border:1px solid #343946;border-radius:9px;background:#202431;color:#f5f6fa;text-decoration:none;font:inherit;cursor:pointer}.tabs a.active{border-color:#fff200;color:#fff200}.filters{justify-content:flex-start;margin:12px 0 20px}.item{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);border-radius:17px;padding:18px;margin:12px 0}.meta{display:flex;gap:12px;flex-wrap:wrap}.state{color:#fff200}.body{white-space:pre-wrap;overflow-wrap:anywhere}.extra{font-size:12px;color:#c3c7d0}.actions{display:block;margin-top:14px}.actions label{display:grid;gap:6px;color:#a8adbb;font-size:12px}.actions textarea{width:100%;padding:9px;border:1px solid #343946;border-radius:9px;background:#10131b;color:#f5f6fa;font:inherit}.buttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}a{color:#fff200}@media(max-width:600px){body{padding:14px}.meta{gap:7px}}</style><main class='wrap'><header><div><h1>صندوق دریافت NOYS</h1><p class='muted'>همه پیام‌ها، پیشنهادها، گزارش‌ها و سرنخ‌ها در یک محل</p></div><a href='/admin/'>بازگشت به پنل</a></header><nav class='tabs'>" + tabHtml + "</nav><form class='filters' method='get'><input type='hidden' name='status' value='" + selected + "'><label>نوع درخواست <select name='type' onchange='this.form.submit()'>" + typeHtml + "</select></label></form>" + (items || "<p class='muted'>درخواستی در این بخش وجود ندارد.</p>") + "</main></html>");
 }
+
 async function contactRequestsApi(request, env) {
   if (!await isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/admin/api/requests") {
     const status = url.searchParams.get("status") || "pending";
-    if (!["pending", "reviewed", "closed"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const type = url.searchParams.get("type") || "all";
+    if (!["all", "pending", "in_progress", "answered", "archived"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    if (type !== "all" && !Object.prototype.hasOwnProperty.call(CONTACT_TYPES, type)) return json({ error: "نوع درخواست نامعتبر است." }, 400);
+    const where = [status === "all" ? "1=1" : "status=?"];
+    const binds = status === "all" ? [] : [status];
+    if (type !== "all") { where.push("request_type=?"); binds.push(type); }
     const rows = await env.DB.prepare(
-      "SELECT id,request_type,name,email,telegram,subject,message,page_path,status,created_at,telegram_notified FROM contact_requests WHERE status=? ORDER BY created_at DESC LIMIT 100"
-    ).bind(status).all();
-    return json({ requests: rows.results || [] });
+      "SELECT id,request_type,topic,name,email,telegram,subject,message,page_path,metadata_json,admin_note,status,created_at,telegram_notified FROM contact_requests WHERE " + where.join(" AND ") + " ORDER BY created_at DESC LIMIT 100"
+    ).bind(...binds).all();
+    return json({ requests: rows.results || [] }, 200, { "cache-control": "no-store" });
   }
   const match = url.pathname.match(/^\/admin\/api\/requests\/(\d+)$/);
   if (request.method === "POST" && match) {
     if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "درخواست نامعتبر است." }, 403);
-    let status = "";
+    let body = {};
     try {
-      if ((request.headers.get("content-type") || "").includes("application/json")) status = (await request.json())?.status || "";
-      else status = (await request.formData()).get("status") || "";
+      if ((request.headers.get("content-type") || "").includes("application/json")) body = await request.json();
+      else { const form = await request.formData(); body = { status: form.get("status"), admin_note: form.get("admin_note") }; }
     } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
-    if (!["pending", "reviewed", "closed"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
-    const result = await env.DB.prepare("UPDATE contact_requests SET status=? WHERE id=?").bind(status, Number(match[1])).run();
+    const status = String(body.status || "");
+    const note = body.admin_note === undefined ? null : clean(body.admin_note, 2000);
+    if (!["pending", "in_progress", "answered", "archived"].includes(status)) return json({ error: "وضعیت نامعتبر است." }, 400);
+    const result = await env.DB.prepare("UPDATE contact_requests SET status=?,admin_note=COALESCE(?,admin_note) WHERE id=?").bind(status, note, Number(match[1])).run();
     if (!result.meta?.changes) return json({ error: "درخواست پیدا نشد." }, 404);
     if (!(request.headers.get("content-type") || "").includes("application/json")) return new Response(null, { status: 303, headers: { location: "/admin/requests/?status=" + status, "cache-control": "no-store" } });
     return json({ ok: true, status });
@@ -1630,7 +1704,9 @@ async function handleCommentsRequest(request, env) {
         { command: "publish", description: "ارسال فوری یک مقاله به کانال و گروه" },
         { command: "queue", description: "وضعیت صف و خطاهای انتشار تلگرام" },
         { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
-        { command: "feedback", description: "پیشنهادها و درخواست‌های جدید" },
+        { command: "inbox", description: "صندوق درخواست‌ها و تغییر وضعیت" },
+        { command: "note", description: "ثبت یادداشت داخلی درخواست" },
+        { command: "feedback", description: "درخواست‌های جدید" },
         { command: "health", description: "سلامت سرویس‌ها و webhook" },
         { command: "help", description: "راهنمای فرمان‌های ربات" }
       ]
