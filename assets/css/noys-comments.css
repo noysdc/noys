@@ -425,3 +425,97 @@ html[data-theme="gray"] #noys-comments .noys-comment {
   #noys-comments .noys-comments-list { padding: 12px !important; border-radius: 17px !important; }
   #noys-comments .noys-comments-form { padding: 16px 13px !important; border-radius: 18px !important; }
 }
+
+
+/* NOYS comments — high-visibility glass panels (final override) */
+#noys-comments {
+  position: relative !important;
+  isolation: isolate !important;
+  padding: clamp(20px, 3vw, 30px) !important;
+  border: 1px solid rgba(120,132,150,.28) !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.78), transparent 48%),
+    linear-gradient(135deg, rgba(232,237,245,.58), rgba(190,201,216,.30)) !important;
+  box-shadow: 0 18px 42px rgba(34,46,64,.10), inset 0 1px 0 rgba(255,255,255,.82), inset 0 -1px 0 rgba(255,255,255,.20) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+  backdrop-filter: blur(22px) saturate(155%) !important;
+}
+#noys-comments .noys-comments-list {
+  position: relative !important;
+  padding: 20px !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  border-radius: 22px !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.72), rgba(211,220,232,.40)) !important;
+  box-shadow: 0 12px 30px rgba(40,52,70,.085), inset 0 1px 0 rgba(255,255,255,.92), inset 0 -1px 0 rgba(255,255,255,.28) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+}
+#noys-comments .noys-comment {
+  border: 1px solid rgba(255,255,255,.78) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.76), rgba(220,227,237,.48)) !important;
+  box-shadow: 0 7px 18px rgba(40,52,70,.065), inset 0 1px 0 rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+}
+#noys-comments .noys-comments-form {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: clamp(20px, 2.8vw, 28px) !important;
+  border: 1px solid rgba(255,255,255,.76) !important;
+  border-radius: 23px !important;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(255,255,255,.78), transparent 46%),
+    linear-gradient(145deg, rgba(255,255,255,.70), rgba(205,216,230,.42)) !important;
+  box-shadow: 0 14px 34px rgba(40,52,70,.09), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.25) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+}
+#noys-comments .noys-comments-form input,
+#noys-comments .noys-comments-form textarea {
+  border: 1px solid rgba(120,132,150,.25) !important;
+  border-radius: 13px !important;
+  background: rgba(255,255,255,.58) !important;
+  box-shadow: inset 0 2px 5px rgba(40,52,70,.045), 0 1px 0 rgba(255,255,255,.72) !important;
+}
+html[data-theme="dark"] #noys-comments {
+  border-color: rgba(255,255,255,.16) !important;
+  background: radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.12), transparent 48%), linear-gradient(135deg, rgba(66,74,88,.78), rgba(27,32,42,.82)) !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+html[data-theme="dark"] #noys-comments .noys-comments-list,
+html[data-theme="dark"] #noys-comments .noys-comments-form {
+  border-color: rgba(255,255,255,.17) !important;
+  background: linear-gradient(145deg, rgba(83,92,108,.72), rgba(37,43,54,.78)) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+html[data-theme="dark"] #noys-comments .noys-comment {
+  border-color: rgba(255,255,255,.15) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.045)) !important;
+}
+html[data-theme="dark"] #noys-comments .noys-comments-form input,
+html[data-theme="dark"] #noys-comments .noys-comments-form textarea {
+  border-color: rgba(255,255,255,.18) !important;
+  background: rgba(10,13,19,.38) !important;
+  color: inherit !important;
+}
+html[data-theme="gray"] #noys-comments {
+  background: linear-gradient(135deg, rgba(230,234,241,.84), rgba(193,201,213,.66)) !important;
+}
+html[data-theme="gray"] #noys-comments .noys-comments-list,
+html[data-theme="gray"] #noys-comments .noys-comments-form {
+  background: linear-gradient(145deg, rgba(255,255,255,.86), rgba(211,218,228,.66)) !important;
+}
+html[data-theme="gray"] #noys-comments .noys-comment {
+  background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(222,228,237,.68)) !important;
+}
+@media (max-width: 600px) {
+  #noys-comments { padding: 17px 12px !important; border-radius: 21px !important; }
+  #noys-comments .noys-comments-list { padding: 13px !important; border-radius: 18px !important; }
+  #noys-comments .noys-comments-form { padding: 17px 13px !important; border-radius: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #noys-comments *, #noys-comments *::before, #noys-comments *::after { scroll-behavior: auto !important; }
+}
