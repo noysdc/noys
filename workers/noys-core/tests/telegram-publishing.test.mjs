@@ -28,8 +28,7 @@ function makeDb() {
         },
         async run() {
           if (sql.startsWith("INSERT OR IGNORE INTO telegram_publications")) {
-            const [destination, type, entry, url, title, created, updated] = values;
-            const status = sql.includes("'baseline'") ? "baseline" : "pending";
+            const [destination, type, entry, url, title, status, created, updated] = values;
             const rowKey = key(destination, entry);
             if (!rows.has(rowKey)) {
               rows.set(rowKey, {
@@ -38,6 +37,9 @@ function makeDb() {
                 created_at: created, updated_at: updated
               });
             }
+          } else if (sql.includes("SET status='pending'") && sql.includes("status='baseline'")) {
+            const row = rows.get(key(values[1], values[2]));
+            if (row && row.status === "baseline") { row.status = "pending"; row.updated_at = values[0]; }
           } else if (sql.includes("SET status='sending'")) {
             const row = rows.get(key(values[1], values[2]));
             if (row) { row.status = "sending"; row.attempts += 1; row.updated_at = values[0]; }
@@ -127,4 +129,42 @@ test("webhook setup endpoint returns JSON 401 without an admin session", async (
   assert.match(response.headers.get("content-type") || "", /application\/json/i);
   const body = await response.json();
   assert.equal(body.error, "Unauthorized");
+});
+
+test("a selected existing archive article is sent once to channel and group", async () => {
+  const db = makeDb();
+  const selectedUrl = "https://noysdc.ir/baghdad-country-club/";
+  const oldUrl = "https://noysdc.ir/old/";
+  const xml = feed([
+    entry(oldUrl, "قدیمی", "magazine", "خلاصه"),
+    entry(selectedUrl, "کانتری کلاب بغداد", "magazine", "خلاصه آزمایشی")
+  ]);
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    const method = String(url).split("/").pop();
+    calls.push({ method, payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  const env = {
+    DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true",
+    TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890",
+    TELEGRAM_TEST_URL: selectedUrl
+  };
+
+  await runScheduled(env);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.method === "sendMessage"));
+  assert.ok(calls.every(call => call.payload.text.includes(selectedUrl)));
+  const selectedRows = [...db.rows.values()].filter(row => row.entry_url === selectedUrl);
+  const oldRows = [...db.rows.values()].filter(row => row.entry_url === oldUrl);
+  assert.equal(selectedRows.length, 2);
+  assert.ok(selectedRows.every(row => row.status === "sent"));
+  assert.equal(oldRows.length, 2);
+  assert.ok(oldRows.every(row => row.status === "baseline"));
+
+  await runScheduled(env);
+  assert.equal(calls.length, 2, "selected archive article must not be sent twice");
 });
