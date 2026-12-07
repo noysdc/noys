@@ -44,6 +44,24 @@ function generatedHtml(item){
  "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. برای خواندن روایت کامل، جزئیات و منابع به نسخه اصلی مراجعه کنید.</p>"+
  '<p><a href="'+esc(item.url)+'">ادامه مطلب در وب‌سایت نویز</a></p>';
 }
+async function articleCover(url){
+ try{
+  const response=await fetch(url,{headers:{"accept":"text/html","user-agent":"NOYS-Substack-Drafts/1.0"}});
+  if(!response.ok)return "";
+  const html=(await response.text()).slice(0,300000),metas=html.match(/<meta\b[^>]*>/gi)||[];
+  for(const meta of metas){
+   const key=(meta.match(/\b(?:property|name|itemprop)=["']([^"']+)["']/i)||[])[1]||"";
+   const value=(meta.match(/\bcontent=["']([^"']+)["']/i)||[])[1]||"";
+   if(/^(og:image|twitter:image|image)$/i.test(key)&&value){
+    let absolute;try{absolute=new URL(decode(value),url).href}catch(_){continue}
+    const safe=urlSafe(absolute,true);if(safe)return safe;
+   }
+  }
+  const link=html.match(/<link\b(?=[^>]*\brel=["']image_src["'])[^>]*\bhref=["']([^"']+)["']/i);
+  if(link){let absolute;try{absolute=new URL(decode(link[1]),url).href}catch(_){return ""}return urlSafe(absolute,true)}
+  return "";
+ }catch(_){return ""}
+}
 async function articles(){
  const r=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Substack-Drafts/1.0"}});
  if(!r.ok)throw new Error("فید سایت نویز در دسترس نیست (HTTP "+r.status+").");
