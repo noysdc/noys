@@ -1,0 +1,23 @@
+name: NOYS Core Worker tests
+
+on:
+  pull_request:
+    paths:
+      - "workers/noys-core/**"
+      - ".github/workflows/noys-core-tests.yml"
+  push:
+    branches: [master]
+    paths:
+      - "workers/noys-core/**"
+      - ".github/workflows/noys-core-tests.yml"
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run NOYS Core Worker tests
+        run: node --test workers/noys-core/tests/telegram-publishing.test.mjs

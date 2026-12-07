@@ -14,6 +14,8 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
   - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram moderation and contact-request action buttons/links
   - `TELEGRAM_WEBHOOK_SECRET`: independent secret sent by Telegram in the webhook request header
   - `TELEGRAM_ADMIN_USER_ID`: (recommended) Telegram numeric user ID allowed to issue admin commands; chat ID is also checked
+  - `TELEGRAM_CHANNEL_ID`, `TELEGRAM_GROUP_ID`: (plain Worker variables, not secrets) destination IDs for automatic announcements
+  - `TELEGRAM_AUTO_PUBLISH`: (plain Worker variable, not a secret) set to `true` only after migration 0008 and destination permissions are ready
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
@@ -26,6 +28,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 5. `migrations/0005_comment_replies.sql`
 6. `migrations/0006_comment_visibility.sql`
 7. `migrations/0007_telegram_admin_audit.sql`
+8. `migrations/0008_telegram_publications.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -48,6 +51,19 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Apply migration 0004 to the existing `noys-core-db` before deploying the Worker version that accepts contact requests.
 - Apply migration 0005 to the same database before deploying the Worker version that supports public replies to approved comments.
 - For Telegram approve/reject links, set `COMMENTS_ACTION_SECRET` to a separate strong random secret. If it is absent, comment notifications still link to the authenticated admin moderation page, but do not contain signed action links.
+
+## Automatic Telegram channel and group publishing
+
+- Set TELEGRAM_AUTO_PUBLISH to true to enable scheduled publishing; it is off unless explicitly enabled.
+- Set TELEGRAM_CHANNEL_ID and/or TELEGRAM_GROUP_ID to destination IDs. The bot needs channel administrator/post permission and permission to send messages in the group.
+- A 15-minute Cron Trigger polls the public Jekyll Atom feed at https://noysdc.ir/feed.xml. The podcast category uses a podcast announcement template; other entries use the article template.
+- The first successful poll for each destination records current entries as a baseline without sending them. Only entries discovered later are published, preventing an old-post dump when the feature is first enabled.
+- New entries are published oldest-first. A unique destination/feed-entry key prevents repeats. Status, retry attempts and bounded errors are stored in telegram_publications.
+- Announcements include title, short excerpt, optional image extracted from feed content and canonical NOYS page link. Group announcements include a discussion prompt.
+- Audio files are never uploaded to Telegram; podcast announcements link to the episode page.
+- Failed sends are retried on a later run. If Telegram accepted a message but the Worker stopped before D1 recorded success, a retry may cause one duplicate because Telegram does not offer an idempotency key for sendMessage/sendPhoto.
+- Historical import, group polls and discussion moderation are intentionally left for a later phase.
+- Apply migration 0008 before enabling the Cron Trigger. Set the trigger to */15 * * * * in Cloudflare or use the Wrangler configuration. Dashboard deployments need the Cron Trigger configured separately.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
