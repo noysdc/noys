@@ -35,9 +35,9 @@
   <div class="nf-copy">
     <p class="nf-copyright"><span>&copy;</span><span>{{ site.time | date: '%Y' }}</span><span>NOYS</span></p>
     <nav class="nf-copy-links" aria-label="پیوندهای اطلاعاتی">
+      {% if noys_about_url %}<a class="nf-info-link" href="{{ noys_about_url }}"><i class="fa fa-info-circle" aria-hidden="true"></i><span>درباره ما</span></a>{% endif %}
       {% if noys_disclaimer_url %}<a class="nf-info-link" href="{{ noys_disclaimer_url }}"><i class="fa fa-balance-scale" aria-hidden="true"></i><span>سلب مسئولیت</span></a>{% endif %}
       <a class="nf-info-link" href="{{ site.baseurl }}/feed.xml" target="_blank" rel="noopener"><i class="fa fa-rss" aria-hidden="true"></i><span>فید RSS</span></a>
-      {% if noys_about_url %}<a class="nf-info-link" href="{{ noys_about_url }}"><i class="fa fa-info-circle" aria-hidden="true"></i><span>درباره ما</span></a>{% endif %}
     </nav>
   </div>
 </footer>
