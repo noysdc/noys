@@ -914,13 +914,16 @@ async function notifyTelegram(env, comment) {
 }
 async function notifyTelegramReplyPrompt(env, comment) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.COMMENTS_ACTION_SECRET) return;
-  const replyUrl = await actionUrl(comment.id, "reply", env);
-  const message = ["دیدگاه تأیید شد.", "نام: " + comment.author_name, "مقاله: " + comment.page_path, "", "برای نوشتن پاسخ عمومی، دکمه زیر را بزنید:"].join("\n");
+  const [replyUrl, hideUrl] = await Promise.all([
+    actionUrl(comment.id, "reply", env),
+    actionUrl(comment.id, "hide", env),
+  ]);
+  const message = ["دیدگاه تأیید شد.", "نام: " + comment.author_name, "مقاله: " + comment.page_path, "", "مدیریت دیدگاه:"].join("\n");
   try {
     const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "پاسخ به دیدگاه", url: replyUrl }]] } }),
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "پاسخ به دیدگاه", url: replyUrl }, { text: "مخفی‌کردن از سایت", url: hideUrl }]] } }),
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.ok) console.error("NOYS comment reply prompt failed", response.status, result?.description || "Telegram API error");
@@ -931,7 +934,7 @@ async function commentAction(request, env) {
   const url = new URL(request.url);
   const payload = url.searchParams.get("payload") || "";
   const signature = url.searchParams.get("sig") || "";
-  if (!env.COMMENTS_ACTION_SECRET || !/^\d+\.(approve|reject|reply)\.\d+$/.test(payload) || !signature) {
+  if (!env.COMMENTS_ACTION_SECRET || !/^(\d+)\.(approve|reject|reply|hide|restore)\.(\d+)$/.test(payload) || !signature) {
     return html("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><title>پیوند نامعتبر</title><p>پیوند مدیریت دیدگاه معتبر نیست.</p></html>", 400);
   }
   const expected = await signAction(payload, env.COMMENTS_ACTION_SECRET);
@@ -957,18 +960,30 @@ async function commentAction(request, env) {
     return html("<!doctype html><html lang=\"fa\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>پاسخ منتشر شد</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}</style><main class=\"box\"><h2>پاسخ با موفقیت ثبت شد.</h2><p>پاسخ عمومی زیر دیدگاه در سایت NOYS نمایش داده می‌شود.</p><a href=\"https://noysdc.ir\">بازگشت به نویز</a></main></html>");
   }
   if (request.method === "GET") {
-    const label = action === "approve" ? "تأیید دیدگاه" : "رد دیدگاه";
-    const color = action === "approve" ? "#3d9b69" : "#b44c4c";
+    const labels = { approve: "تأیید دیدگاه", reject: "رد دیدگاه", hide: "مخفی‌کردن دیدگاه از سایت", restore: "بازگرداندن دیدگاه به سایت" };
+    const label = labels[action] || "مدیریت دیدگاه";
+    const color = action === "approve" || action === "restore" ? "#3d9b69" : "#b44c4c";
     return html(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label} | NOYS</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b12;color:#f5f6fa;font:15px/2 Tahoma,Arial}.box{width:min(90vw,420px);padding:28px;border:1px solid #343946;border-radius:16px;background:#171a23;text-align:center}button{margin-top:16px;padding:12px 24px;border:0;border-radius:9px;background:${color};color:white;font:inherit;cursor:pointer}</style><main class="box"><h2>${label}</h2><p>برای نهایی شدن این عملیات، دکمه زیر را بزنید.</p><form method="post" action="/api/v1/comments/action?payload=${encodeURIComponent(payload)}&sig=${encodeURIComponent(signature)}"><button type="submit">تأیید نهایی</button></form></main></html>`);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "GET, POST" });
-  const status = action === "approve" ? "approved" : "rejected";
-  const result = await env.DB.prepare(
-    "UPDATE comments SET status=?,moderated_at=?,moderated_by='telegram-link' WHERE id=? AND status='pending'"
-  ).bind(status, Math.floor(Date.now() / 1000), Number(idText)).run();
-  const message = result.meta?.changes
-    ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
-    : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  let result;
+  let message;
+  if (action === "hide" || action === "restore") {
+    result = action === "hide"
+      ? await env.DB.prepare("UPDATE comments SET hidden_at=?,hidden_by='telegram-link' WHERE id=? AND status='approved' AND hidden_at IS NULL").bind(Math.floor(Date.now() / 1000), Number(idText)).run()
+      : await env.DB.prepare("UPDATE comments SET hidden_at=NULL,hidden_by=NULL WHERE id=? AND status='approved' AND hidden_at IS NOT NULL").bind(Number(idText)).run();
+    message = result.meta?.changes
+      ? (action === "hide" ? "دیدگاه از سایت مخفی شد." : "دیدگاه دوباره در سایت نمایش داده می‌شود.")
+      : "این دیدگاه در وضعیت مناسبی برای این عملیات نیست یا قبلاً تغییر کرده است.";
+  } else {
+    const status = action === "approve" ? "approved" : "rejected";
+    result = await env.DB.prepare(
+      "UPDATE comments SET status=?,moderated_at=?,moderated_by='telegram-link' WHERE id=? AND status='pending'"
+    ).bind(status, Math.floor(Date.now() / 1000), Number(idText)).run();
+    message = result.meta?.changes
+      ? (action === "approve" ? "دیدگاه با موفقیت تأیید شد و در سایت نمایش داده می‌شود." : "دیدگاه رد شد و در سایت نمایش داده نمی‌شود.")
+      : "این دیدگاه قبلاً بررسی شده یا دیگر در صف انتظار نیست.";
+  }
   if (result.meta?.changes && action === "approve") {
     const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(Number(idText)).first();
     if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
