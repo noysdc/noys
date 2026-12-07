@@ -2095,7 +2095,7 @@ async function runTelegramPublisher(env, options = {}){
   if(!Number(count?.total||0)){
    for(const x of feed){
     const isTest=!!(testItem&&x.key===testItem.key),status=isTest?"pending":"baseline";
-    await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,status,now,now).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)").bind(d.id,d.type,x.key,x.url,x.title,status,now,now,x.kind).run();
     if(!isTest){summary.baseline++;destination.baseline++;}
    }
    if(!testItem){destination.status="baseline";continue;}
