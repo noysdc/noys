@@ -225,8 +225,9 @@ async function adminCommentsApi(request, env) {
 }
 export async function handleCommentsRequest(request, env) {
   const path = new URL(request.url).pathname;
-  if (path === "/api/v1/comments/action") return commentAction(request, env);
+  if (path === "/api/v1/comments/action") return env.DB ? commentAction(request, env) : json({ error: "Database unavailable" }, 503);
   if (path === "/api/v1/comments") {
+    if (!env.DB) return json({ error: "Database unavailable" }, 503);
     const origin = request.headers.get("origin") || "";
     if (request.method === "OPTIONS") {
       if (origin !== ORIGIN) return new Response(null, { status: 403 });
