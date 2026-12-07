@@ -1430,6 +1430,22 @@ async function handleCommentsRequest(request, env) {
 return handleCommentsRequest;
 })();
 
+// Telegram Bot API helper for routes outside the comments module scope (webhook setup).
+// The copy inside handleCommentsRequest is module-private, so the setup route needs its own.
+async function telegramApi(env, method, payload) {
+  const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok) {
+    console.error("NOYS Telegram API request failed", method, response.status, result?.description || "Telegram API error");
+    return null;
+  }
+  return result.result || true;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
