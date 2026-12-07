@@ -81,6 +81,7 @@ test("draft deletion API deletes only an existing unpublished NOYS draft", async
 
 test("Substack admin page renders a syntactically valid editor script and preview controls", async () => {
   const page = await substackDashboard().text();
+  assert.ok(page.includes('<script data-cfasync="false">'), "Cloudflare Rocket Loader must not defer the admin controls script");
   assert.ok(page.includes('id="sb-preview-btn"'));
   assert.ok(page.includes('id="sb-preview-box"'));
   assert.ok(page.includes('data-delete='));
