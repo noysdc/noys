@@ -89,6 +89,8 @@ test("Substack admin page renders a syntactically valid editor script and previe
   assert.ok(page.includes('"text/html":new Blob'));
   assert.ok(page.includes('body=ed.cloneNode(true)'), "copy should preserve rich HTML from the editor");
   assert.ok(page.includes('body.querySelectorAll("div")'), "copy should normalize editor block containers into paragraphs");
+  assert.ok(page.includes("const textBlocks=value=>"), "copy should turn plain-text line breaks into paragraph blocks");
+  assert.ok(page.includes("node.replaceWith(textBlocks(node.nodeValue))"), "copy should preserve paragraphs from plain-text pastes");
   assert.ok(page.includes('const bodyHtml=Array.from(body.childNodes)'), "copy should serialize editor blocks without flattening paragraph boundaries");
   assert.ok(page.includes('<h1><strong>'), "copy should explicitly bold the main title");
   assert.ok(page.includes('<!--StartFragment-->'), "clipboard HTML should declare a fragment for rich-text editors");
