@@ -174,31 +174,62 @@ layout: main
 
       <div class="page-footer">
 
-        <div class="page-share">
-
-          <span>
-            اشتراک‌گذاری:
-          </span>
-
-          <a
-            href="https://twitter.com/intent/tweet?text={{ page.title | url_encode }}&url={{ site.url }}{{ site.baseurl }}{{ page.url }}"
-            title="توییتر"
-            rel="nofollow"
-            target="_blank"
-          >
-            <i class="fa fa-twitter"></i>
-          </a>
-
-          <a
-            href="https://telegram.me/share/url?url={{ site.url }}{{ site.baseurl }}{{ page.url }}&text={{ page.title | url_encode }}"
-            title="تلگرام"
-            rel="nofollow"
-            target="_blank"
-          >
-            <i class="fa fa-paper-plane"></i>
-          </a>
-
+        {% assign noys_share_url = site.url | append: site.baseurl | append: page.url %}
+        {% assign noys_share_url_encoded = noys_share_url | url_encode %}
+        {% assign noys_share_title_encoded = page.title | url_encode %}
+        <div class="page-share noys-share">
+          <span class="noys-share-heading">اشتراک‌گذاری:</span>
+          <a class="noys-share-button" href="https://twitter.com/intent/tweet?text={{ noys_share_title_encoded }}&url={{ noys_share_url_encoded }}" title="ایکس" aria-label="اشتراک‌گذاری در ایکس" rel="nofollow noopener" target="_blank"><i class="fa fa-twitter" aria-hidden="true"></i><span>ایکس</span></a>
+          <a class="noys-share-button" href="https://telegram.me/share/url?url={{ noys_share_url_encoded }}&text={{ noys_share_title_encoded }}" title="تلگرام" aria-label="اشتراک‌گذاری در تلگرام" rel="nofollow noopener" target="_blank"><i class="fa fa-paper-plane" aria-hidden="true"></i><span>تلگرام</span></a>
+          <a class="noys-share-button" href="https://api.whatsapp.com/send?text={{ noys_share_title_encoded }}%20{{ noys_share_url_encoded }}" title="واتساپ" aria-label="اشتراک‌گذاری در واتساپ" rel="nofollow noopener" target="_blank"><i class="fa fa-whatsapp" aria-hidden="true"></i><span>واتساپ</span></a>
+          <a class="noys-share-button" href="https://www.facebook.com/sharer/sharer.php?u={{ noys_share_url_encoded }}" title="فیس‌بوک" aria-label="اشتراک‌گذاری در فیس‌بوک" rel="nofollow noopener" target="_blank"><i class="fa fa-facebook" aria-hidden="true"></i><span>فیس‌بوک</span></a>
+          <a class="noys-share-button" href="https://www.linkedin.com/sharing/share-offsite/?url={{ noys_share_url_encoded }}" title="لینکدین" aria-label="اشتراک‌گذاری در لینکدین" rel="nofollow noopener" target="_blank"><i class="fa fa-linkedin" aria-hidden="true"></i><span>لینکدین</span></a>
+          <a class="noys-share-button" href="https://www.threads.net/intent/post?text={{ noys_share_title_encoded }}%20{{ noys_share_url_encoded }}" title="تردز" aria-label="اشتراک‌گذاری در تردز" rel="nofollow noopener" target="_blank"><span class="noys-threads-mark" aria-hidden="true">@</span><span>تردز</span></a>
+          <button class="noys-share-button noys-share-instagram" type="button" data-share-url="{{ noys_share_url | escape }}" data-share-title="{{ page.title | escape }}" title="اشتراک‌گذاری در اینستاگرام"><i class="fa fa-instagram" aria-hidden="true"></i><span>اینستاگرام</span></button>
+          <button class="noys-share-button noys-share-copy" type="button" data-share-url="{{ noys_share_url | escape }}" title="کپی لینک مقاله"><i class="fa fa-link" aria-hidden="true"></i><span>کپی لینک</span></button>
+          <span class="noys-share-status" role="status" aria-live="polite"></span>
         </div>
+        <script>
+        (function () {
+          var share = document.querySelector('.noys-share');
+          if (!share || share.dataset.ready) return;
+          share.dataset.ready = '1';
+          function copyLink(url, button) {
+            var done = function () {
+              var status = share.querySelector('.noys-share-status');
+              if (status) status.textContent = 'لینک مقاله کپی شد';
+              if (button) button.setAttribute('aria-label', 'لینک مقاله کپی شد');
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+              navigator.clipboard.writeText(url).then(done).catch(function () {
+                window.prompt('لینک مقاله را کپی کنید:', url);
+              });
+            } else {
+              window.prompt('لینک مقاله را کپی کنید:', url);
+            }
+          }
+          share.addEventListener('click', function (event) {
+            var button = event.target.closest('.noys-share-instagram, .noys-share-copy');
+            if (!button) return;
+            var url = button.getAttribute('data-share-url');
+            if (button.classList.contains('noys-share-copy')) {
+              copyLink(url, button);
+              return;
+            }
+            if (navigator.share) {
+              navigator.share({
+                title: button.getAttribute('data-share-title') || document.title,
+                text: button.getAttribute('data-share-title') || document.title,
+                url: url
+              }).catch(function (error) {
+                if (!error || error.name !== 'AbortError') copyLink(url, button);
+              });
+            } else {
+              copyLink(url, button);
+            }
+          });
+        })();
+        </script>
 
 
         <div class="page-tag">
