@@ -18,7 +18,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 3. `migrations/0003_analytics_rate_limits.sql`
 4. `migrations/0004_comments.sql`
 
-Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
+Apply migrations 0001–0004 in order before deploying the updated Worker. Migration 0004 adds comment and comment-rate-limit tables; it does not alter or delete existing analytics records.
 
 ## Implemented analytics
 - `POST /api/v1/analytics/page-view`: accepts privacy-minimized page views from the exact origin `https://noysdc.ir`.
