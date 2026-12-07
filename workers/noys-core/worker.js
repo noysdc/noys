@@ -915,7 +915,7 @@ async function telegramDestinationHealth(env, dest) {
   if (!member.ok) return { ok: false, title: chat.result?.title || "", error: "getChatMember: " + member.error };
   const status = member.result?.status || "unknown";
   const canPost = dest.type === "channel"
-    ? ["administrator", "creator"].includes(status) && member.result?.can_post_messages === true
+    ? status === "creator" || (status === "administrator" && member.result?.can_post_messages === true)
     : ["member", "administrator", "creator"].includes(status) || (status === "restricted" && member.result?.can_send_messages === true);
   return { ok: canPost, title: chat.result?.title || chat.result?.username || "", bot_status: status,
     error: canPost ? "" : (dest.type === "channel" ? "ربات مدیر کانال نیست یا اجازه انتشار پیام ندارد." : "ربات عضو فعال گروه نیست یا اجازه ارسال پیام ندارد.") };
