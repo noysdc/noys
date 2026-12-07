@@ -1179,6 +1179,10 @@ async function adminCommentsApi(request, env) {
       "UPDATE comments SET status=?,moderated_at=?,moderated_by='admin' WHERE id=? AND status='pending'"
     ).bind(status, now, id).run();
     if (!result.meta?.changes) return json({ error: "این دیدگاه وجود ندارد یا قبلاً بررسی شده است." }, 409);
+    if (action === "approve") {
+      const approvedComment = await env.DB.prepare("SELECT id,page_path,author_name FROM comments WHERE id=?").bind(id).first();
+      if (approvedComment) await notifyTelegramReplyPrompt(env, approvedComment);
+    }
     return json({ ok: true, status });
   }
   return json({ error: "Not found" }, 404);
