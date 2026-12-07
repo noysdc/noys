@@ -1730,16 +1730,33 @@ async function runTelegramPublisher(env){
  const res=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Telegram-Publisher/1.0"}});
  if(!res.ok)throw new Error("NOYS RSS feed returned HTTP "+res.status);
  const feed=parseTelegramFeed(await res.text());if(!feed.length)throw new Error("NOYS RSS feed contains no publishable entries.");
- const now=Math.floor(Date.now()/1000),summary={destinations:dests.length,entries:feed.length,sent:0,baseline:0,failed:0};
+ let testUrl="";
+ if(env.TELEGRAM_TEST_URL){
+  try{const u=new URL(String(env.TELEGRAM_TEST_URL).trim());if(u.protocol!=="https:"||(u.hostname!=="noysdc.ir"&&!u.hostname.endsWith(".noysdc.ir")))throw new Error("invalid host");testUrl=u.href}
+  catch(_){throw new Error("TELEGRAM_TEST_URL must be a valid HTTPS URL on noysdc.ir.")}
+ }
+ const testItem=testUrl?feed.find(x=>x.url===testUrl):null;
+ if(testUrl&&!testItem)throw new Error("TELEGRAM_TEST_URL was not found in the current NOYS feed.");
+ const now=Math.floor(Date.now()/1000),summary={destinations:dests.length,entries:feed.length,sent:0,baseline:0,failed:0,test_url:testUrl||null};
  for(const d of dests){
   const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(d.id).first();
   if(!Number(count?.total||0)){
-   for(const x of feed){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'baseline',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();summary.baseline++}
-   continue;
+   for(const x of feed){
+    const isTest=!!(testItem&&x.key===testItem.key);
+    const status=isTest?"pending":"baseline";
+    await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,status,now,now).run();
+    if(isTest){}else summary.baseline++;
+   }
+   if(!testItem)continue;
   }
-  for(const x of feed.slice().reverse()){
+  const entries=(testItem?[testItem]:feed).slice().reverse();
+  for(const x of entries){
    let row=await env.DB.prepare("SELECT status,attempts,updated_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
    if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();row={status:"pending",attempts:0,updated_at:now}}
+   if(row.status==="baseline"&&testItem&&x.key===testItem.key){
+    await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'").bind(now,d.id,x.key).run();
+    row.status="pending";
+   }
    if(row.status==="sent"||row.status==="baseline")continue;
    if(row.status==="sending"&&Number(row.updated_at||0)>now-900)continue;
    await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();
