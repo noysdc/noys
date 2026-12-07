@@ -11,7 +11,9 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
   - `ADS_REPORT_SECRET`: independent random secret shared only with the private NOYS podcast Telegram Worker for monthly advertising reports
   - `TELEGRAM_BOT_TOKEN`: private Telegram bot token used for comment and contact notifications
   - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
-  - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram approve/reject/reply links for comments
+  - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram moderation and contact-request action buttons/links
+  - `TELEGRAM_WEBHOOK_SECRET`: independent secret sent by Telegram in the webhook request header
+  - `TELEGRAM_ADMIN_USER_ID`: (recommended) Telegram numeric user ID allowed to issue admin commands; chat ID is also checked
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
@@ -23,6 +25,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 4. `migrations/0004_contact_requests.sql`
 5. `migrations/0005_comment_replies.sql`
 6. `migrations/0006_comment_visibility.sql`
+7. `migrations/0007_telegram_admin_audit.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -36,6 +39,12 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Telegram notifications are best-effort: a notification failure does not undo a successfully stored comment or contact request. Delivery failures are logged; contact requests also store a `telegram_notified` flag for the admin inbox.
 - Contact requests are stored in `contact_requests`; per-IP limits use `contact_rate_limits`. The new migration is additive and does not modify existing analytics, advertising, podcast, comments, or admin-session rows.
 - The five accepted contact types are `topic_suggestion`, `article_error`, `documentary_tip`, `collaboration`, and `general_contact`.
+- Contact notifications include signed Telegram buttons to mark a request as reviewed or closed; `/feedback` lists the pending queue and provides the same actions.
+- `/comments` lists pending comments with signed approve/reject buttons. Existing comment reply, hide and restore workflows remain available.
+- `/start` and `/help` list the owner-only commands. `/stats`, `/top`, `/articles`, `/podcast`, `/traffic`, `/ads`, `/comments`, `/feedback`, and `/health` read the existing analytics, podcast, moderation and contact data.
+- `/health` checks the D1 tables, required Telegram settings and registered webhook status. `/stats`, `/top`, `/articles`, `/podcast`, `/traffic`, and `/ads` report the last 30 days.
+- Bot commands are restricted to `TELEGRAM_CHAT_ID`; when `TELEGRAM_ADMIN_USER_ID` is configured, the sender's numeric Telegram user ID must also match.
+- The additive `telegram_admin_audit` table records command and moderation metadata, including actor, action, target, result and timestamp. It deliberately does not store message bodies, IP addresses or credentials. Apply migration 0007 before expecting the audit check in `/health` to pass.
 - Apply migration 0004 to the existing `noys-core-db` before deploying the Worker version that accepts contact requests.
 - Apply migration 0005 to the same database before deploying the Worker version that supports public replies to approved comments.
 - For Telegram approve/reject links, set `COMMENTS_ACTION_SECRET` to a separate strong random secret. If it is absent, comment notifications still link to the authenticated admin moderation page, but do not contain signed action links.
@@ -63,6 +72,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `POST /admin/api/login`: validates PIN and creates a D1-backed session
 - `POST /admin/api/logout`: revokes current session
 - `GET /admin/api/me`: session status
+- `GET /admin/api/telegram-webhook/setup`: authenticated webhook registration and private Telegram command-menu setup
 - `GET /admin/api/analytics/overview?range=30`: authenticated page-view analytics overview
 - `GET /admin/api/analytics/podcast?range=30`: authenticated audio starts, unique listeners, active listening seconds, listening milestones, top episodes, and search totals
 - `GET /admin/api/analytics/ads?range=30`: authenticated advertising impressions, clicks, CTR, campaign/placement breakdowns, and daily trends
@@ -86,6 +96,23 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `POST /api/v1/comments`: submit a moderated comment; CORS is restricted to `https://noysdc.ir`
 - `POST /api/v1/comments/action`: confirm a signed, time-limited Telegram approve/reject action or submit a signed public reply to an approved comment
 - `POST /api/v1/contact`: submit one of the five public contact request types; CORS is restricted to `https://noysdc.ir`
+
+## Private Telegram admin commands
+
+| Command | Function |
+| --- | --- |
+| `/start`, `/help` | Show the command guide |
+| `/stats` | 30-day site, podcast, pending-comment and pending-request summary |
+| `/top` | Five most-viewed paths |
+| `/articles` | Most-viewed article paths, excluding the homepage and podcast routes |
+| `/podcast` | Listening totals and top episodes |
+| `/traffic` | Traffic-source breakdown |
+| `/ads` | Advertising impressions, clicks, CTR and leading campaigns |
+| `/comments` | Pending comment queue with approve/reject buttons |
+| `/feedback` | Pending contact requests with reviewed/closed buttons |
+| `/health` | D1 table checks, secret configuration and Telegram webhook status |
+
+The setup endpoint also registers the command menu with Telegram. If command-menu registration fails, the webhook can still be active; the setup response reports `commands_configured: false` and commands remain callable by typing them.
 
 
 ## Still pending

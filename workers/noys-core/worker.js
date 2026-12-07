@@ -953,6 +953,169 @@ async function notifyTelegram(env, comment) {
     // A Telegram outage must never undo a successfully stored comment.
   }
 }
+
+async function telegramAudit(env, updateId, action, actorUserId, chatId, targetType, targetId, outcome, details) {
+  try {
+    if (!env.DB) return;
+    const id = Number.isSafeInteger(Number(updateId)) ? Number(updateId) : null;
+    await env.DB.prepare("INSERT OR IGNORE INTO telegram_admin_audit(update_id,action,actor_user_id,chat_id,target_type,target_id,outcome,details_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
+      .bind(id, String(action || "unknown").slice(0,60), actorUserId == null ? null : String(actorUserId).slice(0,40),
+        chatId == null ? null : String(chatId).slice(0,40), targetType == null ? null : String(targetType).slice(0,40),
+        targetId == null ? null : String(targetId).slice(0,80), String(outcome || "ok").slice(0,30),
+        details ? JSON.stringify(details).slice(0,1000) : null, Math.floor(Date.now()/1000)).run();
+  } catch (error) { console.error("NOYS Telegram audit write failed", String(error)); }
+}
+async function telegramContactButtonData(id, code, env) {
+  const expires = Math.floor(Date.now()/1000) + 7*86400;
+  const payload = Number(id).toString(36) + "." + code + "." + expires.toString(36);
+  const signature = (await signAction(payload, env.COMMENTS_ACTION_SECRET)).slice(0,22);
+  return "f." + payload + "." + signature;
+}
+function telegramNumber(value) { return new Intl.NumberFormat("fa-IR").format(Number(value || 0)); }
+async function telegramReport(path, handler, env) {
+  const response = await handler(new Request(WORKER_ORIGIN + path), env);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "گزارش در دسترس نیست.");
+  return data;
+}
+async function handleTelegramCommand(update, env) {
+  const message = update.message;
+  const rawText = typeof message?.text === "string" ? message.text.trim() : "";
+  if (!rawText.startsWith("/")) return false;
+  const command = rawText.split(/\s+/,1)[0].toLowerCase().slice(1).split("@")[0];
+  if (command === "cancel") return false;
+  const chatId = message.chat?.id, actorId = message.from?.id;
+  if (String(chatId) !== String(env.TELEGRAM_CHAT_ID) ||
+      (env.TELEGRAM_ADMIN_USER_ID && String(actorId) !== String(env.TELEGRAM_ADMIN_USER_ID))) {
+    await telegramAudit(env,update.update_id,"unauthorized_command",actorId,chatId,null,null,"denied",{command});
+    return true;
+  }
+  const send = (text, replyMarkup) => telegramApi(env,"sendMessage",{
+    chat_id:chatId,text:String(text).slice(0,3900),disable_web_page_preview:true,
+    ...(replyMarkup ? {reply_markup:replyMarkup} : {})
+  });
+  const help = [
+    "🤖 مدیریت خصوصی NOYS","",
+    "/stats — آمار کلی ۳۰ روز اخیر","/top — مطالب پربازدید",
+    "/articles — مقاله‌های پربازدید","/podcast — آمار پادکست",
+    "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
+    "/comments — صف دیدگاه‌های منتظر بررسی","/feedback — درخواست‌ها و سرنخ‌ها",
+    "/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
+  ].join("\n");
+  try {
+    if (command === "start" || command === "help") {
+      await send(help);
+    } else if (command === "stats") {
+      const results = await Promise.allSettled([
+        telegramReport("/admin/api/analytics/overview?range=30",analyticsOverview,env),
+        telegramReport("/admin/api/analytics/podcast?range=30",analyticsPodcastOverview,env),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM comments WHERE status='pending'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM contact_requests WHERE status='pending'").first()
+      ]);
+      const o=results[0].status==="fulfilled"?results[0].value:{}, p=results[1].status==="fulfilled"?results[1].value:{};
+      await send([
+        "📊 خلاصه NOYS · ۳۰ روز اخیر",
+        "بازدید صفحه: "+telegramNumber(o.total_views),
+        "بازدیدکننده یکتا: "+telegramNumber(o.unique_visitors),
+        "صفحه‌های دیده‌شده: "+telegramNumber(o.pages_count),
+        "شروع پخش: "+telegramNumber(p.audio_starts),
+        "شنونده یکتا: "+telegramNumber(p.unique_listeners),
+        "زمان شنیدن فعال (ثانیه تخمینی): "+telegramNumber(p.listened_seconds),
+        "دیدگاه‌های منتظر: "+(results[2].status==="fulfilled"?telegramNumber(results[2].value?.total):"نامشخص"),
+        "درخواست‌های جدید: "+(results[3].status==="fulfilled"?telegramNumber(results[3].value?.total):"نامشخص"),
+        ...(results[0].status==="rejected"||results[1].status==="rejected"?["","⚠️ بخشی از آمار در دسترس نبود."]:[])
+      ].join("\n"));
+    } else if (command === "top" || command === "articles") {
+      const data=await telegramReport("/admin/api/analytics/overview?range=30",analyticsOverview,env);
+      let pages=data.top_pages||[];
+      if(command==="articles") pages=pages.filter(x=>x.path!=="/"&&!/^\/podcasts?(\/|$)/.test(x.path));
+      pages=pages.slice(0,command==="top"?5:10);
+      await send((command==="top"?"🔥 مطالب پربازدید":"📰 مقاله‌های پربازدید")+" · ۳۰ روز اخیر\n\n"+
+        (pages.length?pages.map((x,i)=>(i+1)+". "+x.path+"\n   "+telegramNumber(x.views)+" بازدید").join("\n"):"هنوز داده‌ای ثبت نشده است."));
+    } else if (command === "podcast") {
+      const d=await telegramReport("/admin/api/analytics/podcast?range=30",analyticsPodcastOverview,env);
+      const episodes=(d.top_episodes||[]).slice(0,7);
+      await send([
+        "🎧 پادکست NOYS · ۳۰ روز اخیر","شروع پخش: "+telegramNumber(d.audio_starts),
+        "شنونده یکتا: "+telegramNumber(d.unique_listeners),
+        "زمان شنیدن فعال: "+telegramNumber(d.listened_seconds)+" ثانیه","",
+        "اپیزودهای پربازدید:",
+        ...(episodes.length?episodes.map((x,i)=>(i+1)+". "+(x.content_id||"بدون شناسه")+" — "+telegramNumber(x.starts)+" شروع"):["هنوز داده‌ای ثبت نشده است."])
+      ].join("\n"));
+    } else if (command === "traffic") {
+      const d=await telegramReport("/admin/api/analytics/overview?range=30",analyticsOverview,env);
+      const rows=d.sources||[];
+      await send("↗ منابع ورودی · ۳۰ روز اخیر\n\n"+(rows.length?rows.map((x,i)=>(i+1)+". "+x.source+" — "+telegramNumber(x.views)).join("\n"):"هنوز داده‌ای ثبت نشده است."));
+    } else if (command === "ads") {
+      const d=await telegramReport("/admin/api/analytics/ads?range=30",analyticsAdsOverview,env);
+      const rows=(d.by_campaign||[]).slice(0,5);
+      await send([
+        "▣ تبلیغات · ۳۰ روز اخیر","نمایش: "+telegramNumber(d.impressions),
+        "کلیک: "+telegramNumber(d.clicks),"نرخ کلیک: "+Number(d.ctr||0).toLocaleString("fa-IR")+"%","",
+        "کمپین‌ها:",...(rows.length?rows.map((x,i)=>(i+1)+". "+(x.campaign_id||"بدون شناسه")+" — "+telegramNumber(x.impressions)+" نمایش / "+telegramNumber(x.clicks)+" کلیک"):["داده‌ای ثبت نشده است."])
+      ].join("\n"));
+    } else if (command === "comments") {
+      const r=await env.DB.prepare("SELECT id,page_path,author_name,body FROM comments WHERE status='pending' ORDER BY created_at ASC LIMIT 8").all();
+      const items=r.results||[];
+      if(!items.length) await send("✅ دیدگاه منتظر بررسی وجود ندارد.");
+      else {
+        const keyboard=[];
+        for(const x of items) keyboard.push([
+          {text:"تأیید #"+x.id,callback_data:await telegramButtonData(x.id,"a",env)},
+          {text:"رد #"+x.id,callback_data:await telegramButtonData(x.id,"r",env)}
+        ]);
+        await send("📝 صف دیدگاه‌ها\n\n"+items.map((x,i)=>(i+1)+") "+x.author_name+" · "+x.page_path+"\n"+String(x.body||"").slice(0,160)).join("\n\n"),{inline_keyboard:keyboard});
+      }
+    } else if (command === "feedback") {
+      const r=await env.DB.prepare("SELECT id,request_type,name,subject,message FROM contact_requests WHERE status='pending' ORDER BY created_at ASC LIMIT 8").all();
+      const items=r.results||[];
+      if(!items.length) await send("✅ درخواست جدیدی برای بررسی وجود ندارد.");
+      else {
+        const labels={topic_suggestion:"پیشنهاد موضوع",article_error:"گزارش مقاله",documentary_tip:"سرنخ مستند",collaboration:"همکاری",general_contact:"پیام عمومی"};
+        const keyboard=[];
+        for(const x of items) keyboard.push([
+          {text:"بررسی شد #"+x.id,callback_data:await telegramContactButtonData(x.id,"v",env)},
+          {text:"بستن #"+x.id,callback_data:await telegramContactButtonData(x.id,"c",env)}
+        ]);
+        await send("📩 درخواست‌های جدید\n\n"+items.map((x,i)=>(i+1)+") "+(labels[x.request_type]||x.request_type)+" · "+x.name+"\n"+(x.subject||"بدون عنوان")+"\n"+String(x.message||"").slice(0,110)).join("\n\n"),{inline_keyboard:keyboard});
+      }
+    } else if (command === "health") {
+      const checks=[
+        ["دیدگاه‌ها","SELECT 1 FROM comments LIMIT 1"],
+        ["درخواست‌ها","SELECT 1 FROM contact_requests LIMIT 1"],
+        ["بازدیدها","SELECT 1 FROM page_views LIMIT 1"],
+        ["رویدادها","SELECT 1 FROM events LIMIT 1"],
+        ["سوابق ربات","SELECT 1 FROM telegram_admin_audit LIMIT 1"]
+      ];
+      const rows=await Promise.all(checks.map(async ([label,sql])=>{
+        try{await env.DB.prepare(sql).first();return "🟢 "+label;}
+        catch(_){return "🔴 "+label+" — جدول یا migration در دسترس نیست";}
+      }));
+      const webhook=env.TELEGRAM_BOT_TOKEN?await telegramApi(env,"getWebhookInfo",{}):null;
+      const webhookOk=!!webhook&&webhook.url===WORKER_ORIGIN+"/api/v1/telegram/webhook";
+      await send([
+        "🩺 سلامت NOYS",...rows,
+        env.DB?"🟢 اتصال D1 برقرار":"🔴 اتصال D1 موجود نیست",
+        env.TELEGRAM_BOT_TOKEN?"🟢 توکن ربات تنظیم شده":"🔴 توکن ربات تنظیم نشده",
+        env.TELEGRAM_WEBHOOK_SECRET?"🟢 راز webhook تنظیم شده":"🔴 راز webhook تنظیم نشده",
+        env.COMMENTS_ACTION_SECRET?"🟢 امضای دکمه‌ها تنظیم شده":"🔴 امضای دکمه‌ها تنظیم نشده",
+        env.TELEGRAM_ADMIN_USER_ID?"🟢 شناسه مدیر محدود شده":"🟠 فقط chat_id کنترل می‌شود؛ TELEGRAM_ADMIN_USER_ID تنظیم نشده",
+        webhookOk?"🟢 webhook متصل است":"🔴 نشانی webhook تأیید نشد",
+        webhook?"صف به‌روزرسانی تلگرام: "+telegramNumber(webhook.pending_update_count):"⚠️ وضعیت webhook دریافت نشد",
+        webhook?.last_error_message?"آخرین خطا: "+String(webhook.last_error_message).slice(0,220):""
+      ].filter(Boolean).join("\n"));
+    } else {
+      await send("فرمان شناخته‌شده نیست. برای راهنما /help را بفرست.");
+    }
+    await telegramAudit(env,update.update_id,"command_"+(command||"unknown"),actorId,chatId,null,null,"ok",{});
+  } catch(error) {
+    console.error("NOYS Telegram command failed",command,String(error));
+    await send("⚠️ اجرای فرمان کامل نشد: "+String(error?.message||"خطای داخلی").slice(0,240));
+    await telegramAudit(env,update.update_id,"command_"+(command||"unknown"),actorId,chatId,null,null,"error",{error:String(error).slice(0,300)});
+  }
+  return true;
+}
+
 async function handleTelegramCallback(update, env) {
   const q = update.callback_query;
   const chat = q?.message?.chat;
@@ -966,6 +1129,23 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
+  const feedbackMatch = data.match(/^f\.([0-9a-z]+)\.([vc])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
+  if (feedbackMatch) {
+    const [, id36, code, exp36, signature] = feedbackMatch;
+    const payload=id36+"."+code+"."+exp36;
+    const expected=(await signAction(payload,env.COMMENTS_ACTION_SECRET)).slice(0,22);
+    const expires=parseInt(exp36,36), id=parseInt(id36,36);
+    if(!Number.isSafeInteger(id)||id<1||!safeEqual(signature,expected)||!Number.isFinite(expires)||expires<Math.floor(Date.now()/1000)){
+      await telegramAnswerCallback(env,q.id,"این دکمه منقضی یا نامعتبر است.",true); return;
+    }
+    const status=code==="v"?"reviewed":"closed";
+    const result=await env.DB.prepare("UPDATE contact_requests SET status=? WHERE id=? AND status='pending'").bind(status,id).run();
+    if(!result?.meta?.changes){await telegramAnswerCallback(env,q.id,"این درخواست قبلاً بررسی شده یا دیگر در صف جدید نیست.",true);return;}
+    await telegramAnswerCallback(env,q.id,status==="reviewed"?"درخواست به وضعیت در حال بررسی منتقل شد.":"درخواست بسته شد.");
+    await telegramApi(env,"editMessageReplyMarkup",{chat_id:chatId,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}});
+    await telegramAudit(env,update.update_id,"feedback_"+status,q.from?.id,chatId,"contact_request",id,"ok",{});
+    return;
+  }
   const match = data.match(/^n\.([0-9a-z]+)\.([arphu])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
   if (!match || !env.COMMENTS_ACTION_SECRET || !env.DB) {
     await telegramAnswerCallback(env, q.id, "دکمه معتبر نیست یا تنظیمات کامل نیست.", true);
@@ -1000,6 +1180,7 @@ async function handleTelegramCallback(update, env) {
       reply_markup: { force_reply: true, input_field_placeholder: "پاسخ عمومی به دیدگاه…" },
     });
     await telegramAnswerCallback(env, q.id, sent ? "منتظر متن پاسخ شما هستم." : "ارسال پیام پاسخ ناموفق بود.", !sent);
+    await telegramAudit(env, update.update_id, "comment_reply_prompt", q.from?.id, chatId, "comment", id, sent ? "ok" : "error", {});
     return;
   }
   const now = Math.floor(Date.now()/1000);
@@ -1027,6 +1208,7 @@ async function handleTelegramCallback(update, env) {
   }
   await telegramAnswerCallback(env, q.id, successMessage);
   await telegramEditKeyboard(env, chatId, { messageId: q.message.message_id, commentId: id }, state);
+  await telegramAudit(env, update.update_id, "comment_" + action, q.from?.id, chatId, "comment", id, "ok", { state });
 }
 async function handleTelegramReply(update, env) {
   const message = update.message;
@@ -1054,6 +1236,7 @@ async function handleTelegramReply(update, env) {
   }
   const saved = await env.DB.prepare("UPDATE comments SET admin_reply=?,admin_replied_at=?,admin_replied_by='telegram' WHERE id=? AND status='approved'").bind(replyText,Math.floor(Date.now()/1000),id).run();
   await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:saved.meta?.changes?"پاسخ با موفقیت در سایت نویز ثبت و منتشر شد.":"پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.",reply_to_message_id:message.message_id});
+  await telegramAudit(env, update.update_id, "comment_reply", message.from?.id, message.chat.id, "comment", id, saved.meta?.changes ? "ok" : "conflict", {});
 }
 async function telegramWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" },405,{allow:"POST"});
@@ -1064,10 +1247,15 @@ async function telegramWebhook(request, env) {
   try { update = await request.json(); } catch { return json({error:"Invalid JSON"},400); }
   try {
     if (update.callback_query) await handleTelegramCallback(update,env);
-    else if (update.message) await handleTelegramReply(update,env);
+    else if (update.message) {
+      const handled = await handleTelegramCommand(update,env);
+      if (!handled) await handleTelegramReply(update,env);
+    }
     return json({ok:true});
   } catch (error) {
     console.error("NOYS Telegram webhook processing failed", String(error));
+    await telegramAudit(env,update?.update_id,"webhook_error",update?.message?.from?.id||update?.callback_query?.from?.id,
+      update?.message?.chat?.id||update?.callback_query?.message?.chat?.id,null,null,"error",{error:String(error).slice(0,300)});
     return json({ok:true});
   }
 }
@@ -1169,7 +1357,13 @@ async function notifyContactTelegram(env, item) {
     const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true })
+      body: JSON.stringify({
+        chat_id: env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true,
+        ...(env.COMMENTS_ACTION_SECRET && env.TELEGRAM_WEBHOOK_SECRET ? { reply_markup: { inline_keyboard: [[
+          { text: "در حال بررسی", callback_data: await telegramContactButtonData(item.id, "v", env) },
+          { text: "بستن درخواست", callback_data: await telegramContactButtonData(item.id, "c", env) }
+        ]] } } : {})
+      })
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.ok) {
@@ -1511,6 +1705,7 @@ export default {
       if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID || !env.TELEGRAM_WEBHOOK_SECRET) {
         return json({ error: "برای اتصال تلگرام، TELEGRAM_BOT_TOKEN، TELEGRAM_CHAT_ID و TELEGRAM_WEBHOOK_SECRET باید تنظیم شده باشند." }, 503);
       }
+      if (!env.COMMENTS_ACTION_SECRET) return json({ error: "برای امضای امن دکمه‌های مدیریتی، COMMENTS_ACTION_SECRET نیز باید تنظیم شود." }, 503);
       const configured = await telegramApi(env, "setWebhook", {
         url: WORKER_ORIGIN + "/api/v1/telegram/webhook",
         secret_token: env.TELEGRAM_WEBHOOK_SECRET,
@@ -1518,7 +1713,23 @@ export default {
         drop_pending_updates: false,
       });
       if (!configured) return json({ error: "تلگرام نتوانست webhook را ثبت کند. تنظیمات ربات را بررسی کنید." }, 502);
-      return json({ ok: true, message: "اتصال امن ربات تلگرام با موفقیت ثبت شد.", webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook" });
+      const commandsConfigured = await telegramApi(env, "setMyCommands", {
+        scope: { type: "chat", chat_id: env.TELEGRAM_CHAT_ID },
+        commands: [
+          { command: "start", description: "شروع و اتصال به مدیریت NOYS" },
+          { command: "stats", description: "آمار کلی ۳۰ روز اخیر" },
+          { command: "top", description: "مطالب پربازدید" },
+          { command: "articles", description: "مقاله‌های پربازدید" },
+          { command: "podcast", description: "آمار اپیزودهای پادکست" },
+          { command: "traffic", description: "منابع ورودی سایت" },
+          { command: "ads", description: "عملکرد تبلیغات" },
+          { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
+          { command: "feedback", description: "پیشنهادها و درخواست‌های جدید" },
+          { command: "health", description: "سلامت سرویس‌ها و webhook" },
+          { command: "help", description: "راهنمای فرمان‌های ربات" }
+        ]
+      });
+      return json({ ok: true, message: "اتصال امن ربات تلگرام با موفقیت ثبت شد.", webhook: WORKER_ORIGIN + "/api/v1/telegram/webhook", commands_configured: !!commandsConfigured });
     }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
