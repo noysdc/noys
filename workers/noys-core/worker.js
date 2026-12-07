@@ -2007,7 +2007,8 @@ async function sendTelegramPublication(env,dest,item){
  return {method:"sendMessage"};
 }
 async function runTelegramPublisher(env, options = {}){
- const manual=options.manual===true;\n const forceResend=manual&&options.forceResend===true;
+ const manual=options.manual===true;
+ const forceResend=manual&&options.forceResend===true;
  if(!manual&&env.TELEGRAM_AUTO_PUBLISH!=="true")return{skipped:"publishing_disabled"};
  if(!env.DB||!env.TELEGRAM_BOT_TOKEN)throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
  const dests=[env.TELEGRAM_CHANNEL_ID?{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}:null,env.TELEGRAM_GROUP_ID?{id:String(env.TELEGRAM_GROUP_ID),type:"group"}:null].filter(Boolean);
