@@ -59,10 +59,33 @@ test("automatic Substack drafts respect the 15-day cadence without fetching the 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("draft deletion API deletes only an existing unpublished NOYS draft", async () => {
+  const calls = [];
+  const env = { DB: { prepare(sql) {
+    return { bind(...args) { calls.push({ sql, args }); return this; },
+      async first() { return { id: 9, status: "draft" }; },
+      async run() { return { meta: { changes: 1 } }; } };
+  } } };
+  const request = new Request("https://desk.noysdc.ir/admin/api/substack/delete", {
+    method: "POST", headers: { origin: "https://desk.noysdc.ir", "content-type": "application/json" },
+    body: JSON.stringify({ id: 9 })
+  });
+  const response = await handleSubstackApi(request, env, "/admin/api/substack/delete");
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.ok, true);
+  assert.equal(data.id, 9);
+  assert.match(calls[0].sql, /SELECT id,status FROM substack_drafts/);
+  assert.match(calls[1].sql, /DELETE FROM substack_drafts WHERE id=\? AND status!='published'/);
+});
+
 test("Substack admin page renders a syntactically valid editor script and preview controls", async () => {
   const page = await substackDashboard().text();
   assert.ok(page.includes('id="sb-preview-btn"'));
   assert.ok(page.includes('id="sb-preview-box"'));
+  assert.ok(page.includes('data-delete='));
+  assert.ok(page.includes('/admin/api/substack/delete'));
+  assert.ok(page.includes('"text/html":new Blob'));
   const script = page.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(script, "admin editor script should be present");
   assert.doesNotThrow(() => new vm.Script(script[1], { filename: "substack-admin.js" }));
