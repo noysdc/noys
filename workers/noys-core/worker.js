@@ -1180,6 +1180,7 @@ async function handleTelegramCallback(update, env) {
       reply_markup: { force_reply: true, input_field_placeholder: "پاسخ عمومی به دیدگاه…" },
     });
     await telegramAnswerCallback(env, q.id, sent ? "منتظر متن پاسخ شما هستم." : "ارسال پیام پاسخ ناموفق بود.", !sent);
+    await telegramAudit(env, update.update_id, "comment_reply_prompt", q.from?.id, chatId, "comment", id, sent ? "ok" : "error", {});
     return;
   }
   const now = Math.floor(Date.now()/1000);
@@ -1207,6 +1208,7 @@ async function handleTelegramCallback(update, env) {
   }
   await telegramAnswerCallback(env, q.id, successMessage);
   await telegramEditKeyboard(env, chatId, { messageId: q.message.message_id, commentId: id }, state);
+  await telegramAudit(env, update.update_id, "comment_" + action, q.from?.id, chatId, "comment", id, "ok", { state });
 }
 async function handleTelegramReply(update, env) {
   const message = update.message;
@@ -1234,6 +1236,7 @@ async function handleTelegramReply(update, env) {
   }
   const saved = await env.DB.prepare("UPDATE comments SET admin_reply=?,admin_replied_at=?,admin_replied_by='telegram' WHERE id=? AND status='approved'").bind(replyText,Math.floor(Date.now()/1000),id).run();
   await telegramApi(env,"sendMessage",{chat_id:message.chat.id,text:saved.meta?.changes?"پاسخ با موفقیت در سایت نویز ثبت و منتشر شد.":"پاسخ ثبت نشد؛ ممکن است دیدگاه دیگر تأییدشده نباشد.",reply_to_message_id:message.message_id});
+  await telegramAudit(env, update.update_id, "comment_reply", message.from?.id, message.chat.id, "comment", id, saved.meta?.changes ? "ok" : "conflict", {});
 }
 async function telegramWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" },405,{allow:"POST"});
