@@ -32,9 +32,11 @@ function makeDb() {
           if (sql.startsWith("INSERT OR IGNORE INTO telegram_publications")) {
             const destination = values[0], type = values[1], entry = values[2], url = values[3], title = values[4];
             const hasStatus = sql.includes("status,attempts,created_at,updated_at,entry_kind");
-            const status = hasStatus ? values[5] : "pending";
-            const created = hasStatus ? values[6] : values[5], updated = hasStatus ? values[7] : values[6];
-            const entryKind = hasStatus ? values[8] : "unknown";
+            const isLiteralPending = sql.includes("\'pending\'");
+            const status = isLiteralPending ? "pending" : (hasStatus ? values[5] : "pending");
+            const created = isLiteralPending ? values[5] : (hasStatus ? values[6] : values[5]);
+            const updated = isLiteralPending ? values[6] : (hasStatus ? values[7] : values[6]);
+            const entryKind = isLiteralPending ? values[7] : (hasStatus ? values[8] : "unknown");
             const rowKey = key(destination, entry);
             if (!rows.has(rowKey)) rows.set(rowKey, { destination_id: destination, destination_type: type, entry_key: entry, entry_url: url, entry_title: title, status, attempts: 0, created_at: created, updated_at: updated, entry_kind: entryKind, poll_sent_at: null });
           } else if (sql.includes("SET status='pending'") && sql.includes("status='baseline'")) {
