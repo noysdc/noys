@@ -98,9 +98,10 @@ html[data-theme="dark"] .nh .noys-icon-dark{display:inline-block}
 
 /* منو */
 .nh-nav{display:flex;gap:10px}
-.nh .nh-nav a{flex:1;height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;
+.nh .nh-nav a{flex:1;min-width:0;height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;
   border:1px solid var(--nh-border);background:var(--nh-field);color:var(--nh-text);font-weight:700;text-decoration:none;white-space:nowrap;
   transition:border-color .2s,background .2s}
+.nh .nh-nav a i{font-size:1rem;line-height:1;opacity:.82}
 .nh .nh-nav a:hover{border-color:var(--nh-accent)}
 .nh .nh-nav a.is-active{background:var(--nh-accent);border-color:var(--nh-accent);color:var(--nh-on-accent)}
 
@@ -156,7 +157,10 @@ body.noys-reading-mode .nf-contact{display:none}
   .nh-row{flex-direction:column;align-items:stretch;gap:8px}
   .nh-tools{justify-content:space-between}
   .nh .nh-tools .nh-btn{flex:1;border-radius:999px}
-  .nh .nh-nav a{height:44px;font-size:.9rem}
+  .nh-nav{gap:5px}
+  .nh .nh-nav a{height:54px;min-width:0;flex:1;flex-direction:column;gap:4px;padding:5px 2px;font-size:.72rem;line-height:1.2}
+  .nh .nh-nav a i{font-size:1rem}
+  .nh .nh-nav a span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .nh-cats{padding:6px 8px}
   .nh .nh-arrow{width:32px;height:32px}
   .nh .nh-chip{height:36px;padding:0 12px;font-size:.85rem}
@@ -250,9 +254,11 @@ html[data-theme="dark"] .noys-world-heading p{color:var(--nh-muted) !important}
     </div>
 
     <nav class="nh-nav" aria-label="منوی اصلی">
-      <a href="{{ site.baseurl }}/" class="{% if page.url == '/' or page.url contains '/page/' %}is-active{% endif %}">مجله</a>
-      <a href="{{ site.baseurl }}/podcast/" class="{% if page.url contains '/podcast/' %}is-active{% endif %}">پادکست</a>
-      <a href="{{ site.baseurl }}/series/" class="{% if page.url contains '/series/' %}is-active{% endif %}">پرونده‌ها</a>
+      <a href="{{ site.baseurl }}/" class="{% if page.url == '/' or page.url contains '/page/' %}is-active{% endif %}"><i class="fa fa-home" aria-hidden="true"></i><span>مجله</span></a>
+      <a href="{{ site.baseurl }}/podcast/" class="{% if page.url contains '/podcast/' %}is-active{% endif %}"><i class="fa fa-podcast" aria-hidden="true"></i><span>پادکست</span></a>
+      <a href="{{ site.baseurl }}/series/" class="{% if page.url contains '/series/' %}is-active{% endif %}"><i class="fa fa-folder-open-o" aria-hidden="true"></i><span>پرونده‌ها</span></a>
+      <a href="{{ site.baseurl }}/contact/?request=general_contact" data-contact-nav="message" class="{% if page.url contains '/contact/' %}is-active{% endif %}"><i class="fa fa-commenting-o" aria-hidden="true"></i><span>ارسال پیام</span></a>
+      <a href="{{ site.baseurl }}/contact/?request=topic_suggestion" data-contact-nav="suggestion"><i class="fa fa-lightbulb-o" aria-hidden="true"></i><span>پیشنهاد</span></a>
     </nav>
   </div>
 </div>
