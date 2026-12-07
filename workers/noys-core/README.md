@@ -22,6 +22,7 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 3. `migrations/0003_analytics_rate_limits.sql`
 4. `migrations/0004_contact_requests.sql`
 5. `migrations/0005_comment_replies.sql`
+6. `migrations/0006_comment_visibility.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -29,6 +30,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 ## Comments and contact requests
 
 - Comments are stored in the existing `comments` and `comments_rate_limits` D1 tables. Pending comments are never returned by the public comments API.
+- Approved comments can be hidden and restored from the authenticated moderation panel. Hiding never deletes the comment or its reply; the reply becomes visible again when the comment is restored.
 - After a comment is approved, the owner receives a separate Telegram message with a signed, time-limited reply button. The reply form only accepts replies while the original comment remains approved; replies are stored in `comments.admin_reply` and shown publicly beneath that comment. Rejected and pending comments cannot receive public replies.
 - Comment submissions use a honeypot, a maximum of five submissions per IP hash per hour, and a 24-hour duplicate-content check. IP addresses are HMAC/SHA-256 hashed before storage; raw IPs are not stored.
 - Telegram notifications are best-effort: a notification failure does not undo a successfully stored comment or contact request. Delivery failures are logged; contact requests also store a `telegram_notified` flag for the admin inbox.
@@ -77,7 +79,7 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/comments/`: authenticated comment moderation queue
 - `GET /admin/requests/`: authenticated contact-request inbox with pending/reviewed/closed states
 - `GET /admin/api/comments?status=pending`: authenticated comment queue
-- `POST /admin/api/comments/{id}`: approve or reject a pending comment
+- `POST /admin/api/comments/{id}`: approve or reject a pending comment, or hide/restore an approved comment
 - `GET /admin/api/requests?status=pending`: authenticated contact-request queue
 - `POST /admin/api/requests/{id}`: update a request to pending, reviewed, or closed
 - `GET /api/v1/comments?page=/article/`: public list of approved comments for one article
