@@ -1085,7 +1085,8 @@ async function handleTelegramCommand(update, env) {
         ["درخواست‌ها","SELECT 1 FROM contact_requests LIMIT 1"],
         ["بازدیدها","SELECT 1 FROM page_views LIMIT 1"],
         ["رویدادها","SELECT 1 FROM events LIMIT 1"],
-        ["سوابق ربات","SELECT 1 FROM telegram_admin_audit LIMIT 1"]
+        ["سوابق ربات","SELECT 1 FROM telegram_admin_audit LIMIT 1"],
+        ["سوابق انتشار تلگرام","SELECT 1 FROM telegram_publications LIMIT 1"]
       ];
       const rows=await Promise.all(checks.map(async ([label,sql])=>{
         try{await env.DB.prepare(sql).first();return "🟢 "+label;}
@@ -1102,6 +1103,9 @@ async function handleTelegramCommand(update, env) {
         env.TELEGRAM_ADMIN_USER_ID?"🟢 شناسه مدیر محدود شده":"🟠 فقط chat_id کنترل می‌شود؛ TELEGRAM_ADMIN_USER_ID تنظیم نشده",
         webhookOk?"🟢 webhook متصل است":"🔴 نشانی webhook تأیید نشد",
         webhook?"صف به‌روزرسانی تلگرام: "+telegramNumber(webhook.pending_update_count):"⚠️ وضعیت webhook دریافت نشد",
+        env.TELEGRAM_AUTO_PUBLISH==="true"?"🟢 انتشار خودکار فعال است":"🟠 انتشار خودکار غیرفعال است",
+        env.TELEGRAM_CHANNEL_ID?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
+        env.TELEGRAM_GROUP_ID?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
         webhook?.last_error_message?"آخرین خطا: "+String(webhook.last_error_message).slice(0,220):""
       ].filter(Boolean).join("\n"));
     } else {
@@ -1689,7 +1693,69 @@ async function telegramApi(env, method, payload) {
   return result.result || true;
 }
 
+
+function telegramFeedDecode(v){return String(v||"").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&#x([0-9a-f]+);/gi,(_,n)=>{try{return String.fromCodePoint(parseInt(n,16))}catch(_){return""}}).replace(/&#(\d+);/g,(_,n)=>{try{return String.fromCodePoint(parseInt(n,10))}catch(_){return""}}).replace(/&nbsp;/gi," ").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")}
+function telegramFeedTag(e,n){const m=String(e||"").match(new RegExp("<"+n+"\\b[^>]*>([\\s\\S]*?)</"+n+">","i"));return m?m[1]:""}
+function telegramFeedPlainText(v){return telegramFeedDecode(v).replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/[\u200b\ufeff]/g,"").replace(/\s+/g," ").trim()}
+function parseTelegramFeed(xml){
+ const parsed=[],entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[];
+ for(const e of entries.slice(0,40)){
+  const title=telegramFeedPlainText(telegramFeedTag(e,"title")),id=telegramFeedPlainText(telegramFeedTag(e,"id"));
+  const lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
+  let url="";try{const u=new URL(telegramFeedDecode(lm?lm[1]:id),ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))url=u.href}catch(_){}
+  if(!title||!url)continue;
+  const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(m=>telegramFeedDecode(m[1]).toLowerCase());
+  const content=telegramFeedDecode(telegramFeedTag(e,"content")),summary=telegramFeedTag(e,"summary")||content,excerpt=telegramFeedPlainText(summary).slice(0,420);
+  const im=content.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
+  if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:")image=u.href}catch(_){}
+  parsed.push({key:id||url,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
+ }
+ return parsed;
+}
+function telegramPublicationText(item,type){
+ const podcast=item.kind==="podcast",lines=[podcast?"🎙 اپیزود تازه پادکست نویز":"📰 مطلب تازه در نویز","",item.title,item.excerpt?"":null,item.excerpt||null,"",(podcast?"صفحه اپیزود: ":"مطالعه مطلب: ")+item.url].filter(v=>v!==null);
+ if(type==="group")lines.push("","💬 شما درباره این پرونده یا موضوع چه نظری دارید؟");
+ return lines.join("\n").slice(0,3900);
+}
+async function sendTelegramPublication(env,dest,item){
+ const text=telegramPublicationText(item,dest.type);
+ if(item.image){const p=await telegramApi(env,"sendPhoto",{chat_id:dest.id,photo:item.image,caption:text.slice(0,1000)});if(p)return true}
+ return !!(await telegramApi(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false}));
+}
+async function runTelegramPublisher(env){
+ if(env.TELEGRAM_AUTO_PUBLISH!=="true")return{skipped:"publishing_disabled"};
+ if(!env.DB||!env.TELEGRAM_BOT_TOKEN)throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
+ const dests=[env.TELEGRAM_CHANNEL_ID?{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}:null,env.TELEGRAM_GROUP_ID?{id:String(env.TELEGRAM_GROUP_ID),type:"group"}:null].filter(Boolean);
+ if(!dests.length)return{skipped:"no_destinations"};
+ const res=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Telegram-Publisher/1.0"}});
+ if(!res.ok)throw new Error("NOYS RSS feed returned HTTP "+res.status);
+ const feed=parseTelegramFeed(await res.text());if(!feed.length)throw new Error("NOYS RSS feed contains no publishable entries.");
+ const now=Math.floor(Date.now()/1000),summary={destinations:dests.length,entries:feed.length,sent:0,baseline:0,failed:0};
+ for(const d of dests){
+  const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(d.id).first();
+  if(!Number(count?.total||0)){
+   for(const x of feed){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'baseline',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();summary.baseline++}
+   continue;
+  }
+  for(const x of feed.slice().reverse()){
+   let row=await env.DB.prepare("SELECT status,attempts,updated_at FROM telegram_publications WHERE destination_id=? AND entry_key=?").bind(d.id,x.key).first();
+   if(!row){await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at) VALUES(?,?,?,?,?,'pending',0,?,?)").bind(d.id,d.type,x.key,x.url,x.title,now,now).run();row={status:"pending",attempts:0,updated_at:now}}
+   if(row.status==="sent"||row.status==="baseline")continue;
+   if(row.status==="sending"&&Number(row.updated_at||0)>now-900)continue;
+   await env.DB.prepare("UPDATE telegram_publications SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,d.id,x.key).run();
+   try{if(!await sendTelegramPublication(env,d,x))throw new Error("Telegram did not confirm message delivery.");await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(now,now,d.id,x.key).run();summary.sent++}
+   catch(err){await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=?").bind(String(err?.message||err).slice(0,500),now,d.id,x.key).run();summary.failed++;console.error("NOYS Telegram publication failed",d.type,x.url,String(err))}
+  }
+ }
+ return summary;
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    const task = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
+    else await task;
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
