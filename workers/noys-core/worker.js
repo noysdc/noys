@@ -298,7 +298,7 @@ async function analyticsOverview(request, env) {
 
 function adsMonthBounds(value) {
   const month = String(value || "");
-  const match = month.match(/^(\\d{4})-(0[1-9]|1[0-2])$/);
+  const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
   if (!match) return null;
   const year = Number(match[1]), monthNumber = Number(match[2]);
   const start = Math.floor(Date.UTC(year, monthNumber - 1, 1) / 1000);
@@ -355,7 +355,7 @@ async function analyticsAdsMonthlyCsvExport(request, env) {
     ...(data.by_placement || []).map(item => ["جایگاه",data.month,"",item.placement,item.impressions,item.clicks,String(item.ctr) + "%",""]),
     ...(data.daily || []).map(item => ["روزانه",data.month,"","",item.impressions,item.clicks,String(item.ctr) + "%",item.day])
   ];
-  const body = "\\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\\r\\n");
+  const body = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
   return new Response(body, {
     status: 200,
     headers: {
@@ -691,7 +691,7 @@ function adsDashboardWithAnalytics() {
   monthlyButton.textContent = 'گزارش ماهانه';
   if (actions) actions.appendChild(monthlyButton);
   monthlyButton.addEventListener('click', () => {
-    if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value)) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value)) return;
     location.href = '/admin/api/analytics/ads-monthly-export?month=' + encodeURIComponent(monthInput.value);
   });
   const number = value => new Intl.NumberFormat('fa-IR').format(Number(value || 0));
