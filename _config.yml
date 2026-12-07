@@ -52,10 +52,7 @@ social-telegram: "https://t.me/NOYSDC"
 social-community: "https://t.me/NOYS_Community"
 social-donate: "/support/"
 
-# Disqus
-# برای فعال کردن کامنت‌ها: یک اکانت رایگان توی disqus.com بسازید،
-# یک "site" جدید با آدرس noysdc.ir تعریف کنید، یک "shortname" را اینجا بگذارید.
-discus-identifier:
+# دیدگاه‌های اختصاصی NOYS از طریق Cloudflare D1 مدیریت می‌شوند.
 
 # Tracker
 analytics:
