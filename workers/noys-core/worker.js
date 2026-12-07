@@ -1008,6 +1008,7 @@ async function handleTelegramCommand(update, env) {
     "/publish <لینک مقاله> — ارسال فوری یک مقاله به کانال و گروه",
     "/queue — وضعیت صف و خطاهای انتشار تلگرام",
     "/comments — صف دیدگاه‌های منتظر بررسی","/inbox — صندوق درخواست‌ها (all/new/progress/answered/archived یا شماره)",
+    "/note <شماره> <متن> — ثبت یادداشت داخلی درخواست",
     "/feedback — میان‌بر درخواست‌های جدید","/health — سلامت سرویس‌ها و webhook","/help — راهنمای فرمان‌ها"
   ].join("\n");
   try {
@@ -1113,6 +1114,15 @@ async function handleTelegramCommand(update, env) {
           {text:"بایگانی #"+x.id,callback_data:await telegramContactButtonData(x.id,"r",env)}
         ]);
         await send("📥 صندوق درخواست‌ها\\n\\n"+items.map((x,i)=>(i+1)+") #"+x.id+" · "+(CONTACT_TYPES[x.request_type]||x.request_type)+"\\n"+(x.topic||"بدون دسته")+" · "+x.name+"\\n"+(x.subject||"بدون عنوان")+"\\n"+String(x.message||"").slice(0,300)+"\\nوضعیت: "+(statusLabels[x.status]||x.status)+(x.admin_note?"\\nیادداشت: "+x.admin_note:"")).join("\\n\\n"),{inline_keyboard:keyboard});
+      }
+    } else if (command === "note") {
+      const match = rawText.match(/^\/note(?:@\w+)?\s+(\d+)\s+([\s\S]{1,2000})$/i);
+      if (!match) {
+        await send("برای ثبت یادداشت، این قالب را بفرست:\n/note 25 متن یادداشت داخلی");
+      } else {
+        const note = clean(match[2], 2000);
+        const result = await env.DB.prepare("UPDATE contact_requests SET admin_note=? WHERE id=?").bind(note, Number(match[1])).run();
+        await send(result?.meta?.changes ? "📝 یادداشت درخواست #" + match[1] + " ذخیره شد." : "درخواستی با این شماره پیدا نشد.");
       }
     } else if (command === "queue") {
       const counts=await env.DB.prepare("SELECT destination_type,status,COUNT(*) AS total FROM telegram_publications GROUP BY destination_type,status ORDER BY destination_type,status").all();
@@ -1695,6 +1705,7 @@ async function handleCommentsRequest(request, env) {
         { command: "queue", description: "وضعیت صف و خطاهای انتشار تلگرام" },
         { command: "comments", description: "صف دیدگاه‌های منتظر بررسی" },
         { command: "inbox", description: "صندوق درخواست‌ها و تغییر وضعیت" },
+        { command: "note", description: "ثبت یادداشت داخلی درخواست" },
         { command: "feedback", description: "درخواست‌های جدید" },
         { command: "health", description: "سلامت سرویس‌ها و webhook" },
         { command: "help", description: "راهنمای فرمان‌های ربات" }
