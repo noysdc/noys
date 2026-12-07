@@ -2,7 +2,8 @@ const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
 const GLOBAL_LIMIT = 30;
-const COOKIE_NAME = "__Host-noys_admin";
+const COOKIE_NAME = "noys_admin";
+const LEGACY_COOKIE_NAME = "__Host-noys_admin";
 const ORIGIN = "https://noysdc.ir";
 const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
 const TELEGRAM_CONTACT_TYPES = {
@@ -89,7 +90,7 @@ async function recordFailure(db, scope, keyHash, now, limit) {
     .bind(scope, keyHash, now, 0, LOGIN_WINDOW, LOGIN_WINDOW, LOGIN_WINDOW, limit, LOGIN_WINDOW).run();
 }
 async function currentSession(request, env) {
-  const token = getCookie(request, COOKIE_NAME);
+  const token = getCookie(request, COOKIE_NAME) || getCookie(request, LEGACY_COOKIE_NAME);
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
@@ -791,7 +792,7 @@ function telegramQueueDashboard() {
 }
 function systemHealthDashboard() {
   const content = '<div class="notice" id="health-notice">در حال بررسی سرویس‌ها…</div><section class="section card"><div class="section-head"><h2>وضعیت اجزای اصلی</h2><button class="btn" id="health-refresh" type="button">بررسی دوباره</button></div><div class="grid" id="health-checks"></div></section><section class="section card"><div class="section-head"><h2>تنظیمات و اتصال تلگرام</h2></div><div class="grid" id="health-telegram"></div></section><p class="footnote">این صفحه فقط وضعیت را می‌خواند و هیچ تنظیم، webhook یا داده‌ای را تغییر نمی‌دهد.</p>';
-  const script = '<script>(()=>{const notice=document.getElementById("health-notice");function card(label,ok,detail){const el=document.createElement("article");el.className="card";const head=document.createElement("div");head.className="metric-top";const title=document.createElement("span");title.textContent=label;head.appendChild(title);const state=document.createElement("div");state.className="metric";state.textContent=ok?"سالم":"نیازمند بررسی";state.style.fontSize="18px";const sub=document.createElement("div");sub.className="sub";sub.textContent=detail||"";el.append(head,state,sub);return el}async function load(){notice.textContent="در حال بررسی D1، webhook و دسترسی مقصدها…";try{const r=await fetch("/admin/api/health",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"بررسی سلامت ناموفق بود");const checks=document.getElementById("health-checks"),telegram=document.getElementById("health-telegram");checks.replaceChildren();telegram.replaceChildren();for(const x of d.checks||[])checks.appendChild(card(x.label,x.ok,x.error||"اتصال و جدول در دسترس است"));for(const x of d.telegram||[])telegram.appendChild(card(x.label,x.ok,x.detail||""));notice.textContent=(d.overall_ok?"همه بررسی‌های ضروری موفق بودند.":"برخی بررسی‌ها نیازمند پیگیری‌اند.")+" · آخرین بررسی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در بررسی سلامت: "+e.message}}document.getElementById("health-refresh").addEventListener("click",load);load()})();</script>';
+  const script = '<script>(()=>{const notice=document.getElementById("health-notice");function card(label,ok,detail){const el=document.createElement("article");el.className="card";const head=document.createElement("div");head.className="metric-top";const title=document.createElement("span");title.textContent=label;head.appendChild(title);const state=document.createElement("div");state.className="metric";state.textContent=ok?"سالم":"نیازمند بررسی";state.style.fontSize="18px";const sub=document.createElement("div");sub.className="sub";sub.textContent=detail||"";el.append(head,state,sub);return el}async function load(){notice.textContent="در حال بررسی D1، webhook و دسترسی مقصدها…";try{const r=await fetch("/admin/api/health",{credentials:"same-origin",cache:"no-store",headers:{"accept":"application/json"}});const ct=r.headers.get("content-type")||"";if(!ct.includes("application/json"))throw Error("پاسخ سرویس JSON نیست (HTTP "+r.status+"). نشست ورود را بررسی کنید.");const d=await r.json();if(!r.ok)throw Error(d.error||"بررسی سلامت ناموفق بود");const checks=document.getElementById("health-checks"),telegram=document.getElementById("health-telegram");checks.replaceChildren();telegram.replaceChildren();for(const x of d.checks||[])checks.appendChild(card(x.label,x.ok,x.error||"اتصال و جدول در دسترس است"));for(const x of d.telegram||[])telegram.appendChild(card(x.label,x.ok,x.detail||""));notice.textContent=(d.overall_ok?"همه بررسی‌های ضروری موفق بودند.":"برخی بررسی‌ها نیازمند پیگیری‌اند.")+" · آخرین بررسی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در بررسی سلامت: "+e.message}}document.getElementById("health-refresh").addEventListener("click",load);load()})();</script>';
   return adminSectionPage("سلامت سرویس‌ها", "بررسی فقط‌خواندنی Worker، دیتابیس، webhook و دسترسی ربات", content, script);
 }
 async function adminTelegramQueue(request, env) {
@@ -2271,18 +2272,21 @@ export default {
       const tokenHash = await sha256(token);
       const expires = now + SESSION_TTL;
       await env.DB.prepare("INSERT INTO admin_sessions(token_hash,created_at,expires_at,last_seen_at) VALUES(?,?,?,?)").bind(tokenHash, now, expires, now).run();
-      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL}; HttpOnly; Secure; SameSite=Strict` });
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL}; HttpOnly; Secure; SameSite=Lax` });
     }
 
     if (path === "/admin/api/logout" && request.method === "POST") {
       if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
       const session = await currentSession(request, env);
       if (session) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(session.tokenHash).run();
-      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+      return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
     }
 
     const session = await currentSession(request, env);
-    if (!session) return redirect("/admin/login/");
+    if (!session) {
+      if (path.startsWith("/admin/api/")) return json({ error: "نشست ورود معتبر نیست یا منقضی شده است.", authenticated: false }, 401);
+      return redirect("/admin/login/");
+    }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/telegram/publish" && request.method === "POST") {
