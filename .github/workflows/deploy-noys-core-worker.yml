@@ -34,7 +34,7 @@ jobs:
         run: npm install --global wrangler@4
 
       - name: Apply pending NOYS Core D1 migrations
-        run: wrangler d1 migrations apply noys-core-db --remote --yes --config workers/noys-core/wrangler.jsonc
+        run: wrangler d1 migrations apply noys-core-db --remote --config workers/noys-core/wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
