@@ -1,5 +1,5 @@
 const ORIGIN = "https://noysdc.ir";
-const PLATFORMS = new Set(["telegram", "threads", "x", "substack", "newsletter"]);
+const PLATFORMS = new Set(["telegram", "threads", "x", "instagram", "substack", "newsletter"]);
 const KINDS = { article: "articles", podcast: "podcasts", series: "series" };
 const STATUSES = new Set(["pending", "approved", "copied", "scheduled", "published", "failed"]);
 
@@ -113,6 +113,11 @@ export async function handleDistributionApi(request, env, path) {
     const metrics = body.metrics === undefined ? null : metricsJson(body.metrics);
     const now = Math.floor(Date.now() / 1000);
     try {
+      const current = await env.DB.prepare("SELECT status,published_url FROM distribution_queue WHERE id=?").bind(id).first();
+      if (!current) return json({ error: "موردی با این شناسه پیدا نشد." }, 404);
+      const transitions = { pending: ["pending", "approved", "failed"], approved: ["approved", "copied", "scheduled", "published", "failed"], copied: ["copied", "scheduled", "published", "failed"], scheduled: ["scheduled", "approved", "published", "failed"], published: ["published"], failed: ["failed", "pending"] };
+      if (!(transitions[current.status] || []).includes(status)) return json({ error: "این تغییر وضعیت مجاز نیست؛ ابتدا مرحله تأیید را انجام بده." }, 409);
+      if (status === "published" && !publishedUrl && !current.published_url) return json({ error: "برای ثبت انتشار، لینک واقعی پست منتشرشده لازم است." }, 400);
       const result = await env.DB.prepare("UPDATE distribution_queue SET status=?,scheduled_at=?,published_url=COALESCE(?,published_url),metrics_json=COALESCE(?,metrics_json),updated_at=? WHERE id=?")
         .bind(status, scheduledAt, publishedUrl, metrics, now, id).run();
       if (!Number(result && result.meta && result.meta.changes || 0)) return json({ error: "موردی با این شناسه پیدا نشد." }, 404);
@@ -171,7 +176,7 @@ export function distributionDashboard() {
   <div class="dist-work">
    <div class="muted" id="dist-selected">ابتدا یک محتوای منتشرشده انتخاب کن.</div>
    <label for="dist-platform">مقصد</label>
-   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
+   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="instagram">Instagram · کپشن و هشتگ · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
    <label for="dist-text">متن آماده یا یادداشت انتشار</label>
    <textarea id="dist-text" placeholder="پس از انتخاب محتوا، متن خروجی را بساز یا ویرایش کن."></textarea>
    <label for="dist-schedule">زمان پیشنهادی انتشار (اختیاری)</label>
@@ -197,7 +202,7 @@ export function distributionDashboard() {
   const script = `<script>
 (() => {
  const $=id=>document.getElementById(id), number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
- const labels={telegram:"تلگرام",threads:"Threads",x:"X",substack:"Substack",newsletter:"خبرنامه"};
+ const labels={telegram:"تلگرام",threads:"Threads",x:"X",instagram:"Instagram",substack:"Substack",newsletter:"خبرنامه"};
  const statuses={pending:"در انتظار تأیید",approved:"تأییدشده",copied:"کپی‌شده",scheduled:"زمان‌بندی‌شده",published:"منتشرشده",failed:"ناموفق"};
  let content={articles:[],podcasts:[],series:[]}, selected=null, items=[];
  const req=async(path,options={})=>{const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.headers||{}),...(options.body?{"content-type":"application/json"}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||"درخواست ناموفق بود");return data};
@@ -214,7 +219,7 @@ export function distributionDashboard() {
   if(!selected)return;
   const platform=$("dist-platform").value,button=$("dist-generate");button.disabled=true;$("dist-work-status").textContent="در حال تولید متن…";
   try{
-   if(platform==="threads"||platform==="x"){
+   if(platform==="threads"||platform==="x"||platform==="instagram"){
     const data=await req("/admin/api/social/draft",{method:"POST",body:JSON.stringify({kind:selected.kind,url:selected.url,format:"single",platform})});
     $("dist-text").value=data.draft.text||"";
    }else if(platform==="telegram"){
