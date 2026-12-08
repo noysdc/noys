@@ -26,8 +26,8 @@ test("builds a numbered multi-post Threads series with each post within 500 char
   const draft = buildSocialThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
   assert.ok(draft.posts.length > 1);
   assert.ok(draft.posts.every(post => post.character_count <= 500));
-  assert.match(draft.posts[0].text, /^1\\//);
-  assert.match(draft.posts.at(-1).text, /مطالعه پرونده: https:\\/\\/noysdc\\.ir\\/cases\\/story\\//);
+  assert.ok(draft.posts[0].text.startsWith("1/"));
+  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
 });
 
 test("rejects content without a canonical NOYS URL", () => {
