@@ -1,5 +1,5 @@
 const ORIGIN = "https://noysdc.ir";
-const PLATFORMS = new Set(["telegram", "threads", "x", "substack"]);
+const PLATFORMS = new Set(["telegram", "threads", "x", "substack", "newsletter"]);
 const KINDS = { article: "articles", podcast: "podcasts", series: "series" };
 const STATUSES = new Set(["pending", "approved", "copied", "scheduled", "published", "failed"]);
 
@@ -171,7 +171,7 @@ export function distributionDashboard() {
   <div class="dist-work">
    <div class="muted" id="dist-selected">ابتدا یک محتوای منتشرشده انتخاب کن.</div>
    <label for="dist-platform">مقصد</label>
-   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option></select>
+   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
    <label for="dist-text">متن آماده یا یادداشت انتشار</label>
    <textarea id="dist-text" placeholder="پس از انتخاب محتوا، متن خروجی را بساز یا ویرایش کن."></textarea>
    <label for="dist-schedule">زمان پیشنهادی انتشار (اختیاری)</label>
@@ -197,7 +197,7 @@ export function distributionDashboard() {
   const script = `<script>
 (() => {
  const $=id=>document.getElementById(id), number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
- const labels={telegram:"تلگرام",threads:"Threads",x:"X",substack:"Substack"};
+ const labels={telegram:"تلگرام",threads:"Threads",x:"X",substack:"Substack",newsletter:"خبرنامه"};
  const statuses={pending:"در انتظار تأیید",approved:"تأییدشده",copied:"کپی‌شده",scheduled:"زمان‌بندی‌شده",published:"منتشرشده",failed:"ناموفق"};
  let content={articles:[],podcasts:[],series:[]}, selected=null, items=[];
  const req=async(path,options={})=>{const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.headers||{}),...(options.body?{"content-type":"application/json"}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||"درخواست ناموفق بود");return data};
@@ -219,6 +219,8 @@ export function distributionDashboard() {
     $("dist-text").value=data.draft.text||"";
    }else if(platform==="telegram"){
     $("dist-text").value=[selected.title,selected.description,"ادامه در نویز: "+selected.url].filter(Boolean).join("\\n\\n");
+   }else if(platform==="newsletter"){
+    $("dist-text").value="موضوع: "+selected.title+"\\n\\n"+(selected.description||"")+"\\n\\nادامه مطلب: "+selected.url;
    }else{
     $("dist-text").value="برای این محتوا پیش‌نویس Substack ساخته می‌شود؛ انتشار نهایی پس از بازبینی دستی انجام می‌شود.\\n"+selected.url;
    }
