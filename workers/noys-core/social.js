@@ -558,7 +558,7 @@ export function socialDashboard() {
     }catch(e){if(version===requestVersion){notice.textContent="خطا در ساخت متن: "+e.message;generateButton.disabled=false;generateButton.textContent="تلاش دوباره با Gemini";}}
   }
   async function load(){
-    refreshButton.disabled=true;notice.textContent="در حال دریافت فهرست از سایت NOYS…";
+    requestVersion++;refreshButton.disabled=true;notice.textContent="در حال دریافت فهرست از سایت NOYS…";
     try{const r=await fetch("/admin/api/social/content",{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"فهرست دریافت نشد.");
       content=d.content;reset();render();const total=content.articles.length+content.podcasts.length+content.series.length;notice.textContent="فهرست به‌روز شد · "+number(total)+" مورد در سه دسته"+(d.ai_ready?" · متن‌سازی هوشمند فعال ("+d.model+")":" · برای متن‌سازی هوشمند باید Secret با نام GEMINI_API_KEY در Cloudflare ثبت شود");
     }catch(e){notice.textContent="خطا در دریافت فهرست: "+e.message;list.textContent="فهرست فعلاً در دسترس نیست. دوباره به‌روزرسانی را بزن."}
