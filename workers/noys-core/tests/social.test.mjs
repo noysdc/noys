@@ -80,30 +80,40 @@ test("rejects content without a canonical NOYS URL", () => {
   assert.throws(() => buildSocialPost({ kind: "article", title: "عنوان", url: "https://example.com/" }));
 });
 
-test("content and draft APIs read the public generated index", async () => {
+test("content and AI draft APIs read full source and use the Gemini response", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async url => {
+  const longPost = ("روایت مستند و جزئیات واقعی این ماجرا بر اساس اطلاعات ثبت‌شده در مقاله، بدون افزودن ادعای تازه. ").repeat(12).slice(0, 465);
+  globalThis.fetch = async (url, options={}) => {
     if(url==="https://noysdc.ir/social-content.json")return new Response(JSON.stringify({articles:[{title:"مقاله",description:"توضیح",url:"https://noysdc.ir/story/"}],podcasts:[],series:[]}),{status:200});
     if(url==="https://noysdc.ir/story/")return new Response('<article><div class="post-markdown-body">'+("متن کامل مقاله با جزئیات مستند و روایت پیوسته. ".repeat(48))+'</div><div class="page-footer"></div></article>',{status:200});
+    if(String(url).includes("generativelanguage.googleapis.com")){
+      const req=JSON.parse(options.body),prompt=req.contents[0].parts[0].text;
+      const posts=prompt.includes("دقیقاً 5 پست")?Array.from({length:5},()=>longPost):["این یک پیش‌نویس مستند و طبیعی برای شبکه اجتماعی است که فقط بر پایه متن منبع نوشته شده و هیچ جزئیات تازه‌ای به روایت اضافه نمی‌کند."];
+      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({posts})}]}}]}),{status:200});
+    }
     throw new Error("unexpected fetch: "+url);
   };
   try {
     const list = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/content"), "/admin/api/social/content");
     assert.equal(list.status, 200);
     assert.equal((await list.json()).content.articles.length, 1);
-    const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "series" }) }), "/admin/api/social/draft");
+    const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "series", post_count: 5 }) }), "/admin/api/social/draft", {GEMINI_API_KEY:"test-key"});
     assert.equal(draft.status, 200, JSON.stringify(await draft.clone().json()));
     const series = await draft.json();
     assert.equal(series.format, "series");
-    assert.ok(Array.isArray(series.draft.posts));
-    const instagramDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "instagram" }) }), "/admin/api/social/draft");
+    assert.equal(series.draft.generated_by, "gemini");
+    assert.equal(series.draft.posts.length, 5);
+    assert.ok(series.draft.posts.every(post=>post.character_count>=450&&post.character_count<=490));
+    const instagramDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "instagram" }) }), "/admin/api/social/draft", {GEMINI_API_KEY:"test-key"});
     assert.equal(instagramDraft.status, 200);
     assert.equal((await instagramDraft.json()).draft.limit, 2200);
-    const xDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "x" }) }), "/admin/api/social/draft");
+    const xDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "x" }) }), "/admin/api/social/draft", {GEMINI_API_KEY:"test-key"});
     assert.equal(xDraft.status, 200);
     const xResult = await xDraft.json();
     assert.equal(xResult.platform, "x");
     assert.equal(xResult.draft.limit, 280);
+    const noKey = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single" }) }), "/admin/api/social/draft", {});
+    assert.equal(noKey.status, 503);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -116,7 +126,7 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.doesNotThrow(() => new Script(script));
   assert.match(page.content, /<option value="threads">Threads<\/option>/);
   assert.match(page.content, /<option value="x">X<\/option>/);
-  assert.doesNotMatch(page.content, /Instagram|حداکثر|رایگان/);
+  assert.match(page.content, /Instagram/);
   assert.match(page.content, /social-post-count/);
   assert.doesNotMatch(page.content, /id="social-series-options" hidden/);
   assert.match(page.script, /postCount\.disabled=format\.value!==\"series\"/);
