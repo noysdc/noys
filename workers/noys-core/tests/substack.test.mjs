@@ -39,6 +39,102 @@ test("draft-list API returns body HTML and backfills missing cover images", asyn
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("Substack content picker API exposes articles, podcasts, and dossiers from the shared index", async () => {
+  const index = {
+    articles: [{ title: "مقاله", description: "شرح مقاله", url: "https://noysdc.ir/article/", image: "https://noysdc.ir/assets/a.webp" }],
+    podcasts: [{ title: "اپیزود", description: "شرح اپیزود", url: "https://noysdc.ir/episode/", image: "https://noysdc.ir/assets/p.webp" }],
+    series: [{ title: "پرونده", description: "شرح پرونده", url: "https://noysdc.ir/case/", image: "https://noysdc.ir/assets/c.webp", article_count: 1, articles: [{ title: "مقاله پرونده", url: "https://noysdc.ir/article/" }] }]
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  try {
+    const response = await handleSubstackApi(new Request("https://desk.noysdc.ir/admin/api/substack/content"), {}, "/admin/api/substack/content");
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.sources.articles[0].title, "مقاله");
+    assert.equal(data.sources.podcasts[0].kind, "podcast");
+    assert.equal(data.sources.series[0].articles[0].title, "مقاله پرونده");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("selected dossier creates an editable Substack draft with links to its articles", async () => {
+  const index = { articles: [], podcasts: [], series: [{
+    title: "پرونده ویژه", description: "معرفی مجموعه مقاله‌ها", url: "https://noysdc.ir/cases/special/",
+    image: "https://noysdc.ir/assets/case.webp", article_count: 1,
+    articles: [{ title: "مقاله اول", description: "شرح کوتاه", url: "https://noysdc.ir/article/one/" }]
+  }] };
+  const saved = [];
+  let inserted = false;
+  const env = { DB: { prepare(sql) {
+    return { bind(...args) { this.args = args; return this; },
+      async first() {
+        if (sql.startsWith("SELECT * FROM substack_drafts WHERE source_url")) return inserted ? saved[0] : null;
+        return saved[0] || null;
+      },
+      async run() {
+        if (sql.startsWith("INSERT INTO substack_drafts")) {
+          const a = this.args; inserted = true;
+          saved[0] = { id: 22, title: a[0], subtitle: a[1], body_html: a[2], cover_image: a[3], source_url: a[4], source_title: a[5], status: "draft", auto_generated: 0 };
+        }
+        return { meta: { changes: 1 } };
+      }
+    };
+  } } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  try {
+    const request = new Request("https://desk.noysdc.ir/admin/api/substack/create-from-source", {
+      method: "POST", headers: { origin: "https://desk.noysdc.ir", "content-type": "application/json" },
+      body: JSON.stringify({ kind: "series", url: "https://noysdc.ir/cases/special/" })
+    });
+    const response = await handleSubstackApi(request, env, "/admin/api/substack/create-from-source");
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.draft.id, 22);
+    assert.match(data.draft.body_html, /مقاله اول/);
+    assert.match(data.draft.body_html, /https:\/\/noysdc\.ir\/article\/one\//);
+    assert.equal(data.draft.auto_generated, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("selected podcast creates a manual draft with an episode link", async () => {
+  const index = { articles: [], series: [], podcasts: [{
+    title: "اپیزود آزمایشی", description: "خلاصه اپیزود", url: "https://noysdc.ir/podcast/episode-one/",
+    image: "https://noysdc.ir/assets/episode.webp"
+  }] };
+  let inserted = null;
+  let exists = false;
+  const env = { DB: { prepare(sql) {
+    return { bind(...args) { this.args = args; return this; },
+      async first() {
+        if (sql.startsWith("SELECT * FROM substack_drafts WHERE source_url")) return exists ? inserted : null;
+        return inserted;
+      },
+      async run() {
+        if (sql.startsWith("INSERT INTO substack_drafts")) {
+          const a = this.args; exists = true;
+          inserted = { id: 23, title: a[0], subtitle: a[1], body_html: a[2], source_url: a[4], status: "draft", auto_generated: 0 };
+        }
+        return { meta: { changes: 1 } };
+      }
+    };
+  } } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  try {
+    const request = new Request("https://desk.noysdc.ir/admin/api/substack/create-from-source", {
+      method: "POST", headers: { origin: "https://desk.noysdc.ir", "content-type": "application/json" },
+      body: JSON.stringify({ kind: "podcast", url: "https://noysdc.ir/podcast/episode-one/" })
+    });
+    const response = await handleSubstackApi(request, env, "/admin/api/substack/create-from-source");
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.draft.id, 23);
+    assert.match(data.draft.body_html, /خلاصه اپیزود/);
+    assert.match(data.draft.body_html, /شنیدن اپیزود در وب‌سایت نویز/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("Substack RSS parser extracts published article links", () => {
   const xml = `<rss><channel><item><title>یادداشت نویز</title><link>https://noysdc.substack.com/p/note</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>`;
   const items = parseSubstackFeed(xml);
@@ -82,6 +178,14 @@ test("draft deletion API deletes only an existing unpublished NOYS draft", async
 test("Substack admin page renders a syntactically valid editor script and preview controls", async () => {
   const page = await substackDashboard().text();
   assert.ok(page.includes('<script data-cfasync="false">'), "Cloudflare Rocket Loader must not defer the admin controls script");
+  assert.ok(page.includes('id="sb-source-kind"'));
+  assert.ok(page.includes('id="sb-source-search"'));
+  assert.ok(page.includes('id="sb-source-create"'));
+  assert.ok(page.includes('/admin/api/substack/content'));
+  assert.ok(page.includes('/admin/api/substack/create-from-source'));
+  assert.ok(page.includes('پرونده‌ها'));
+  assert.ok(page.includes('پادکست‌ها'));
+  assert.ok(page.includes('مقالات'));
   assert.ok(page.includes('id="sb-preview-btn"'));
   assert.ok(page.includes('id="sb-preview-box"'));
   assert.ok(page.includes('data-delete='));
