@@ -37,9 +37,10 @@ test("campaign records support scheduling, priority, caps, placement media, and 
 });
 
 test("campaign date validation accepts real dates and rejects malformed or impossible dates", () => {
-  const match = worker.match(/function validAdDate\\(v\\)\\{([\\s\\S]*?)\\}/);
-  assert.ok(match, "campaign date validator must exist");
-  const validAdDate = new Function("v", match[1]);
+  const start = worker.indexOf("function validAdDate(v){");
+  const end = worker.indexOf("\nasync function readAdCampaign", start);
+  assert.ok(start >= 0 && end > start, "campaign date validator must exist");
+  const validAdDate = new Function("return (" + worker.slice(start, end) + ")")();
   assert.equal(validAdDate("2026-12-08"), true);
   assert.equal(validAdDate("2026-02-29"), false);
   assert.equal(validAdDate("2026-99-88"), false);
