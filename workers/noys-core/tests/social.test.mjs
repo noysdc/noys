@@ -84,7 +84,7 @@ test("content and draft APIs read the public generated index", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => {
     if(url==="https://noysdc.ir/social-content.json")return new Response(JSON.stringify({articles:[{title:"مقاله",description:"توضیح",url:"https://noysdc.ir/story/"}],podcasts:[],series:[]}),{status:200});
-    if(url==="https://noysdc.ir/story/")return new Response('<article><div class="post-markdown-body">'+("متن کامل مقاله با جزئیات مستند و روایت پیوسته. ".repeat(47))+'</div><div class="page-footer"></div></article>',{status:200});
+    if(url==="https://noysdc.ir/story/")return new Response('<article><div class="post-markdown-body">'+("متن کامل مقاله با جزئیات مستند و روایت پیوسته. ".repeat(48))+'</div><div class="page-footer"></div></article>',{status:200});
     throw new Error("unexpected fetch: "+url);
   };
   try {
