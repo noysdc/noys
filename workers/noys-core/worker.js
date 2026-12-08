@@ -2419,7 +2419,7 @@ export default {
     if (path === "/admin/substack" || path === "/admin/substack/") return substackDashboard();
     if (path === "/admin/social" || path === "/admin/social/") {
       const page = socialDashboard();
-      return adminSectionPage("شبکه‌های اجتماعی", "انتخاب محتوا و آماده‌سازی متن مشترک برای Threads و X", page.content, page.script);
+      return adminSectionPage("شبکه‌های اجتماعی", "انتخاب محتوا و آماده‌سازی متن برای Threads، X و Instagram", page.content, page.script);
     }
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
