@@ -83,6 +83,39 @@ function briefParseBlocks(input,baseUrl){
 function briefIsSourceHeading(value){return /^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(String(value||"").replace(/\s+/g," ").trim())}
 function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
 function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
+function briefEnsureParagraphs(blocks){
+ const paragraphs=blocks.filter(block=>block.tag==="p");
+ if(paragraphs.length>=2){
+  let count=0;const result=[];
+  for(const block of blocks){
+   if(block.tag==="p"&&++count>3)break;
+   result.push(block);
+  }
+  return result;
+ }
+ if(paragraphs.length!==1)return blocks;
+ const source=briefText(paragraphs[0]).replace(/\s+/g," ").trim();
+ if(source.length<320)return blocks;
+ const sentences=(source.match(/[^.!؟?…]+[.!؟?…]+|[^.!؟?…]+$/g)||[source]).map(x=>x.trim()).filter(Boolean);
+ if(sentences.length<2)return blocks;
+ const count=Math.min(3,Math.max(2,Math.ceil(source.length/650)));
+ const groups=[];let cursor=0,remaining=sentences.reduce((n,x)=>n+x.length+1,0);
+ for(let i=0;i<count&&cursor<sentences.length;i++){
+  const left=count-i,target=Math.ceil(remaining/left),parts=[];let size=0;
+  while(cursor<sentences.length){
+   const sentence=sentences[cursor];
+   if(parts.length&&sentences.length-cursor<=left-1)break;
+   if(parts.length&&size+sentence.length>target&&size>=target*.62)break;
+   parts.push(sentence);size+=sentence.length+1;cursor++;
+   if(size>=target)break;
+  }
+  groups.push(parts.join(" "));remaining=sentences.slice(cursor).reduce((n,x)=>n+x.length+1,0);
+ }
+ const split=groups.filter(Boolean).map(value=>({type:"element",rawTag:"p",tag:"p",children:[{type:"text",value}]}));
+ if(split.length<2)return blocks;
+ const index=blocks.indexOf(paragraphs[0]);
+ return [...blocks.slice(0,index),...split,...blocks.slice(index+1)];
+}
 function briefSentence(value,max=180){
  const s=String(value||"").trim(),part=s.slice(0,max+1),ends=[...part.matchAll(/[.!؟?…](?:\s|$)/g)];
  if(ends.length)return part.slice(0,ends[0].index+1).trim();
@@ -135,7 +168,12 @@ export function buildSubstackBrief(item={}){
  }
  const bodyParts=[];
  if(editorial)bodyParts.push(editorial);
- bodyParts.push(...selected.map(briefRender));
+ const narrativeBlocks=briefEnsureParagraphs(selected);
+ const narrativeParagraphs=narrativeBlocks.filter(block=>block.tag==="p");
+ if(narrativeParagraphs.length<2&&summary&&briefNormalize(summary)!==briefNormalize(narrativeParagraphs.map(briefText).join(" "))){
+  narrativeBlocks.push({type:"element",rawTag:"p",tag:"p",children:[{type:"text",value:summary}]});
+ }
+ bodyParts.push(...narrativeBlocks.map(briefRender));
  return {subtitle,bodyHtml:bodyParts.join(""),excerptText:[editorial?briefPlain(editorial):"",...selected.map(briefText)].filter(Boolean).join("\n\n"),characters:used,hasEditorialNote:Boolean(editorial),stoppedAtSources:stopped};
 }
 
@@ -249,16 +287,40 @@ async function loadSubstackSources(){
 }
 function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
  if(kind==="article"&&articleItem)return generatedHtml(articleItem,[]);
- const description=item.description?("<p>"+esc(item.description)+"</p>"):"";
- if(kind==="article")return "<h2>"+esc(item.title)+"</h2>"+description+
+ const cleanDescription=briefPlain(item.description||"");
+ const paragraphs=[];
+ if(cleanDescription)paragraphs.push(cleanDescription);
+ if(kind==="series"){
+  for(const article of seriesArticles.slice(0,2)){
+   const detail=[article.title,briefPlain(article.description||"")].filter(Boolean).join(" — ");
+   if(detail)paragraphs.push(detail);
+  }
+  const narrative=paragraphs.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
+  const links=seriesArticles.map(article=>'<li><a href="'+esc(article.url)+'">'+esc(article.title)+'</a></li>').join("");
+  return "<h2>"+esc(item.title)+"</h2>"+narrative+
+   (links?'<h3>مقالات این پرونده</h3><ul>'+links+"</ul>":"")+
+   '<p><a href="'+esc(item.url)+'">مشاهده پرونده در وب‌سایت نویز</a></p>';
+ }
+ if(kind==="podcast"){
+  let pieces=[];
+  if(cleanDescription){
+   const sentences=(cleanDescription.match(/[^.!؟?…]+[.!؟?…]+|[^.!؟?…]+$/g)||[cleanDescription]).map(x=>x.trim()).filter(Boolean);
+   if(sentences.length>=2){
+    const midpoint=Math.ceil(sentences.length/2);
+    pieces=[sentences.slice(0,midpoint).join(" "),sentences.slice(midpoint).join(" ")].filter(Boolean);
+   }else pieces=[cleanDescription];
+  }
+  if(pieces.length===1&&pieces[0].length>=260){
+   const words=pieces[0].split(/\s+/),mid=Math.ceil(words.length/2);
+   pieces=[words.slice(0,mid).join(" "),words.slice(mid).join(" ")].filter(Boolean);
+  }
+  const narrative=pieces.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
+  return "<h2>"+esc(item.title)+"</h2>"+narrative+
+   '<p>برای شنیدن روایت کامل، <a href="'+esc(item.url)+'">اپیزود را در وب‌سایت نویز بشنو</a>.</p>';
+ }
+ const narrative=paragraphs.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
+ return "<h2>"+esc(item.title)+"</h2>"+narrative+
   '<p><a href="'+esc(item.url)+'">خواندن نسخه کامل مقاله در وب‌سایت نویز</a></p>';
- if(kind==="podcast")return "<h2>"+esc(item.title)+"</h2>"+description+
-  '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>'+
-  '<p>این اپیزود بخشی از روایت‌های صوتی نویز است. برای دنبال‌کردن اپیزودهای دیگر، به <a href="'+esc(ORIGIN+"/podcast/")+'">صفحه پادکست نویز</a> سر بزن.</p>';
- const links=seriesArticles.map(article=>'<li><a href="'+esc(article.url)+'">'+esc(article.title)+'</a></li>').join("");
- return "<h2>"+esc(item.title)+"</h2>"+description+
-  (links?'<h3>مقالات این پرونده</h3><ul>'+links+"</ul>":"")+
-  '<p><a href="'+esc(item.url)+'">مشاهده پرونده در وب‌سایت نویز</a></p>';
 }
 export async function createSubstackAutoDraft(env,options={}){
  if(!env||!env.DB)return{skipped:"database_unavailable"};

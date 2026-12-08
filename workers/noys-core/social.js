@@ -79,6 +79,10 @@ function truncateWeighted(value, max) {
     }
     break;
   }
+  while (out && xWeightedLength(out + "…") > max) {
+    const boundary = out.lastIndexOf(" ");
+    out = boundary > 0 ? out.slice(0, boundary) : Array.from(out).slice(0, -1).join("");
+  }
   return out.replace(/[،؛:—-]+$/g, "").trim() + (out ? "…" : "");
 }
 function splitWeightedChunks(value, max) {
@@ -99,89 +103,113 @@ function splitWeightedChunks(value, max) {
   if (current) chunks.push(current);
   return chunks;
 }
-export function buildXPost(item) {
+export function buildXPost(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const url = ownUrl(item.url);
   if (!url) throw new Error("لینک معتبر برای این محتوا پیدا نشد.");
+  const title = truncateWeighted(plain(item.title, 500), 90);
+  const includeLink = options.includeLink === true || options.include_link === true;
   const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
   const linkLine = (labels[item.kind] || "مشاهده در نویز:") + " " + url;
-  const title = truncateWeighted(plain(item.title, 500), 90);
-  const fixed = xWeightedLength(title + "\n\n" + linkLine) + 2;
-  const description = truncateWeighted(plain(item.description, 1200), Math.max(0, 280 - fixed));
-  let text = [title, description, linkLine].filter(Boolean).join("\n\n");
-  if (xWeightedLength(text) > 280) text = [truncateWeighted(title, 65), linkLine].join("\n\n");
+  const descriptionLimit = Math.max(0, 280 - xWeightedLength(title) - (includeLink ? xWeightedLength("\n\n" + linkLine) : 0) - 3);
+  const description = truncateWeighted(plain(item.description, 1200), descriptionLimit);
+  const text = [title, description, includeLink ? linkLine : ""].filter(Boolean).join("\n\n");
   return { text, character_count: xWeightedLength(text), limit: 280, count_type: "weighted" };
 }
-export function buildXThread(item) {
+
+export function buildXThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const url = ownUrl(item.url);
   if (!url) throw new Error("لینک معتبر برای این محتوا پیدا نشد.");
   const title = truncateWeighted(plain(item.title, 500), 90);
-  const chunks = splitWeightedChunks(plain(item.description, 1200), 175).slice(0, 7);
+  const chunks = splitByCount(plain(item.description, 1200), requestedPostCount(options));
   const bodies = chunks.length ? [title + "\n\n" + chunks[0], ...chunks.slice(1)] : [title];
-  const labels = { article: "متن کامل روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
-  const linkLine = (labels[item.kind] || "ادامه در نویز:") + " " + url;
-  const last = bodies.length - 1;
-  if (xWeightedLength(bodies[last] + "\n\n" + linkLine) <= 270) bodies[last] += "\n\n" + linkLine;
-  else bodies.push(linkLine);
+  if (options.includeLink === true || options.include_link === true) {
+    const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
+    const linkLine = (labels[item.kind] || "ادامه در نویز:") + " " + url;
+    const last = bodies.length - 1;
+    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
+    const allowance = 280 - xWeightedLength(lastPrefix) - xWeightedLength("\n\n" + linkLine);
+    bodies[last] = truncateWeighted(bodies[last], allowance) + "\n\n" + linkLine;
+  }
   const total = bodies.length;
   const posts = bodies.map((body, index) => {
     const prefix = String(index + 1) + "/" + String(total) + "\n";
-    const safeBody = truncateWeighted(body, 280 - xWeightedLength(prefix));
-    const text = prefix + safeBody;
+    const text = prefix + truncateWeighted(body, 280 - xWeightedLength(prefix));
     return { text, character_count: xWeightedLength(text), limit: 280, count_type: "weighted" };
   });
   return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 280, count_type: "weighted" };
 }
 
-export function buildSocialPost(item) {
+function requestedPostCount(options={}) {
+  const value = Number(options.postCount ?? options.post_count ?? 5);
+  return Number.isInteger(value) ? Math.max(2, Math.min(20, value)) : 5;
+}
+function splitByCount(value, requested) {
+  const words = String(value || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const count = Math.min(requested, words.length);
+  const groups = [];
+  let cursor = 0, remainingChars = words.reduce((n, word) => n + Array.from(word).length + 1, 0);
+  for (let group = 0; group < count; group++) {
+    const groupsLeft = count - group;
+    const target = Math.ceil(remainingChars / groupsLeft);
+    const parts = [];
+    let size = 0;
+    while (cursor < words.length) {
+      const word = words[cursor], wordSize = Array.from(word).length + (parts.length ? 1 : 0);
+      const wordsLeft = words.length - cursor;
+      if (parts.length && wordsLeft <= groupsLeft - 1) break;
+      if (parts.length && size + wordSize > target && size >= Math.floor(target * 0.62)) break;
+      parts.push(word); size += wordSize; cursor++;
+      if (size >= target) break;
+    }
+    if (!parts.length && cursor < words.length) { parts.push(words[cursor]); size += Array.from(words[cursor]).length; cursor++; }
+    groups.push(parts.join(" "));
+    remainingChars = words.slice(cursor).reduce((n, word) => n + Array.from(word).length + 1, 0);
+  }
+  if (cursor < words.length) groups[groups.length - 1] += " " + words.slice(cursor).join(" ");
+  return groups.filter(Boolean);
+}
+
+
+export function buildSocialPost(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const title = truncate(plain(item.title, 500), 105), url = ownUrl(item.url);
   if (!title || !url) throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
+  const includeLink = options.includeLink === true || options.include_link === true;
   const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
   const linkLine = (labels[item.kind] || "مشاهده در نویز:") + " " + url;
-  const fixed = Array.from(title + "\n\n" + "\n\n" + linkLine).length;
-  const description = truncate(plain(item.description, 1200), Math.max(0, 275 - fixed));
-  const text = [title, description, linkLine].filter(Boolean).join("\n\n");
+  const descriptionLimit = Math.max(0, 500 - Array.from(title).length - (includeLink ? Array.from("\n\n" + linkLine).length : 0) - 2);
+  const description = truncate(plain(item.description, 1200), descriptionLimit);
+  const text = [title, description, includeLink ? linkLine : ""].filter(Boolean).join("\n\n");
   return { text, character_count: Array.from(text).length, limit: 500 };
 }
-function splitIntoChunks(value, max) {
-  const words = String(value || "").trim().split(/\s+/).filter(Boolean);
-  const chunks = [];
-  let current = "";
-  for (const word of words) {
-    const next = current ? current + " " + word : word;
-    if (Array.from(next).length > max && current) { chunks.push(current); current = word; }
-    else current = next;
-  }
-  if (current) chunks.push(current);
-  return chunks;
-}
-export function buildSocialThread(item) {
+
+export function buildSocialThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const title = truncate(plain(item.title, 500), 115), url = ownUrl(item.url);
   if (!title || !url) throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
-  const description = plain(item.description, 1200);
-  const chunks = splitIntoChunks(description, 330).slice(0, 4);
-  const bodies = [];
-  if (chunks.length) {
-    bodies.push(title + "\n\n" + chunks[0]);
-    for (const chunk of chunks.slice(1)) bodies.push(chunk);
-  } else bodies.push(title);
-  const linkLabels = { article: "متن کامل روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
-  const linkLine = (linkLabels[item.kind] || "ادامه در نویز:") + " " + url;
-  const last = bodies.length - 1;
-  if (Array.from(bodies[last] + "\n\n" + linkLine).length <= 470) bodies[last] += "\n\n" + linkLine;
-  else bodies.push(linkLine);
+  const chunks = splitByCount(plain(item.description, 1200), requestedPostCount(options));
+  const bodies = chunks.length ? [title + "\n\n" + chunks[0], ...chunks.slice(1)] : [title];
+  if (options.includeLink === true || options.include_link === true) {
+    const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
+    const linkLine = (linkLabels[item.kind] || "ادامه در نویز:") + " " + url;
+    const last = bodies.length - 1;
+    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
+    const allowance = 500 - Array.from(lastPrefix).length - Array.from("\n\n" + linkLine).length;
+    bodies[last] = truncate(bodies[last], allowance) + "\n\n" + linkLine;
+  }
   const total = bodies.length;
   const posts = bodies.map((body, index) => {
-    const text = Array.from(String(index + 1) + "/" + String(total) + "\n" + body).length <= 500
-      ? String(index + 1) + "/" + String(total) + "\n" + body
-      : String(index + 1) + "/" + String(total) + "\n" + truncate(body, 490 - String(index + 1).length - String(total).length - 2);
+    const prefix = String(index + 1) + "/" + String(total) + "\n";
+    const text = prefix + truncate(body, 500 - Array.from(prefix).length);
     return { text, character_count: Array.from(text).length, limit: 500 };
   });
   return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500 };
 }
+
+
 export function buildInstagramCaption(item) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const title = truncate(plain(item.title, 500), 180);
@@ -221,10 +249,18 @@ export async function handleSocialApi(request, path) {
       const platform = String(body?.platform || "threads");
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
+      if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
+      const options = {
+        postCount: Number(body?.post_count || 5),
+        includeLink: body?.include_link === true
+      };
+      if (format === "series" && (!Number.isInteger(options.postCount) || options.postCount < 2 || options.postCount > 20)) {
+        return json({ error: "تعداد پست‌های زنجیره‌ای باید بین ۲ تا ۲۰ باشد." }, 400);
+      }
       const draftBuilder = platform === "instagram" ? buildInstagramCaption : platform === "x"
         ? (format === "series" ? buildXThread : buildXPost)
         : (format === "series" ? buildSocialThread : buildSocialPost);
-      return json({ ok: true, format, platform, draft: draftBuilder(item), item });
+      return json({ ok: true, format, platform, draft: draftBuilder(item, options), item });
     } catch (e) { return json({ error: String(e?.message || "تولید متن ناموفق بود.").slice(0, 240) }, 503); }
   }
   return json({ error: "Not found" }, 404);
@@ -245,6 +281,8 @@ export function socialDashboard() {
 .social-series-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}.social-counter{font-size:10px;color:var(--muted);white-space:nowrap}.social-counter.over{color:#ff7777;font-weight:700}
 .social-series-post .social-copy{min-height:130px}
 .social-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.social-actions .btn{cursor:pointer}
+.social-link-option{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:12px}.social-link-option input{width:17px;height:17px;accent-color:#e5d900}
+#social-series-options{margin:6px 0 10px}#social-series-options[hidden]{display:none}
 .social-selected{font-weight:700;margin-bottom:8px;line-height:1.8}.social-empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
 .social-note{margin-top:12px;color:var(--muted);font-size:11px;line-height:1.9}
 @media(max-width:760px){.social-toolbar{grid-template-columns:1fr}.social-workspace{grid-template-columns:1fr}.social-items{max-height:360px}.social-copy{min-height:190px}}
@@ -263,9 +301,14 @@ export function socialDashboard() {
     <select id="social-platform" class="social-format"><option value="threads">Threads · حداکثر ۵۰۰ نویسه</option><option value="x">X · حداکثر ۲۸۰ واحد وزنی</option><option value="instagram">Instagram · کپشن حداکثر ۲۲۰۰ نویسه</option></select>
     <div class="social-selected" id="social-selected">هنوز محتوایی انتخاب نشده است.</div>
     <label class="sub" for="social-format">قالب انتشار</label>
-    <select id="social-format" class="social-format"><option value="single">تک‌ترد · یک پست مستقل</option><option value="series">سریالی · چند پست پیوسته</option></select>
+    <select id="social-format" class="social-format"><option value="single">یک پست مستقل</option><option value="series">رشته‌پست چندبخشی</option></select>
+    <div id="social-series-options" hidden>
+      <label class="sub" for="social-post-count">تعداد پست‌های رشته</label>
+      <select id="social-post-count" class="social-format"><option value="2">2 پست</option><option value="3">3 پست</option><option value="4">4 پست</option><option value="5" selected>5 پست</option><option value="6">6 پست</option><option value="7">7 پست</option><option value="8">8 پست</option><option value="9">9 پست</option><option value="10">10 پست</option><option value="11">11 پست</option><option value="12">12 پست</option><option value="13">13 پست</option><option value="14">14 پست</option><option value="15">15 پست</option><option value="16">16 پست</option><option value="17">17 پست</option><option value="18">18 پست</option><option value="19">19 پست</option><option value="20">20 پست</option></select>
+    </div>
+    <label class="social-link-option"><input id="social-include-link" type="checkbox"> افزودن لینک نویز به متن</label>
     <div id="social-output"><textarea class="social-copy" id="social-copy" placeholder="بعد از انتخاب محتوا، متن اینجا ساخته می‌شود." spellcheck="true"></textarea></div>
-    <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن شبکه اجتماعی</button></div>
+    <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی همین متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن Threads</button></div>
     <p class="social-note">متن‌ها پیش‌نویس قابل ویرایش‌اند. در حالت سریالی، هر بخش جداگانه کپی می‌شود تا بتوانی آن‌ها را به‌ترتیب در شبکه انتخاب‌شده منتشر کنی. هیچ اتصال یا دسترسی API لازم نیست.</p>
   </section>
 </div>`;
@@ -275,6 +318,7 @@ export function socialDashboard() {
   const kind=document.getElementById("social-kind"), search=document.getElementById("social-search"), list=document.getElementById("social-items");
   const notice=document.getElementById("social-notice"), count=document.getElementById("social-count"), selectedTitle=document.getElementById("social-selected");
   const output=document.getElementById("social-output"), format=document.getElementById("social-format"), platform=document.getElementById("social-platform"), copyButton=document.getElementById("social-copy-button"), openButton=document.getElementById("social-open-button"), refreshButton=document.getElementById("social-refresh");
+  const postCount=document.getElementById("social-post-count"), seriesOptions=document.getElementById("social-series-options"), includeLink=document.getElementById("social-include-link");
   let content=null, activeItem=null, requestVersion=0, currentDraft=null;
   const labels={articles:"مقاله",podcasts:"اپیزود",series:"پرونده"}, number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
   function countX(value){
@@ -311,16 +355,16 @@ export function socialDashboard() {
   }
   async function selectItem(item,button){
     const version=++requestVersion;reset();selectedTitle.textContent=item.title;notice.textContent="در حال ساخت متن…";
-    try{const r=await fetch("/admin/api/social/draft",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({kind:item.kind,url:item.url,format:format.value,platform:platform.value})});
+    try{const r=await fetch("/admin/api/social/draft",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({kind:item.kind,url:item.url,format:format.value,platform:platform.value,post_count:Number(postCount.value),include_link:includeLink.checked})});
       const d=await r.json();if(!r.ok)throw new Error(d.error||"متن ساخته نشد.");if(version!==requestVersion)return;
       activeItem=item;currentDraft=d.draft;
       if(d.format==="series"){
-        d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی این بخش";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;card.append(head,area);output.appendChild(card)});
-        copyButton.textContent="کپی همه بخش‌ها";
-        notice.textContent="سری آماده شد · "+number(d.draft.post_count)+" پست · "+(platform.value==="x"?"هر پست حداکثر ۲۸۰ واحد وزنی":"هر پست حداکثر ۵۰۰ نویسه");
+        d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی همین پست";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;copy.addEventListener("click",()=>copyValue(area.value,index));card.append(head,area);output.appendChild(card)});
+        copyButton.textContent="کپی کل رشته";
+        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"حداکثر ۵۰۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
-        copyButton.textContent="کپی متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از "+(platform.value==="instagram"?"۲۲۰۰":"۵۰۰"));
+        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از "+(platform.value==="instagram"?"۲۲۰۰":"۵۰۰"));
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
       list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
@@ -333,13 +377,29 @@ export function socialDashboard() {
     }catch(e){notice.textContent="خطا در دریافت فهرست: "+e.message;list.textContent="فهرست فعلاً در دسترس نیست. دوباره به‌روزرسانی را بزن."}
     finally{refreshButton.disabled=false}
   }
-  async function copyValue(value){try{await navigator.clipboard.writeText(value);notice.textContent="کپی شد؛ می‌توانی در "+(platform.value==="x"?"X":platform.value==="instagram"?"Instagram":"Threads")+" منتشرش کنی."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن را از کادر انتخاب و کپی کن."}}
+  async function copyValue(value,index=null){try{await navigator.clipboard.writeText(value);notice.textContent=(index===null?"متن کپی شد.":"پست شماره "+number(index+1)+" کپی شد.")+" آماده انتقال به "+(platform.value==="x"?"X":platform.value==="instagram"?"Instagram":"Threads")+" است."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن همین کادر را انتخاب و کپی کن."}}
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
-  output.addEventListener("input",updateCounters);\n  output.addEventListener("click",event=>{const button=event.target.closest("[data-copy-index]");if(!button||!currentDraft?.posts)return;const area=button.closest(".social-series-post")?.querySelector("textarea");if(area)copyValue(area.value)});
-  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
+  output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
-  format.addEventListener("change",regenerate);platform.addEventListener("change",regenerate);
+  format.addEventListener("change",()=>{seriesOptions.hidden=format.value!=="series";updatePlatformLabels();regenerate()});
+  function updatePlatformLabels(){
+    openButton.textContent=platform.value==="x"?"رفتن به X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
+    if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
+  }
+  platform.addEventListener("change",()=>{
+    const seriesOption=Array.from(format.options).find(option=>option.value==="series");
+    if(seriesOption)seriesOption.disabled=platform.value==="instagram";
+    if(platform.value==="instagram"&&format.value==="series")format.value="single";
+    seriesOptions.hidden=format.value!=="series";
+    updatePlatformLabels();regenerate()
+  });
+  const seriesOption=Array.from(format.options).find(option=>option.value==="series");
+  if(seriesOption)seriesOption.disabled=platform.value==="instagram";
+  updatePlatformLabels();
+  postCount.addEventListener("change",regenerate);
+  includeLink.addEventListener("change",regenerate);
+  seriesOptions.hidden=format.value!=="series";
   search.addEventListener("input",render);refreshButton.addEventListener("click",load);load();
 })();
 </script>`;

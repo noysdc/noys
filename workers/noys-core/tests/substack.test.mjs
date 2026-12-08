@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { parseNoysFeed, parseSubstackFeed, createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "../substack.js";
+import { parseNoysFeed, parseSubstackFeed, buildSubstackBrief, createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "../substack.js";
+
+test("Substack article brief preserves a useful two-to-three paragraph introduction", () => {
+  const sentences = Array.from({ length: 12 }, (_, i) =>
+    "این جمله " + (i + 1) + " بخشی از یک روایت مستند درباره زمینه‌ها، تصمیم‌ها و پیامدهای یک ماجرای واقعی است."
+  ).join(" ");
+  const brief = buildSubstackBrief({
+    title: "پرونده یک ماجرای واقعی",
+    url: "https://noysdc.ir/story/",
+    summary: "این خلاصه با متن اصلی تفاوت دارد و زمینه بیشتری به خواننده می‌دهد.",
+    contentHtml: "<h1>پرونده یک ماجرای واقعی</h1><p>" + sentences + "</p>"
+  });
+  const paragraphs = (brief.bodyHtml.match(/<p>/g) || []).length;
+  assert.ok(paragraphs >= 2 && paragraphs <= 3, "brief should be split into two or three readable paragraphs");
+  assert.ok(brief.characters > 700, "brief should not collapse into a one-line teaser");
+});
 
 test("NOYS feed parser imports articles and excludes podcast entries and foreign links", () => {
   const xml = `<feed>
@@ -93,6 +108,7 @@ test("selected dossier creates an editable Substack draft with links to its arti
     assert.equal(data.draft.id, 22);
     assert.match(data.draft.body_html, /مقاله اول/);
     assert.match(data.draft.body_html, /https:\/\/noysdc\.ir\/article\/one\//);
+    assert.ok((data.draft.body_html.match(/<p>/g) || []).length >= 2, "dossier draft should include more than a one-line description");
     assert.equal(data.draft.auto_generated, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -131,7 +147,9 @@ test("selected podcast creates a manual draft with an episode link", async () =>
     assert.equal(response.status, 200);
     assert.equal(data.draft.id, 23);
     assert.match(data.draft.body_html, /خلاصه اپیزود/);
-    assert.match(data.draft.body_html, /شنیدن اپیزود در وب‌سایت نویز/);
+    assert.match(data.draft.body_html, /اپیزود را در وب‌سایت نویز بشنو/);
+    assert.ok((data.draft.body_html.match(/<p>/g) || []).length >= 2, "podcast draft should include a short introduction plus a clear listening action");
+    assert.ok((data.draft.body_html.match(/<p>/g) || []).length <= 3, "podcast draft should remain concise");
   } finally { globalThis.fetch = originalFetch; }
 });
 
