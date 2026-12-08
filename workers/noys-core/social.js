@@ -188,11 +188,17 @@ export function buildSocialPost(item, options = {}) {
 
 function splitThreadBodies(source, count, title, linkLine) {
   const text=String(source||"").replace(/[\\u200b\\ufeff\\u00a0]/g," ").replace(/\\s+/g," ").trim();
-  const chars=Array.from(text),lead=title?title+"\\n\\n":"",suffix=linkLine?"\\n\\n"+linkLine:"";
+  let chars=Array.from(text);const lead=title?title+"\\n\\n":"",suffix=linkLine?"\\n\\n"+linkLine:"";
   const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
   const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
   if(chars.length<min.reduce((a,b)=>a+b,0))throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
-  if(chars.length>max.reduce((a,b)=>a+b,0))throw new Error("متن منبع از ظرفیت رشته بیشتر است؛ تعداد پست‌ها را افزایش دهید.");
+  const maxTotal=max.reduce((a,b)=>a+b,0);
+  if(chars.length>maxTotal){
+    let cut=maxTotal;const floor=Math.max(0,maxTotal-140);
+    for(let p=maxTotal;p>=floor;p--){if(/[.!؟?؛:]/u.test(chars[p-1])){cut=p;break;}}
+    if(cut===maxTotal){for(let p=maxTotal;p>=floor;p--){if(/\\s/u.test(chars[p-1])){cut=p;break;}}}
+    chars=chars.slice(0,cut);
+  }
   const bodies=[];let cursor=0;
   for(let i=0;i<count;i++){
     const remaining=chars.length-cursor,fMin=min.slice(i+1).reduce((a,b)=>a+b,0),fMax=max.slice(i+1).reduce((a,b)=>a+b,0);
