@@ -85,7 +85,7 @@ test("Telegram forecasts appear as distinct channel/group calendar events with t
   assert.match(page.script, /telegram:true/);
   assert.match(page.script, /تلگرام · /);
   assert.match(page.script, /پیش‌بینی/);
-  assert.match(page.script, /ساعت \"+timeLabel\(event\.epoch\)/);
+  assert.match(page.script, /ساعت \"\+timeLabel\(event\.epoch\)/);
   assert.match(page.script, /function renderCalendar\(\)/);
 });
 
