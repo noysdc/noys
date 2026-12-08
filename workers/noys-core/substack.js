@@ -80,7 +80,7 @@ function briefParseBlocks(input,baseUrl){
  for(const child of root.children)walk(child);flush();
  return blocks;
 }
-function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
+function briefIsSourceHeading(value){return /^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(String(value||"").replace(/\s+/g," ").trim())}\nfunction briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
 function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
 function briefSentence(value,max=180){
  const s=String(value||"").trim();if(s.length<=max)return s;
@@ -102,7 +102,7 @@ export function buildSubstackBrief(item={}){
  for(let i=0;i<blocks.length;i++){
   const b=blocks[i],t=briefNormalize(briefText(b));
   if(b.tag==="h1"&&!removedH1&&(t===titleKey||!titleKey)){blocks.splice(i,1);removedH1=true;i--;continue}
-  if(!subtitle&&removedH1&&b.tag==="h2"&&t.length>0&&t.length<=180){subtitle=briefSentence(briefText(b),180);subtitleHeading=b;break}
+  if(!subtitle&&removedH1&&b.tag==="h2"&&t.length>0&&t.length<=180&&!briefIsSourceHeading(t)){subtitle=briefSentence(briefText(b),180);subtitleHeading=b;break}
  }
  if(!subtitle&&summary)subtitle=briefSentence(summary,180);
  if(!subtitle)subtitle="روایتی از پرونده‌های نویز";
@@ -122,7 +122,7 @@ export function buildSubstackBrief(item={}){
   if(!visible)continue;
   if(block.tag==="h1"&&briefNormalize(visible)===titleKey)continue;
   if(block.tag==="h2"||block.tag==="h3"){
-   if(/^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(visible)){stopped=true;break}
+   if(briefIsSourceHeading(visible)){stopped=true;break}
    const next=blocks.slice(i+1).find(x=>briefText(x).trim());
    if(!next||!["p","ul","ol","blockquote"].includes(next.tag))continue;
   }
