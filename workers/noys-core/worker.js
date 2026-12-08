@@ -761,7 +761,7 @@ function dashboardWithAnalytics() {
     const xLabels = ticks.map(index => {
       const raw=String(rows[index]?.day||"");
       const label=raw?chartDateLabel(raw):number(index+1);
-      return '<text x="'+xAt(index).toFixed(1)+'" y="211" fill="#b8c6d3" opacity=".92" font-size="10.5" text-anchor="middle" direction="ltr">'+safe(label)+'</text>';
+      return '<text x="'+xAt(index).toFixed(1)+'" y="254" fill="#b8c6d3" opacity=".92" font-size="10.5" text-anchor="middle" direction="ltr">'+safe(label)+'</text>';
     }).join("");
     const empty='<text x="465" y="142" fill="#aebbc8" opacity=".78" font-size="14" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
     chart.setAttribute("viewBox","0 0 930 280");
