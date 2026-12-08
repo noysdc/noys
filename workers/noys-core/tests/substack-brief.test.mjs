@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSubstackBrief, generatedHtml, parseNoysFeed, createSubstackAutoDraft } from "../substack.js";
+import { buildSubstackBrief, generatedHtml, parseNoysFeed, parsePodcastEpisodes, findRelatedPodcastEpisode, createSubstackAutoDraft } from "../substack.js";
 
 
 test("removes a duplicate body h1 and uses the following h2 as subtitle", () => {
@@ -106,21 +106,54 @@ test("parses full Atom HTML and summary without flattening the article", () => {
   assert.match(brief.bodyHtml, /<h2>بخش بعدی<\/h2>/);
 });
 
-test("generated Substack draft uses structured teaser and retains the canonical article link", () => {
+test("generated Substack draft links to the podcast hub when no related episode is found", () => {
   const item = {
     title: "پرونده آزمایشی",
     url: "https://noysdc.ir/test-story/",
     summary: "خلاصه پرونده.",
     contentHtml: "<h1>پرونده آزمایشی</h1><h2>زیرعنوان</h2><p>پاراگراف اول.</p><ul><li>نکته یک</li><li>نکته دو</li></ul>"
   };
-  const html = generatedHtml(item);
+  const html = generatedHtml(item, []);
   assert.match(html, /<h2>پرونده آزمایشی<\/h2>/);
   assert.doesNotMatch(html, /<h2>زیرعنوان<\/h2>/, "subtitle is stored separately in the draft subtitle field");
   assert.match(html, /<p>پاراگراف اول\.<\/p>/);
   assert.match(html, /<ul><li>نکته یک<\/li><li>نکته دو<\/li><\/ul>/);
   assert.match(html, /href="https:\/\/noysdc\.ir\/test-story\/"/);
-  assert.match(html, /href="https:\/\/castbox\.fm\/ch\/7361321"/);
+  assert.match(html, /href="https:\/\/noysdc\.ir\/podcast\/"/);
+  assert.doesNotMatch(html, /castbox\.fm/);
   assert.doesNotMatch(html, /<br>/);
+});
+
+test("parses published podcast entries and ignores ordinary articles", () => {
+  const xml = `<feed>
+    <entry><title>نویز | اپیزود 01 : کانتری کلاب بغداد</title><id>https://noysdc.ir/podcast/episodes/baghdad/</id><link rel="alternate" href="https://noysdc.ir/podcast/episodes/baghdad/" /><category term="podcast"/><summary>کانتری کلاب بغداد و تجارت در دل جنگ عراق</summary></entry>
+    <entry><title>یک مقاله معمولی</title><id>https://noysdc.ir/story/</id><category term="business"/></entry>
+  </feed>`;
+  const episodes = parsePodcastEpisodes(xml);
+  assert.equal(episodes.length, 1);
+  assert.match(episodes[0].title, /کانتری کلاب بغداد/);
+  assert.equal(episodes[0].url, "https://noysdc.ir/podcast/episodes/baghdad/");
+});
+
+test("matches a related podcast episode by shared topic terms and uses its own site URL", () => {
+  const item = { title: "کانتری کلاب بغداد؛ تجارت در دل جنگ", summary: "پرونده‌ای درباره بغداد و منطقه سبز" };
+  const episodes = [
+    { title: "نویز | اپیزود 01 : کانتری کلاب بغداد", url: "https://noysdc.ir/podcast/episodes/baghdad/", summary: "کانتری کلاب بغداد و تجارت در دل جنگ عراق" },
+    { title: "نویز | اپیزود 02 : تجارت با مرگ", url: "https://noysdc.ir/podcast/episodes/jim/", summary: "جیم مک کورمیک و بمب‌یاب تقلبی" }
+  ];
+  assert.equal(findRelatedPodcastEpisode(item, episodes), episodes[0]);
+  const html = generatedHtml(item, episodes);
+  assert.match(html, /href="https:\/\/noysdc\.ir\/podcast\/episodes\/baghdad\//);
+  assert.match(html, /شنیدن اپیزود مرتبط/);
+});
+
+test("does not guess when multiple podcast episodes have the same topic score", () => {
+  const item = { title: "پرونده بغداد و تجارت" };
+  const episodes = [
+    { title: "تجارت بغداد", url: "https://noysdc.ir/podcast/one/" },
+    { title: "بغداد تجارت", url: "https://noysdc.ir/podcast/two/" }
+  ];
+  assert.equal(findRelatedPodcastEpisode(item, episodes), null);
 });
 
 test("automatic draft persistence stores the generated subtitle and structured body", async () => {
@@ -146,7 +179,7 @@ test("automatic draft persistence stores the generated subtitle and structured b
     assert.equal(inserted[0], "پرونده زمان‌بندی");
     assert.equal(inserted[1], "زیرعنوان خودکار");
     assert.match(inserted[2], /<strong>قالب‌بندی‌شده<\/strong>/);
-    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/scheduled-story\/"/);
+    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/scheduled-story\/"/);\n    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/podcast\/"/);\n    assert.doesNotMatch(inserted[2], /castbox\\.fm/);
     assert.equal(inserted[3], "https://noysdc.ir/assets/cover.webp");
   } finally { globalThis.fetch = originalFetch; }
 });
