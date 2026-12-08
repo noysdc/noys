@@ -98,3 +98,40 @@ test("unified publication calendar is routed, linked from admin, and reads both 
   assert.ok(source.includes("زمان‌بندی‌های ثبت‌شده در صف توزیع"));
   assert.ok(source.includes("مواردی که هنوز زمان ندارند"));
 });
+
+test("all admin date controls use the shared Persian Solar Hijri picker", () => {
+  assert.ok(source.includes("PERSIAN_DATE_PICKER_SCRIPT"));
+  assert.ok(source.includes('input[type=\\\"date\\\"]'));
+  assert.ok(source.includes('input[type=\\\"month\\\"]'));
+  assert.ok(source.includes('input[type=\\\"datetime-local\\\"]'));
+  assert.ok(source.includes("window.initNoysPersianDatePickers=init"));
+  assert.ok(source.includes("noys-jalali-months"));
+  assert.ok(source.includes("noys-jalali-grid"));
+  const distribution = readFileSync(new URL("../distribution.js", import.meta.url), "utf8");
+  assert.ok(distribution.includes('id="dist-schedule" type="datetime-local"'));
+});
+
+test("analytics chart dates and monthly ad exports use Jalali dates without changing stored campaign dates", () => {
+  const chartStart = source.indexOf("const chartDateLabel");
+  const chartEnd = source.indexOf("const bars = values.map", chartStart);
+  assert.ok(chartStart >= 0 && chartEnd > chartStart);
+  const chartFormatter = source.slice(chartStart, chartEnd);
+  assert.ok(chartFormatter.includes("en-US-u-ca-persian"));
+  assert.ok(chartFormatter.includes("number(p.day)") && chartFormatter.includes("number(p.month)"));
+  const monthStart = source.indexOf("function jalaliDateToUtcDate");
+  const monthEnd = source.indexOf("async function analyticsAdsMonthlyReport", monthStart);
+  assert.ok(monthStart >= 0 && monthEnd > monthStart);
+  const bounds = source.slice(monthStart, monthEnd);
+  assert.ok(bounds.includes("year >= 1200 && year <= 1600"));
+  assert.ok(bounds.includes("start_date: startDate.toISOString()"));
+  assert.ok(bounds.includes("Date.UTC(year, monthNumber - 1, 1)"));
+  assert.ok(source.includes("validAdDate(start)"));
+});
+
+test("contact inbox navigation links are styled as admin buttons", () => {
+  assert.ok(source.includes("<nav class='header-links'>"));
+  for (const label of ["بازگشت به پنل", "صف انتشار", "سلامت سرویس‌ها"]) {
+    assert.ok(source.includes("<a class='btn' href=") && source.includes(">"+label+"</a>"));
+  }
+  assert.ok(source.includes(".header-links a.btn{display:inline-flex"));
+});
