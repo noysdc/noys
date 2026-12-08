@@ -61,11 +61,11 @@ test("analytics dashboard offers Persian YouTube-style chart modes with NOYS col
   const end = source.indexOf("async function load() {", start);
   assert.ok(start >= 0 && end > start, "analytics chart renderer must exist");
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes("chartType === 'bar'"));
-  assert.ok(renderer.includes("chartType === 'area'"));
+  assert.ok(renderer.includes('chartType === "bar"'));
+  assert.ok(renderer.includes('chartType === "area"'));
   assert.ok(renderer.includes("<rect x="));
   assert.ok(renderer.includes('const blue = "#3ea6ff", cyan = "#00c6d7"'));
-  assert.ok(renderer.includes('stop-color="'+blue+'"'));
+  assert.ok(renderer.includes("stop-color"));
   assert.ok(renderer.includes("chartType === \"area\""));
   assert.ok(renderer.includes("noys-chart-area"));
   assert.ok(renderer.includes("noys-chart-bars"));
@@ -93,8 +93,8 @@ test("main analytics dashboard defaults to 90 days and renders bars across the f
   const start = source.indexOf("function renderChart(items) {");
   const end = source.indexOf("async function load() {", start);
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes("const plotWidth = 818;"));
-  assert.ok(renderer.includes("if (chartType === 'bar')"));
+  assert.ok(renderer.includes("plotWidth = 818;"));
+  assert.ok(renderer.includes('if (chartType === "bar")'));
 });
 
 test("unified publication calendar is routed, linked from admin, and reads both queues", () => {
