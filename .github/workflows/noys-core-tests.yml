@@ -19,5 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install jsdom for Substack clipboard tests
+        run: npm install --prefix /tmp/noys-substack-test-deps --no-save --package-lock=false --ignore-scripts jsdom
       - name: Run NOYS Core Worker tests
+        env:
+          JSDOM_PATH: /tmp/noys-substack-test-deps/node_modules/jsdom/lib/api.js
         run: node --test workers/noys-core/tests/*.test.mjs
