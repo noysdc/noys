@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildSocialPost, buildSocialThread, handleSocialApi, sanitizeSocialContent } from "../social.js";
+import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, xWeightedLength, handleSocialApi, sanitizeSocialContent } from "../social.js";
 
 test("normalizes article, podcast and series lists and rejects external links", () => {
   const data = sanitizeSocialContent({
@@ -27,6 +27,30 @@ test("builds a numbered multi-post Threads series with each post within 500 char
   assert.ok(draft.posts.length > 1);
   assert.ok(draft.posts.every(post => post.character_count <= 500));
   assert.ok(draft.posts[0].text.startsWith("1/"));
+  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
+});
+
+test("counts X links as 23 weighted units and emoji/CJK as two", () => {
+  assert.equal(xWeightedLength("https://noysdc.ir/story/"), 23);
+  assert.equal(xWeightedLength("فارسی"), 5);
+  assert.equal(xWeightedLength("😀"), 2);
+  assert.equal(xWeightedLength("中"), 2);
+});
+
+test("builds a free-tier X post within 280 weighted units", () => {
+  const draft = buildXPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی. ".repeat(12), url: "https://noysdc.ir/story/" });
+  assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
+  assert.ok(draft.character_count <= 280);
+  assert.equal(draft.limit, 280);
+  assert.equal(draft.count_type, "weighted");
+});
+
+test("builds a numbered X series with every post within 280 weighted units", () => {
+  const description = Array.from({ length: 24 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const draft = buildXThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
+  assert.ok(draft.posts.length > 1);
+  assert.ok(draft.posts.every(post => post.character_count <= 280));
+  assert.ok(draft.posts.every(post => post.count_type === "weighted"));
   assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
 });
 
