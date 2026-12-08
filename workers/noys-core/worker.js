@@ -1,6 +1,7 @@
 import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
 import { handleSocialApi, socialDashboard } from "./social.js";
 import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "./distribution.js";
+import { publicationCalendarDashboard as buildPublicationCalendarDashboard } from "./calendar.js";
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -2709,7 +2710,7 @@ export default {
     if (path === "/admin/podcast" || path === "/admin/podcast/") return podcastDashboard();
     if (path === "/admin/sources" || path === "/admin/sources/") return sourcesDashboard();
     if (path === "/admin/publishing" || path === "/admin/publishing/") return publishingDashboard();
-    if (path === "/admin/calendar" || path === "/admin/calendar/") return publicationCalendarDashboard();
+    if (path === "/admin/calendar" || path === "/admin/calendar/") return buildPublicationCalendarDashboard(adminSectionPage);
     if (path === "/admin/queue" || path === "/admin/queue/") {
       const page = distributionDashboard();
       return adminSectionPage("صف توزیع محتوا", "آماده‌سازی، تأیید و پیگیری دستی انتشار در کانال‌های نویز", page.content, page.script);
