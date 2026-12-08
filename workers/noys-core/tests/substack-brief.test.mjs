@@ -64,7 +64,7 @@ test("drops figures, tables and their captions rather than leaking fragments", (
 });
 
 test("uses the summary as subtitle fallback and keeps complete paragraphs in order", () => {
-  const long1 = "الف".repeat(900) + ".";
+  const long1 = "ا".repeat(900) + ".";
   const long2 = "ب".repeat(800) + ".";
   const result = buildSubstackBrief({
     title: "عنوان",
