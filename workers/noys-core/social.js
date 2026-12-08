@@ -199,10 +199,10 @@ function splitThreadBodies(source, count, title, linkLine) {
   const text=String(source||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
   let chars=Array.from(text);
   const lead=title?title+"\n\n":"",suffix=linkLine?"\n\n"+linkLine:"";
-  const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
-  const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const min=Array.from({length:count},(_,i)=>220-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const max=Array.from({length:count},(_,i)=>480-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
   const separators=count-1,minTotal=min.reduce((a,b)=>a+b,0)+separators,maxTotal=max.reduce((a,b)=>a+b,0)+separators;
-  if(chars.length<minTotal)throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
+  if(chars.length<minTotal)throw new Error("متن منبع برای ساخت "+count+" پست مستقل کافی نیست؛ تعداد پست‌ها را کمتر کنید یا منبع کامل‌تری انتخاب کنید.");
   if(chars.length>maxTotal){chars=chars.slice(0,maxTotal);while(chars.length&&/\s/u.test(chars[chars.length-1]))chars.pop();}
   const bodies=[];let cursor=0;
   for(let i=0;i<count;i++){
@@ -225,8 +225,8 @@ function splitThreadBodies(source, count, title, linkLine) {
     const prefix=String(i+1)+"/"+count+"\n";
     const text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:"");
     const character_count=Array.from(text).length;
-    if(character_count<450||character_count>490)throw new Error("طول پست "+(i+1)+" برابر "+character_count+" نویسه شد؛ منبع یا تعداد پست‌ها را بررسی کنید.");
-    return {text,character_count,limit:500,target_min:450,target_max:490};
+    if(character_count<220||character_count>480)throw new Error("طول پست "+(i+1)+" خارج از محدوده طبیعی Threads است؛ دوباره تولید کنید.");
+    return {text,character_count,limit:500,target_min:220,target_max:480};
   });
 }
 export function buildSocialThread(item, options = {}) {
@@ -236,7 +236,7 @@ export function buildSocialThread(item, options = {}) {
   const count=requestedPostCount(options),labels={article:"ادامه روایت:",podcast:"شنیدن اپیزود:",series:"مطالعه پرونده:"};
   const linkLine=options.includeLink===true||options.include_link===true?(labels[item.kind]||"ادامه در نویز:")+" "+url:"";
   const posts=splitThreadBodies(plain(item.description,30000),count,title,linkLine);
-  return {posts,post_count:posts.length,total_characters:posts.reduce((sum,post)=>sum+post.character_count,0),limit:500,target_min:450,target_max:490};
+  return {posts,post_count:posts.length,total_characters:posts.reduce((sum,post)=>sum+post.character_count,0),limit:500,target_min:220,target_max:480};
 }
 
 
@@ -323,14 +323,14 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   }
   source = String(source || "").replace(/[\u200b\ufeff\u00a0]/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 70000);
   if (!source || source.length < 350) throw new Error("متن منبع برای ساخت یک روایت دقیق کافی نیست؛ صفحه یا توضیحات محتوا را بررسی کنید.");
-  if (format === "series" && source.length < count * (platform === "threads" ? 250 : 160)) {
+  if (format === "series" && source.length < count * (platform === "threads" ? 180 : 160)) {
     throw new Error("حجم متن مستند برای این تعداد پست کافی نیست. تعداد پست‌ها را کمتر کنید تا از تکرار و پرکردن مصنوعی متن جلوگیری شود.");
   }
   const includeLink = options.includeLink === true;
   const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
   const linkLine = includeLink && platform !== "instagram" ? (linkLabels[item.kind] || "ادامه در نویز:") + " " + ownUrl(item.url) : "";
   const limits = platform === "threads"
-    ? (format === "series" ? "برای رشته Threads، هر پست پس از افزودن شماره‌گذاری باید بین ۴۵۰ تا ۴۹۰ نویسه باشد. مرزها را روی پایان جمله‌های کامل بگذار و هیچ جمله‌ای را وسط عبارت قطع نکن." : "یک پست Threads بنویس که حداکثر ۵۰۰ نویسه باشد.")
+    ? (format === "series" ? "هر پست Threads پس از شماره‌گذاری حداکثر ۴۸۰ نویسه باشد. طول طبیعی و متناسب با ایده را انتخاب کن؛ لازم نیست به سقف نزدیک شوی و هرگز برای پُرکردن حجم جمله اضافه نکن." : "یک پست Threads با حداکثر ۵۰۰ نویسه بنویس؛ کوتاه و دقیق بودن از پُرکردن ظرفیت مهم‌تر است.")
     : platform === "x"
       ? "هر پست X حداکثر ۲۸۰ واحد وزنی دارد؛ پست‌ها کوتاه، روشن و مستقل باشند."
       : "یک کپشن Instagram حداکثر ۲۲۰۰ نویسه بنویس. لینک مستقیم نگذار؛ دعوت به دیدن لینک در بیو کافی است.";
@@ -344,7 +344,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     const suffix = platform === "instagram" ? instagramTail : (index===expected-1&&linkLine ? "\n\n"+linkLine : "");
     if(platform==="threads"){
       const overhead=Array.from(prefix+suffix).length;
-      return "پست "+(index+1)+": "+(format==="series"?450-overhead:0)+" تا "+(490-overhead)+" نویسه در بدنه";
+      return "پست "+(index+1)+": "+(format==="series"?Math.max(0,220-overhead):0)+" تا "+(480-overhead)+" نویسه در بدنه؛ طول طبیعی، بدون کش‌دادن متن";
     }
     if(platform==="x")return "پست "+(index+1)+": حداکثر "+(280-xWeightedLength(prefix+suffix))+" واحد وزنی در بدنه";
     return "کپشن: حداکثر "+(2200-Array.from(suffix).length)+" نویسه در بدنه";
@@ -354,6 +354,9 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     "لحن NOYS: فارسی گفتاریِ سنجیده، روایی و مستند؛ نه نثر کتابی، نه ترجمه‌زده، نه تیترهای کلیشه‌ای. از عبارت «تصور کن» استفاده نکن.",
     "هیچ نام، عدد، تاریخ، انگیزه، نقل‌قول یا جزئیاتی را که در منبع نیست اضافه نکن. اگر منبع چیزی را قطعی نمی‌داند، تو هم قطعی ننویس. اغراق، ادعای بی‌پشتوانه و تکرار ممنوع.",
     "متن را از نو برای شبکه اجتماعی بنویس؛ خلاصه‌برداری مکانیکی، بریدن پاراگراف‌ها یا چسباندن جمله‌های منبع قابل قبول نیست.",
+    "قاعده کیفیت: از یک جزئیات مشخص و مستند منبع شروع کن؛ تنش، تضاد، تصمیم یا پیامد واقعی روایت را برجسته کن. شروع‌هایی مثل «داستان جالبی است»، «کمتر کسی می‌داند»، «در دنیای امروز» و سؤال‌های کلیشه‌ای ممنوع‌اند.",
+    "هر جمله باید اطلاعات تازه یا پیشروی روایی داشته باشد. از تکرار عنوان، مقدمه‌چینی، صفت‌های تبلیغاتی، نتیجه‌گیری شعاری، هشتگ و دعوت کلی به تعامل پرهیز کن. اگر منبع جزئیات کافی ندارد، متن را کوتاه‌تر نگه دار؛ چیزی برای پُرکردن اضافه نکن.",
+    "برای رشته Threads: پست اول مسئله و قلاب واقعی را روشن کند؛ هر پست بعدی یک گام تازه از ماجرا را جلو ببرد؛ پایان، پیامد یا نکته مستند را جمع‌بندی کند. هر پست باید به‌تنهایی روشن باشد و در عین حال به رشته وصل بماند.",
     structure, limits,
     "بودجه دقیق طول بدنه‌ها، بدون شماره‌گذاری و لینک: "+bodyBudgets+". این محدودیت‌ها را دقیق رعایت کن.",
     linkLine ? "لینک در انتهای آخرین پست افزوده می‌شود؛ آن را در متن تولیدی تکرار نکن." : "لینک مستقیم اضافه نکن.",
@@ -364,7 +367,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     "خروجی فقط JSON با کلید posts و آرایه‌ای از رشته‌ها باشد."
   ].join("\n\n");
   const requestBody = {
-    systemInstruction: { parts: [{ text: "تو ویراستار ارشد شبکه‌های اجتماعی یک رسانه مستند فارسی هستی. دقت منبع، نثر طبیعی و ساختار روایی را بر جذابیت زرد مقدم بدان." }] },
+    systemInstruction: { parts: [{ text: "تو دبیر ارشد شبکه‌های اجتماعی NOYS هستی. مثل یک روزنامه‌نگار مستند فارسی بنویس، نه مثل تولیدکننده کپشن عمومی. جزئیات دقیق، روایت زنده، ریتم و اقتصاد کلمات مهم‌اند؛ هیچ‌وقت متن را برای رسیدن به تعداد نویسه کش نده." }] },
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
       temperature: 0.68, topP: 0.9, maxOutputTokens: format === "series" ? 8192 : 3072,
@@ -392,22 +395,27 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     }
     if (response.ok) break;
     const status = response.status;
-    failures.push({ model: candidate, status });
-    // A model-specific quota or availability/service failure should not stop
-    // generation while another free model may still have capacity.
-    if ([404, 429, 500, 502, 503, 504].includes(status)) {
+    let providerMessage = "";
+    try {
+      const errorPayload = await response.clone().json();
+      providerMessage = String(errorPayload?.error?.message || errorPayload?.message || "").replace(/\s+/g, " ").slice(0, 180);
+    } catch (_) {}
+    failures.push({ model: candidate, status, detail: providerMessage });
+    // Retry another maintained model for quota, transient capacity, timeout,
+    // and model-specific availability failures. Do not retry permission errors.
+    if ([404, 408, 425, 429, 500, 502, 503, 504].includes(status)) {
       response = null;
       continue;
     }
-    if (status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت؛ دسترسی API و محدودیت‌های کلید را بررسی کنید.");
-    throw new Error("تولید متن با Gemini ناموفق بود (HTTP " + status + ").");
+    if (status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت (HTTP 403)" + (providerMessage ? ": " + providerMessage : "") + "؛ دسترسی API و محدودیت‌های کلید را بررسی کنید.");
+    throw new Error("Gemini درخواست را رد کرد (HTTP " + status + ")" + (providerMessage ? ": " + providerMessage : "") + ".");
   }
   if (!response) {
     const allRateLimited = failures.length > 0 && failures.every(item => item.status === 429);
     const allUnavailable = failures.length > 0 && failures.every(item => item.status === 404);
     if (allRateLimited) throw new Error("سهمیه روزانه یا محدودیت همه مدل‌های رایگان Gemini فعلاً پر شده است؛ پس از بازنشانی سهمیه دوباره تلاش کنید.");
     if (allUnavailable) throw new Error("هیچ‌یک از مدل‌های Gemini در دسترس این کلید نیستند؛ فهرست مدل‌ها و دسترسی API را بررسی کنید.");
-    throw new Error("همه مدل‌های جایگزین Gemini موقتاً ناموفق بودند؛ بعداً دوباره تلاش کنید. مدل‌های امتحان‌شده: " + failures.map(item => item.model + " (" + item.status + ")").join("، "));
+    throw new Error("همه مدل‌های جایگزین Gemini ناموفق بودند. جزئیات: " + failures.map(item => item.model + " (HTTP " + item.status + (item.detail ? "؛ " + item.detail : "") + ")").join("، "));
   }
   const payload = await response.json();
   const raw = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts
@@ -427,10 +435,10 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
       const suffix = index === generated.length - 1 && linkLine ? "\n\n" + linkLine : "";
       const text = (index + 1) + "/" + generated.length + "\n" + body + suffix;
       const character_count = Array.from(text).length;
-      if (character_count < 450 || character_count > 490) throw new Error("طول پست " + (index + 1) + " برابر " + character_count + " نویسه شد؛ دوباره تولید کنید یا تعداد پست‌ها را تغییر دهید.");
-      return { text, character_count, limit: 500, target_min: 450, target_max: 490 };
+      if (character_count < 220 || character_count > 480) throw new Error("طول پست " + (index + 1) + " خارج از محدوده طبیعی Threads است؛ دوباره تولید کنید یا تعداد پست‌ها را کمتر کنید.");
+      return { text, character_count, limit: 500, target_min: 220, target_max: 480 };
     });
-    return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500, target_min: 450, target_max: 490, generated_by: "gemini", model };
+    return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500, target_min: 220, target_max: 480, generated_by: "gemini", model };
   }
   if (platform === "x" && format === "series") {
     const posts = generated.map((body, index) => {
@@ -552,7 +560,7 @@ export function socialDashboard() {
     return n;
   }
   function updateCounters(){
-    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?450:0,max=platform.value==="x"?280:platform.value==="instagram"?2200:isThreadSeries?490:500;
+    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?220:0,max=platform.value==="x"?280:platform.value==="instagram"?2200:isThreadSeries?480:500;
     output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
       if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
       counter.textContent=(min?number(min)+"–":"")+number(max)+(count>max?" · بیشتر از حد مجاز":(min&&count<min?" · کوتاه‌تر از حد هدف":""));
@@ -589,7 +597,7 @@ export function socialDashboard() {
       if(d.format==="series"){
         d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی همین پست";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;copy.addEventListener("click",()=>copyValue(area.value,index));card.append(head,area);output.appendChild(card)});
         copyButton.textContent="کپی کل رشته";
-        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"۴۵۰ تا ۴۹۰ نویسه برای هر پست");
+        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"حداکثر ۴۸۰ نویسه برای هر پست؛ با طول طبیعی");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
         copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":platform.value==="instagram"?" نویسه از ۲۲۰۰":" نویسه از ۵۰۰");
