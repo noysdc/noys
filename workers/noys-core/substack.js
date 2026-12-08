@@ -231,7 +231,7 @@ async function insertDraft(env,item,now,automatic,episodes=[]){
 }
 
 async function loadSubstackSources(){
- const response=await fetch(ORIGIN+"/social-content.json",{headers:{"accept":"application/json","user-agent":"NOYS-Substack-Source-Picker/1.0"},redirect:"error",cache:"no-store"});
+ const response=await fetch(ORIGIN+"/social-content.json",{headers:{"accept":"application/json","user-agent":"NOYS-Substack-Source-Picker/1.0"},redirect: "follow",cache:"no-store"});
  if(!response.ok)throw new Error("فهرست محتوای نویز در دسترس نیست (HTTP "+response.status+").");
  const raw=await response.json();
  const clean=(items,kind)=>Array.isArray(items)?items.slice(0,500).map(item=>{
