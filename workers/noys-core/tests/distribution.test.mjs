@@ -119,9 +119,10 @@ test("scheduled discovery baselines existing content and queues only future addi
 test("automatic Threads discovery uses a source-grounded Gemini draft when available", async () => {
   const originalFetch = globalThis.fetch;
   const body = "جزئیات مستند این پرونده نشان می‌دهد تصمیمی که در ابتدا ساده به نظر می‌رسید، پیامدهای مهمی برای افراد درگیر داشت. ".repeat(8);
+  let index = { articles: [{ title: "مقاله قدیمی", description: "قدیمی", url: "https://noysdc.ir/article/old/" }], podcasts: [], series: [] };
   globalThis.fetch = async (url, options = {}) => {
     if (url === "https://noysdc.ir/social-content.json") {
-      return new Response(JSON.stringify({ articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/" }], podcasts: [], series: [] }), { headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
     }
     if (url === "https://noysdc.ir/article/new/") {
       return new Response('<article><div class="post-markdown-body">' + body + '</div></article>', { status: 200 });
@@ -135,6 +136,7 @@ test("automatic Threads discovery uses a source-grounded Gemini draft when avail
   try {
     const DB = mockDiscoveryDb();
     await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
+    index = { articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/" }], podcasts: [], series: [] };
     await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
     const thread = DB.rows.find(row => row.platform === "threads");
     assert.ok(thread);
