@@ -218,6 +218,7 @@ test("publishing remains disabled unless explicitly enabled", async () => {
 });
 
 test("daily weekly and monthly admin report commands return combined analytics", async () => {
+  const originalFetch = globalThis.fetch;
   const calls = [];
   const DB = {
     prepare(sql) {
@@ -265,7 +266,7 @@ test("daily weekly and monthly admin report commands return combined analytics",
     assert.ok(calls[1].payload.text.includes("۷ روز اخیر"));
     assert.ok(calls[2].payload.text.includes("۳۰ روز اخیر"));
     assert.ok(calls.every(call => call.payload.text.includes("کلیک تبلیغ: ۲")));
-  } finally { globalThis.fetch = async () => new Response("not found", { status: 404 }); }
+  } finally { globalThis.fetch = originalFetch; }
 });
 test("webhook setup endpoint returns JSON 401 without an admin session", async () => {
   const response = await worker.fetch(
