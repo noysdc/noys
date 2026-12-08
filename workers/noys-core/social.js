@@ -375,7 +375,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   let parsed;
   try { parsed = JSON.parse(raw.trim()); } catch (_) { throw new Error("Gemini خروجی ساختاریافته و قابل استفاده برنگرداند؛ دوباره تولید کنید."); }
   const generated = Array.isArray(parsed.posts) ? parsed.posts.map(value => plain(value, 2400)) : [];
-  const expected = format === "series" ? count : 1;
+
   if (generated.length !== expected || generated.some(value => !value)) throw new Error("تعداد متن‌های تولیدشده با تعداد درخواستی برابر نیست؛ دوباره تولید کنید.");
   if (platform === "instagram") {
     const text = [generated[0], "لینک در بیو.", "#NOYS #مستند #روایت_واقعی"].join("\n\n");
