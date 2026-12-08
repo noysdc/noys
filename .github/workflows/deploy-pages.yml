@@ -1,4 +1,4 @@
-name: Deploy NOYS to GitHub Pages
+name: Deploy NOYS to GitHub Pages # Initial deployment trigger after workflow activation
 
 on:
   pull_request:
