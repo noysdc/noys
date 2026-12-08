@@ -157,8 +157,9 @@ export function generatedHtml(item){
  const brief=buildSubstackBrief(item);
  const body=brief.bodyHtml||(item.excerpt?"<p>"+esc(item.excerpt)+"</p>":"");
  return "<h2>"+esc(item.title)+"</h2>"+body+
- "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. برای خواندن روایت کامل، جزئیات و منابع به نسخه اصلی مراجعه کنید.</p>"+
- '<p><a href="'+esc(item.url)+'">خواندن نسخه کامل مقاله در وب‌سایت نویز</a></p>';
+ "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. روایت کامل و منابع را در سایت نویز بخوانید و برای شنیدن روایت صوتی، پادکست نویز را دنبال کنید.</p>"+
+ '<p><a href="'+esc(item.url)+'">خواندن پرونده کامل در وب‌سایت نویز</a></p>'+
+ '<p><a href="https://castbox.fm/ch/7361321">شنیدن پادکست نویز در کست‌باکس</a></p>';
 }
 async function articleCover(url){
  try{
