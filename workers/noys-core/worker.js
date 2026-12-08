@@ -282,7 +282,7 @@ async function analyticsEvent(request, env) {
 async function analyticsOverview(request, env) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
-  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const range = [1, 7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const now = Math.floor(Date.now() / 1000);
   const since = now - range * 86400;
   try {
@@ -394,7 +394,7 @@ async function analyticsAdsMonthlyCsvExport(request, env) {
 async function analyticsAdsOverview(request, env) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
-  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const range = [1, 7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const since = Math.floor(Date.now() / 1000) - range * 86400;
   try {
     const queries = await Promise.allSettled([
@@ -437,7 +437,7 @@ async function analyticsAdsOverview(request, env) {
 async function analyticsPodcastOverview(request, env) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
-  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const range = [1, 7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const since = Math.floor(Date.now() / 1000) - range * 86400;
   try {
     const [plays, listeners, searches, topEpisodes, milestones] = await Promise.all([
@@ -467,7 +467,7 @@ async function analyticsPodcastOverview(request, env) {
 async function analyticsCsvExport(request, env, reportType) {
   const url = new URL(request.url);
   const requestedRange = Number(url.searchParams.get("range") || 30);
-  const range = [7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
+  const range = [1, 7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const csvCell = value => {
     let cell = String(value ?? "");
     if (/^[=+@-]/.test(cell)) cell = "'" + cell;
@@ -1150,7 +1150,7 @@ async function handleTelegramCommand(update, env) {
   const help = [
     "🤖 مدیریت خصوصی NOYS","",
     "/start — شروع و نمایش راهنما","/help — راهنمای فرمان‌ها",
-    "/stats — آمار کلی ۳۰ روز اخیر","/top — مطالب پربازدید",
+    "/stats — آمار کلی ۳۰ روز اخیر","/daily — گزارش ۲۴ ساعت اخیر","/weekly — گزارش ۷ روز اخیر","/monthly — گزارش ۳۰ روز اخیر","/top — مطالب پربازدید",
     "/articles — مقاله‌های پربازدید","/podcast — آمار پادکست",
     "/traffic — منابع ورودی","/ads — عملکرد تبلیغات",
     "/publish <لینک> [force] — ارسال مقاله یا اپیزود به کانال و گروه",
@@ -1238,6 +1238,36 @@ async function handleTelegramCommand(update, env) {
         "درخواست‌های جدید: "+(results[3].status==="fulfilled"?telegramNumber(results[3].value?.total):"نامشخص"),
         ...(results[0].status==="rejected"||results[1].status==="rejected"?["","⚠️ بخشی از آمار در دسترس نبود."]:[])
       ].join("\n"));
+    } else if (["daily", "weekly", "monthly"].includes(command)) {
+      const range = command === "daily" ? 1 : command === "weekly" ? 7 : 30;
+      const period = command === "daily" ? "۲۴ ساعت اخیر" : command === "weekly" ? "۷ روز اخیر" : "۳۰ روز اخیر";
+      const results = await Promise.allSettled([
+        telegramReport("/admin/api/analytics/overview?range=" + range, analyticsOverview, env),
+        telegramReport("/admin/api/analytics/podcast?range=" + range, analyticsPodcastOverview, env),
+        telegramReport("/admin/api/analytics/ads?range=" + range, analyticsAdsOverview, env),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM comments WHERE status='pending'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM contact_requests WHERE status='pending'").first()
+      ]);
+      const o = results[0].status === "fulfilled" ? results[0].value : null;
+      const p = results[1].status === "fulfilled" ? results[1].value : null;
+      const a = results[2].status === "fulfilled" ? results[2].value : null;
+      const metric = (value, key) => value ? telegramNumber(value[key]) : "نامشخص";
+      const top = (o?.top_pages || []).slice(0, 3);
+      await send([
+        "📊 گزارش " + period + " · NOYS",
+        "بازدید صفحه: " + metric(o, "total_views"),
+        "بازدیدکننده یکتا: " + metric(o, "unique_visitors"),
+        "شروع پخش پادکست: " + metric(p, "audio_starts"),
+        "شنونده یکتا: " + metric(p, "unique_listeners"),
+        "نمایش تبلیغ: " + metric(a, "impressions"),
+        "کلیک تبلیغ: " + metric(a, "clicks"),
+        "دیدگاه‌های منتظر: " + (results[3].status === "fulfilled" ? telegramNumber(results[3].value?.total) : "نامشخص"),
+        "درخواست‌های منتظر: " + (results[4].status === "fulfilled" ? telegramNumber(results[4].value?.total) : "نامشخص"),
+        "",
+        "صفحات پربازدید:",
+        ...(top.length ? top.map((item, index) => (index + 1) + ". " + item.path + " — " + telegramNumber(item.views)) : ["داده‌ای ثبت نشده است."]),
+        ...(results.slice(0, 3).some(result => result.status !== "fulfilled") ? ["", "⚠️ بخشی از آمار در دسترس نبود."] : [])
+      ].join("\\n"));
     } else if (command === "top" || command === "articles") {
       const data=await telegramReport("/admin/api/analytics/overview?range=30",analyticsOverview,env);
       let pages=data.top_pages||[];
