@@ -925,3 +925,64 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
     line-height: 1;
   }
 }
+
+
+/* NOYS footer social icons — mobile sizing and spacing refinement.
+   Keep one tidy row, restore comfortable tap targets, and avoid
+   the stretched spacing caused by equal-width list items. */
+@media (max-width: 640px) {
+  .nf .nf-links {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 2px 2px 6px !important;
+    margin-inline: auto !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nf .nf-links::-webkit-scrollbar { display: none; }
+
+  .nf .nf-links li {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  .nf .nf-links a {
+    display: inline-flex !important;
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .nf .nf-links a i {
+    font-size: 1.2rem !important;
+    line-height: 1 !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .nf .nf-links { gap: 7px !important; }
+  .nf .nf-links a {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+}
