@@ -124,15 +124,17 @@ test("generated Substack draft links to the podcast hub when no related episode 
   assert.doesNotMatch(html, /<br>/);
 });
 
-test("parses published podcast entries and ignores ordinary articles", () => {
-  const xml = `<feed>
-    <entry><title>نویز | اپیزود 01 : کانتری کلاب بغداد</title><id>https://noysdc.ir/podcast/episodes/baghdad/</id><link rel="alternate" href="https://noysdc.ir/podcast/episodes/baghdad/" /><category term="podcast"/><summary>کانتری کلاب بغداد و تجارت در دل جنگ عراق</summary></entry>
-    <entry><title>یک مقاله معمولی</title><id>https://noysdc.ir/story/</id><category term="business"/></entry>
-  </feed>`;
-  const episodes = parsePodcastEpisodes(xml);
-  assert.equal(episodes.length, 1);
+test("reads published podcast links from the complete on-site episode archive", () => {
+  const html = `<section class="podcast-grid">
+    <div class="podcast-card"><h3 class="podcast-card-title" data-episode-url="https://noysdc.ir/podcast/episodes/baghdad/" data-episode-description="کانتری کلاب بغداد و تجارت در دل جنگ عراق">نویز | اپیزود 01 : کانتری کلاب بغداد</h3></div>
+    <div class="podcast-card"><h3 class="podcast-card-title" data-episode-url="https://noysdc.ir/podcast/episodes/jim/" data-episode-description="جیم مک کورمیک و بمب‌یاب تقلبی">نویز | اپیزود 02 : تجارت با مرگ</h3></div>
+    <h3 class="article-title">یک مقاله معمولی</h3>
+  </section>`;
+  const episodes = parsePodcastEpisodes(html);
+  assert.equal(episodes.length, 2);
   assert.match(episodes[0].title, /کانتری کلاب بغداد/);
   assert.equal(episodes[0].url, "https://noysdc.ir/podcast/episodes/baghdad/");
+  assert.match(episodes[0].summary, /تجارت در دل جنگ عراق/);
 });
 
 test("matches a related podcast episode by shared topic terms and uses its own site URL", () => {
