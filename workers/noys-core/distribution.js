@@ -67,7 +67,9 @@ export async function discoverNewDistributionContent(env) {
   const content = await loadContent();
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_state(id,initialized,updated_at) VALUES(1,0,?)").bind(now).run();
-  const state = await env.DB.prepare("SELECT initialized FROM distribution_discovery_state WHERE id=1").first();
+  const state = await env.DB.prepare("SELECT initialized,updated_at FROM distribution_discovery_state WHERE id=1").first();
+  const baselineRow = await env.DB.prepare("SELECT MIN(first_seen_at) AS baseline_at FROM distribution_discovery_items").first();
+  const baselineAt = Number(baselineRow?.baseline_at || state?.updated_at || now);
   if (!state || Number(state.initialized) !== 1) {
     let baseline = 0;
     for (const [kind, items] of Object.entries(content)) {
@@ -80,11 +82,20 @@ export async function discoverNewDistributionContent(env) {
     await env.DB.prepare("UPDATE distribution_discovery_state SET initialized=1,updated_at=? WHERE id=1").bind(now).run();
     return { initialized: true, baseline_items: baseline, queued_items: 0 };
   }
-  let discovered = 0, queued = 0;
+  let discovered = 0, queued = 0, baselineBackfilled = 0;
   for (const items of Object.values(content)) {
     for (const item of items) {
       const seen = await env.DB.prepare("SELECT source_url FROM distribution_discovery_items WHERE source_url=?").bind(item.url).first();
       if (seen) continue;
+      const publishedAt = Date.parse(String(item.date || ""));
+      // Late-arriving archive entries must never be mistaken for newly published content.
+      // Undated or pre-baseline items are recorded as read-only baseline entries.
+      if (!Number.isFinite(publishedAt) || publishedAt <= baselineAt * 1000) {
+        await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,0)")
+          .bind(item.url, item.kind, now).run();
+        baselineBackfilled++;
+        continue;
+      }
       for (const platform of AUTO_DESTINATIONS) {
         await env.DB.prepare("INSERT OR IGNORE INTO distribution_queue(source_kind,source_url,source_title,platform,status,content_text,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?,?)")
           .bind(item.kind, item.url, item.title, platform, await distributionDraft(item, platform, env), now, now).run();
@@ -96,7 +107,7 @@ export async function discoverNewDistributionContent(env) {
     }
   }
   await env.DB.prepare("UPDATE distribution_discovery_state SET updated_at=? WHERE id=1").bind(now).run();
-  return { initialized: true, discovered_items: discovered, queued_items: queued };
+  return { initialized: true, discovered_items: discovered, queued_items: queued, baseline_backfilled_items: baselineBackfilled };
 }
 async function selectedSource(kind, url) {
   const collection = KINDS[kind];
@@ -122,11 +133,16 @@ export async function handleDistributionApi(request, env, path) {
       const catalogue = await loadContent();
       let discovery = { available: false, initialized: false, updated_at: null, total_items: 0, auto_queued_items: 0, error: "" };
       try {
-        const [state, totals] = await Promise.all([
+        const [state, totals, trackedRows] = await Promise.all([
           env.DB.prepare("SELECT initialized,updated_at FROM distribution_discovery_state WHERE id=1").first(),
-          env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(auto_queued),0) AS auto_queued FROM distribution_discovery_items").first()
+          env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(auto_queued),0) AS auto_queued FROM distribution_discovery_items").first(),
+          env.DB.prepare("SELECT source_url FROM distribution_discovery_items").all()
         ]);
-        discovery = { available: true, initialized: !!(state && Number(state.initialized) === 1), updated_at: Number(state?.updated_at || 0) || null, total_items: Number(totals?.total || 0), auto_queued_items: Number(totals?.auto_queued || 0), error: "" };
+        const trackedUrls = new Set((trackedRows.results || []).map(row => row.source_url));
+        const missingItems = [...catalogue.articles, ...catalogue.podcasts, ...catalogue.series]
+          .filter(item => !trackedUrls.has(item.url))
+          .map(item => ({ kind: item.kind, title: item.title, url: item.url, date: item.date }));
+        discovery = { available: true, initialized: !!(state && Number(state.initialized) === 1), updated_at: Number(state?.updated_at || 0) || null, total_items: Number(totals?.total || 0), auto_queued_items: Number(totals?.auto_queued || 0), untracked_items: missingItems.length, missing_items: missingItems, error: "" };
       } catch (error) {
         discovery.error = "وضعیت کشف خودکار در دسترس نیست؛ اجرای migration شماره ۰۰۱۴ را بررسی کن.";
       }
