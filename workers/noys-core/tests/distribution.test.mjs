@@ -162,7 +162,7 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
     assert.equal(JSON.parse(data.item.metrics_json).clicks, undefined);
   } finally { globalThis.fetch = originalFetch; }
 });
-test("distribution dashboard keeps manual publishing explicit and exposes all five destinations", () => {
+test("distribution dashboard keeps manual publishing explicit and exposes all six destinations", () => {
   const page = distributionDashboard();
   assert.match(page.content, /Threads/);
   assert.match(page.content, /value="instagram"/);
@@ -170,6 +170,6 @@ test("distribution dashboard keeps manual publishing explicit and exposes all fi
   assert.match(page.content, /Substack/);
   assert.match(page.content, /تلگرام/);
   assert.match(page.content, /خبرنامه/);
-  assert.match(page.content, /زمان‌بندی در این صف یادآوری است، نه انتشار خودکار/);
+  assert.match(page.content, /محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد/);
   assert.match(page.script, /admin\/api\/distribution\/queue/);
 });
