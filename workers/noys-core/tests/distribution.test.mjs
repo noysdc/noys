@@ -237,4 +237,6 @@ test("distribution dashboard keeps manual publishing explicit and exposes all si
   assert.match(page.content, /خبرنامه/);
   assert.match(page.content, /محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد/);
   assert.match(page.script, /admin\/api\/distribution\/queue/);
+  assert.match(page.script, /صف توزیع به‌روزرسانی شد/);
+  assert.match(page.script, /خطا در دریافت محتوای منتشرشده/);
 });
