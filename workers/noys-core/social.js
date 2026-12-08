@@ -104,13 +104,12 @@ export function buildXPost(item, options = {}) {
   const url = ownUrl(item.url);
   if (!url) throw new Error("لینک معتبر برای این محتوا پیدا نشد.");
   const title = truncateWeighted(plain(item.title, 500), 90);
-  const parts = [title, truncateWeighted(plain(item.description, 1200), 190)];
-  if (options.includeLink === true || options.include_link === true) {
-    const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
-    parts.push((labels[item.kind] || "مشاهده در نویز:") + " " + url);
-  }
-  let text = parts.filter(Boolean).join("\n\n");
-  if (xWeightedLength(text) > 280) text = truncateWeighted(text, 280);
+  const includeLink = options.includeLink === true || options.include_link === true;
+  const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
+  const linkLine = (labels[item.kind] || "مشاهده در نویز:") + " " + url;
+  const descriptionLimit = Math.max(0, 280 - xWeightedLength(title) - (includeLink ? xWeightedLength("\n\n" + linkLine) : 0) - 2);
+  const description = truncateWeighted(plain(item.description, 1200), descriptionLimit);
+  const text = [title, description, includeLink ? linkLine : ""].filter(Boolean).join("\n\n");
   return { text, character_count: xWeightedLength(text), limit: 280, count_type: "weighted" };
 }
 
@@ -173,12 +172,12 @@ export function buildSocialPost(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const title = truncate(plain(item.title, 500), 105), url = ownUrl(item.url);
   if (!title || !url) throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
-  const parts = [title, truncate(plain(item.description, 1200), 275)];
-  if (options.includeLink === true || options.include_link === true) {
-    const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
-    parts.push((labels[item.kind] || "مشاهده در نویز:") + " " + url);
-  }
-  const text = truncate(parts.filter(Boolean).join("\n\n"), 500);
+  const includeLink = options.includeLink === true || options.include_link === true;
+  const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
+  const linkLine = (labels[item.kind] || "مشاهده در نویز:") + " " + url;
+  const descriptionLimit = Math.max(0, 500 - Array.from(title).length - (includeLink ? Array.from("\n\n" + linkLine).length : 0) - 2);
+  const description = truncate(plain(item.description, 1200), descriptionLimit);
+  const text = [title, description, includeLink ? linkLine : ""].filter(Boolean).join("\n\n");
   return { text, character_count: Array.from(text).length, limit: 500 };
 }
 
@@ -376,8 +375,13 @@ export function socialDashboard() {
   output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
-  format.addEventListener("change",()=>{seriesOptions.hidden=format.value!=="series";regenerate()});
-  platform.addEventListener("change",regenerate);
+  format.addEventListener("change",()=>{seriesOptions.hidden=format.value!=="series";updatePlatformLabels();regenerate()});
+  function updatePlatformLabels(){
+    openButton.textContent=platform.value==="x"?"رفتن به X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
+    if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
+  }
+  platform.addEventListener("change",()=>{updatePlatformLabels();regenerate()});
+  updatePlatformLabels();
   postCount.addEventListener("change",regenerate);
   includeLink.addEventListener("change",regenerate);
   seriesOptions.hidden=format.value!=="series";
