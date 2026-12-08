@@ -769,7 +769,7 @@ function dashboardWithAnalytics() {
         const y=top+index*(bottom-top)/4;
         return '<path d="M'+left+' '+y.toFixed(1)+'H'+right+'" stroke="rgba(170,195,220,.12)" stroke-width="1"/><text x="65" y="'+(y+4).toFixed(1)+'" fill="'+muted+'" font-size="11" text-anchor="end">'+number(Math.round(axisMax*(4-index)/4))+'</text>';
       }).join("");
-      const points=values.map((value,index)=>({x:xAt(index),y:yAt(value),value,index}));
+      const points = values.map((value,index)=>({x:xAt(index),y:yAt(value),value,index}));
       const linePath=points.length>1?points.slice(1).reduce((path,point,index)=>{
         const previous=points[index],mid=(previous.x+point.x)/2;
         return path+" Q"+mid.toFixed(1)+" "+previous.y.toFixed(1)+" "+point.x.toFixed(1)+" "+point.y.toFixed(1);
