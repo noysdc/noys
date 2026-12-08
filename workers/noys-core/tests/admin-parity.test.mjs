@@ -55,3 +55,14 @@ test("manual publishing can explicitly resend an already-sent link without chang
   
   assert.ok(source.includes("force_resend_destinations:[...(document.getElementById('telegram-force-resend-channel').checked?['channel']:[]),...(document.getElementById('telegram-force-resend-group').checked?['group']:[])]"));
 });
+
+test("analytics dashboard uses a minimal column chart rather than the old line graph", () => {
+  const start = source.indexOf("function renderChart(items) {");
+  const end = source.indexOf("async function load() {", start);
+  assert.ok(start >= 0 && end > start, "analytics chart renderer must exist");
+  const renderer = source.slice(start, end);
+  assert.ok(renderer.includes("const bars = values.map"));
+  assert.ok(renderer.includes("<rect x="));
+  assert.ok(renderer.includes("<title>"));
+  assert.doesNotMatch(renderer, /stroke="#b9aa35" stroke-width="1\.8"/);
+});

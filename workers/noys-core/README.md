@@ -13,9 +13,11 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
   - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
   - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram moderation and contact-request action buttons/links
   - `TELEGRAM_WEBHOOK_SECRET`: independent secret sent by Telegram in the webhook request header
+  - `GEMINI_API_KEY`: (required for AI social drafts) Google Gemini API key, stored only as a Cloudflare Worker Secret
   - `TELEGRAM_ADMIN_USER_ID`: (recommended) Telegram numeric user ID allowed to issue admin commands; chat ID is also checked
   - `TELEGRAM_CHANNEL_ID`, `TELEGRAM_GROUP_ID`: (plain Worker variables, not secrets) destination IDs for automatic announcements
   - `TELEGRAM_AUTO_PUBLISH`: (plain Worker variable, not a secret) set to `true` only after migration 0008 and destination permissions are ready
+  - `GEMINI_MODEL`: (optional plain Worker variable) model name for social draft generation; defaults to `gemini-2.5-flash`
 
 Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
 
@@ -29,6 +31,14 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 6. `migrations/0006_comment_visibility.sql`
 7. `migrations/0007_telegram_admin_audit.sql`
 8. `migrations/0008_telegram_publications.sql`
+9. `migrations/0009_contact_inbox_upgrade.sql`
+10. `migrations/0010_telegram_cadence_moderation.sql`
+11. `migrations/0011_distribution_queue.sql`
+12. `migrations/0012_substack_drafts.sql`
+13. `migrations/0013_distribution_instagram.sql`
+14. `migrations/0014_distribution_discovery.sql`
+15. `migrations/0015_ad_campaign_manager.sql`
+16. `migrations/0016_ad_placement_scheduling.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
@@ -69,6 +79,9 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - Apply migrations 0008, 0009 and 0010 before deploying this version. Keep the trigger at */15 * * * * to detect new episodes promptly; article publication remains limited to one per 24 hours per destination. Dashboard deployments need the Cron Trigger configured separately.
 - Apply migration 0011 for the shared distribution queue, 0012 for Substack drafts, and 0013 to add Instagram as a supported queue destination. Migration 0013 rebuilds only `distribution_queue` and copies all existing rows, statuses, schedules, publication links and metrics before recreating its indexes.
 - Instagram captions are generated for manual copy/paste only. The shared distribution queue never publishes to Instagram, Threads or X automatically; every item remains pending until the owner reviews and approves it. The Instagram caption uses a profile-link call to action because ordinary Instagram captions do not provide clickable website links.
+- The authenticated `/admin/social/` panel generates source-grounded Persian drafts with Gemini for Threads, X and Instagram. Threads series are generated as distinct narrative posts (450–490 characters including numbering and optional final link); X uses the 280 weighted-unit limit; Instagram captions use the 2,200-character limit. Each generation is one manual Gemini request; no automatic social publishing or scheduled AI generation occurs.
+- The social panel reads the full article body or the articles in a dossier rather than relying only on short catalogue descriptions. It validates output length and refuses to invent details when the source is insufficient. Configure `GEMINI_API_KEY` as a Cloudflare Worker Secret before using the generator; the panel reports whether AI generation is configured.
+- Migration 0015 adds persistent campaign management. Migration 0016 adds per-placement start/end dates and the individual podcast-episode placement while preserving existing campaign placements, assets and event history. The ads panel lists all seven placements in site order and supports per-campaign enable/disable and independent placement schedules.
 - Apply migration 0014 to enable scheduled discovery of new entries in `/social-content.json`. The first scheduled check records the current catalogue as a baseline and deliberately does not backfill old articles or episodes. Later newly detected articles, episodes and dossiers are added as `pending` drafts for Telegram, Threads, Instagram and the newsletter; duplicate source URLs are ignored. Discovery never sends or publishes anything. Substack keeps its separate 15-day draft cadence.
 
 ## Implemented analytics
@@ -104,7 +117,14 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/analytics/export?range=30`: authenticated direct CSV download combining page views, podcast/search, and advertising summaries where available
 - `GET /admin/api/analytics/ads-export?range=30`: authenticated direct CSV download for advertising totals and campaign/placement/day breakdowns
 - `GET /admin/`: live analytics dashboard
-- `GET /admin/ads/`: advertising performance dashboard
+- `GET /admin/ads/`: advertising performance dashboard and persistent campaign/placement manager
+- `GET /admin/social/`: Gemini-backed social content drafting panel
+- `GET /admin/api/social/content`: authenticated catalogue and AI configuration status
+- `POST /admin/api/social/draft`: authenticated, source-grounded Gemini draft generation
+- `GET /admin/api/ads/campaigns`: authenticated campaign and placement inventory
+- `POST /admin/api/ads/campaigns`: create or update a campaign and its placement settings
+- `POST /admin/api/ads/campaigns/{id}/status`: activate or pause a campaign
+- `POST /admin/api/ads/placements`: update one campaign placement status and date range
 - `GET /admin/publishing/`: authenticated manual Telegram publishing page
 - `POST /admin/api/telegram/publish`: authenticated immediate publishing of one selected feed article; independent of the Cron schedule
 - `GET /admin/content/`: content analytics dashboard
@@ -142,10 +162,8 @@ The setup endpoint also registers the command menu with Telegram. If command-men
 
 
 ## Still pending
-- Campaign creation, editing, and persistent campaign management are not yet implemented in the Worker admin UI; campaign configuration remains in the site's `_ads/` files.
 - Scheduled reports are not yet implemented. Comment and contact-request notifications are sent to Telegram when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
-- Advertising campaign editing, impression/click collection, and campaign persistence are not yet implemented.
 
 ## Deployment and security
 Test on the `workers.dev` address. Do not attach a production custom-domain route until staging and security tests pass. Keep secrets in Cloudflare Worker Secrets only.

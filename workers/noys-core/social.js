@@ -254,16 +254,16 @@ function decodeArticleEntities(value) {
 async function loadArticleText(url) {
   const response=await fetch(url,{headers:{accept:"text/html","user-agent":"NOYS-Social-Panel/1.0"},redirect:"follow",cache:"no-store"});
   if(!response.ok)throw new Error("دریافت متن کامل مقاله ناموفق بود (HTTP "+response.status+").");
-  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*post-markdown-body[^"']*["'][^>]*>/i);
-  if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
+  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*(?:post-markdown-body|podcast-episode-shownotes)[^"']*["'][^>]*>/i);
+  if(start<0)throw new Error("متن اصلی مقاله یا یادداشت اپیزود در صفحه پیدا نشد.");
   const openEnd=html.indexOf(">",start),tagPattern=/<\/?div\b[^>]*>/gi;
   tagPattern.lastIndex=openEnd+1;
   let depth=1,match,end=openEnd+1;
   while((match=tagPattern.exec(html))){if(/^<\//.test(match[0]))depth--;else if(!/\/\s*>$/.test(match[0]))depth++;if(depth===0){end=match.index;break;}}
   let body=html.slice(openEnd+1,end);
   body=body.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ")
-    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
-  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ");
+  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/[ \t]+/g," ").replace(/\n\s*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
   if(Array.from(text).length<450)throw new Error("متن قابل استفاده مقاله کوتاه‌تر از حد لازم است.");
   return text.slice(0,30000);
 }
@@ -272,9 +272,147 @@ async function loadContent() {
   if (!r.ok) throw new Error("فهرست محتوای سایت در دسترس نیست (HTTP " + r.status + ").");
   return sanitizeSocialContent(await r.json());
 }
-export async function handleSocialApi(request, path) {
+
+async function generateGeminiSocialDraft(item, options, platform, format, env) {
+  const apiKey = String(env && env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) throw new Error("متن‌سازی هوشمند هنوز به Gemini متصل نشده است. پس از ثبت Secret با نام GEMINI_API_KEY در Cloudflare، این بخش فعال می‌شود.");
+  const model = String(env && env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const count = requestedPostCount(options);
+  let source = "";
+  let sourceLabel = "خلاصه فهرست سایت";
+  if (item.kind === "series" && Array.isArray(item.articles) && item.articles.length) {
+    const chunks = [];
+    let used = 0;
+    for (const article of item.articles.slice(0, 20)) {
+      const body = await loadArticleText(article.url);
+      const part = "مقاله: " + article.title + "\n" + body;
+      const remaining = 70000 - used;
+      if (remaining <= 0) break;
+      const clipped = part.slice(0, remaining);
+      chunks.push(clipped);
+      used += clipped.length;
+    }
+    source = chunks.join("\n\n");
+    sourceLabel = "متن کامل مقاله‌های پرونده";
+  } else {
+    try {
+      source = await loadArticleText(item.url);
+      sourceLabel = "متن اصلی صفحه";
+    } catch (error) {
+      const summary = plain(item.description, 1200);
+      if (format === "series" && summary.length < count * (platform === "threads" ? 250 : 160)) throw error;
+      source = summary;
+      sourceLabel = "خلاصه منتشرشده در فهرست سایت";
+    }
+  }
+  source = String(source || "").replace(/[\u200b\ufeff\u00a0]/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 70000);
+  if (!source || source.length < 350) throw new Error("متن منبع برای ساخت یک روایت دقیق کافی نیست؛ صفحه یا توضیحات محتوا را بررسی کنید.");
+  if (format === "series" && source.length < count * (platform === "threads" ? 250 : 160)) {
+    throw new Error("حجم متن مستند برای این تعداد پست کافی نیست. تعداد پست‌ها را کمتر کنید تا از تکرار و پرکردن مصنوعی متن جلوگیری شود.");
+  }
+  const includeLink = options.includeLink === true;
+  const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
+  const linkLine = includeLink && platform !== "instagram" ? (linkLabels[item.kind] || "ادامه در نویز:") + " " + ownUrl(item.url) : "";
+  const limits = platform === "threads"
+    ? (format === "series" ? "برای رشته Threads، هر پست پس از افزودن شماره‌گذاری باید بین ۴۵۰ تا ۴۹۰ نویسه باشد. مرزها را روی پایان جمله‌های کامل بگذار و هیچ جمله‌ای را وسط عبارت قطع نکن." : "یک پست Threads بنویس که حداکثر ۵۰۰ نویسه باشد.")
+    : platform === "x"
+      ? "هر پست X حداکثر ۲۸۰ واحد وزنی دارد؛ پست‌ها کوتاه، روشن و مستقل باشند."
+      : "یک کپشن Instagram حداکثر ۲۲۰۰ نویسه بنویس. لینک مستقیم نگذار؛ دعوت به دیدن لینک در بیو کافی است.";
+  const structure = format === "series"
+    ? "دقیقاً " + count + " پست در آرایه posts بساز. پست اول قلاب روایی روشن داشته باشد، پست‌های میانی هرکدام یک نکته یا مرحله مستقل را پیش ببرند و پست آخر جمع‌بندی معنادار داشته باشد. بین پست‌ها تکرار و مقدمه‌چینی نکن. هر پست در نقطه طبیعی روایت تمام شود. شماره‌گذاری را ننویس؛ سامانه اضافه می‌کند."
+    : "فقط یک متن در آرایه posts بساز. جمله اول باید مشخص و کنجکاوی‌برانگیز باشد، نه کلیشه‌ای.";
+  const expected = format === "series" ? count : 1;
+  const instagramTail = "\n\nلینک در بیو.\n\n#NOYS #مستند #روایت_واقعی";
+  const bodyBudgets = Array.from({length:expected},(_,index)=>{
+    const prefix = format === "series" ? (index+1)+"/"+expected+"\n" : "";
+    const suffix = platform === "instagram" ? instagramTail : (index===expected-1&&linkLine ? "\n\n"+linkLine : "");
+    if(platform==="threads"){
+      const overhead=Array.from(prefix+suffix).length;
+      return "پست "+(index+1)+": "+(format==="series"?450-overhead:0)+" تا "+(490-overhead)+" نویسه در بدنه";
+    }
+    if(platform==="x")return "پست "+(index+1)+": حداکثر "+(280-xWeightedLength(prefix+suffix))+" واحد وزنی در بدنه";
+    return "کپشن: حداکثر "+(2200-Array.from(suffix).length)+" نویسه در بدنه";
+  }).join("؛ ");
+  const prompt = [
+    "محتوای زیر منبع اصلی و تنها مرجع factual است. متن فارسی طبیعی و خوش‌خوان برای مخاطب شبکه اجتماعی بنویس.",
+    "لحن NOYS: فارسی گفتاریِ سنجیده، روایی و مستند؛ نه نثر کتابی، نه ترجمه‌زده، نه تیترهای کلیشه‌ای. از عبارت «تصور کن» استفاده نکن.",
+    "هیچ نام، عدد، تاریخ، انگیزه، نقل‌قول یا جزئیاتی را که در منبع نیست اضافه نکن. اگر منبع چیزی را قطعی نمی‌داند، تو هم قطعی ننویس. اغراق، ادعای بی‌پشتوانه و تکرار ممنوع.",
+    "متن را از نو برای شبکه اجتماعی بنویس؛ خلاصه‌برداری مکانیکی، بریدن پاراگراف‌ها یا چسباندن جمله‌های منبع قابل قبول نیست.",
+    structure, limits,
+    "بودجه دقیق طول بدنه‌ها، بدون شماره‌گذاری و لینک: "+bodyBudgets+". این محدودیت‌ها را دقیق رعایت کن.",
+    linkLine ? "لینک در انتهای آخرین پست افزوده می‌شود؛ آن را در متن تولیدی تکرار نکن." : "لینک مستقیم اضافه نکن.",
+    "عنوان محتوا: " + item.title,
+    "نوع محتوا: " + item.kind,
+    "وضعیت منبع: " + sourceLabel,
+    "منبع:\n" + source,
+    "خروجی فقط JSON با کلید posts و آرایه‌ای از رشته‌ها باشد."
+  ].join("\n\n");
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "تو ویراستار ارشد شبکه‌های اجتماعی یک رسانه مستند فارسی هستی. دقت منبع، نثر طبیعی و ساختار روایی را بر جذابیت زرد مقدم بدان." }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.68, topP: 0.9, maxOutputTokens: format === "series" ? 8192 : 3072,
+          responseMimeType: "application/json",
+          responseSchema: { type: "OBJECT", properties: { posts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["posts"] }
+        }
+      })
+    });
+  } catch (_) { throw new Error("ارتباط با Gemini برقرار نشد؛ دسترسی شبکه یا تنظیمات Worker را بررسی کنید."); }
+  if (!response.ok) {
+    if (response.status === 429) throw new Error("سهمیه یا محدودیت درخواست Gemini فعال شده است؛ کمی بعد دوباره تلاش کنید.");
+    if (response.status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت؛ دسترسی API و مدل انتخاب‌شده را بررسی کنید.");
+    throw new Error("تولید متن با Gemini ناموفق بود (HTTP " + response.status + ").");
+  }
+  const payload = await response.json();
+  const raw = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts
+    ? payload.candidates[0].content.parts.map(part => part.text || "").join("") : "";
+  let parsed;
+  try { parsed = JSON.parse(raw.trim()); } catch (_) { throw new Error("Gemini خروجی ساختاریافته و قابل استفاده برنگرداند؛ دوباره تولید کنید."); }
+  const generated = Array.isArray(parsed.posts) ? parsed.posts.map(value => plain(value, 2400)) : [];
+
+  if (generated.length !== expected || generated.some(value => !value)) throw new Error("تعداد متن‌های تولیدشده با تعداد درخواستی برابر نیست؛ دوباره تولید کنید.");
+  if (platform === "instagram") {
+    const text = [generated[0], "لینک در بیو.", "#NOYS #مستند #روایت_واقعی"].join("\n\n");
+    if (Array.from(text).length > 2200) throw new Error("کپشن تولیدشده از محدودیت Instagram بیشتر است؛ دوباره تولید کنید.");
+    return { text, character_count: Array.from(text).length, limit: 2200, generated_by: "gemini", model };
+  }
+  if (platform === "threads" && format === "series") {
+    const posts = generated.map((body, index) => {
+      const suffix = index === generated.length - 1 && linkLine ? "\n\n" + linkLine : "";
+      const text = (index + 1) + "/" + generated.length + "\n" + body + suffix;
+      const character_count = Array.from(text).length;
+      if (character_count < 450 || character_count > 490) throw new Error("طول پست " + (index + 1) + " برابر " + character_count + " نویسه شد؛ دوباره تولید کنید یا تعداد پست‌ها را تغییر دهید.");
+      return { text, character_count, limit: 500, target_min: 450, target_max: 490 };
+    });
+    return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500, target_min: 450, target_max: 490, generated_by: "gemini", model };
+  }
+  if (platform === "x" && format === "series") {
+    const posts = generated.map((body, index) => {
+      const suffix = index === generated.length - 1 && linkLine ? "\n\n" + linkLine : "";
+      const text = (index + 1) + "/" + generated.length + "\n" + body + suffix;
+      const character_count = xWeightedLength(text);
+      if (character_count > 280) throw new Error("پست " + (index + 1) + " از محدودیت ۲۸۰ واحد وزنی X بیشتر است؛ دوباره تولید کنید.");
+      return { text, character_count, limit: 280, count_type: "weighted" };
+    });
+    return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 280, count_type: "weighted", generated_by: "gemini", model };
+  }
+  const suffix = linkLine ? "\n\n" + linkLine : "";
+  const text = generated[0] + suffix;
+  const length = platform === "x" ? xWeightedLength(text) : Array.from(text).length;
+  const limit = platform === "x" ? 280 : 500;
+  if (length > limit) throw new Error("متن تولیدشده از محدودیت شبکه اجتماعی بیشتر است؛ دوباره تولید کنید.");
+  return { text, character_count: length, limit, count_type: platform === "x" ? "weighted" : "characters", generated_by: "gemini", model };
+}
+
+export async function handleSocialApi(request, path, env = {}) {
   if (path === "/admin/api/social/content" && request.method === "GET") {
-    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), content: await loadContent() }); }
+    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || "gemini-2.5-flash"), content: await loadContent() }); }
     catch (e) { return json({ error: String(e?.message || "دریافت فهرست محتوا ناموفق بود.").slice(0, 240) }, 503); }
   }
   if (path === "/admin/api/social/draft" && request.method === "POST") {
@@ -288,12 +426,6 @@ export async function handleSocialApi(request, path) {
       if (!item) return json({ error: "محتوای انتخاب‌شده در فهرست فعلی سایت پیدا نشد." }, 404);
       const format = String(body?.format || "single");
       const platform = String(body?.platform || "threads");
-      if (format === "series" && platform === "threads") {
-        if (item.kind === "series" && item.articles?.length) {
-          const sources = await Promise.all(item.articles.slice(0, 20).map(article => loadArticleText(article.url).then(text => article.title + ". " + text)));
-          item.description = sources.join(" ");
-        } else item.description = await loadArticleText(item.url);
-      }
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
       if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
@@ -304,10 +436,8 @@ export async function handleSocialApi(request, path) {
       if (format === "series" && (!Number.isInteger(options.postCount) || options.postCount < 2 || options.postCount > 20)) {
         return json({ error: "تعداد پست‌های زنجیره‌ای باید بین ۲ تا ۲۰ باشد." }, 400);
       }
-      const draftBuilder = platform === "instagram" ? buildInstagramCaption : platform === "x"
-        ? (format === "series" ? buildXThread : buildXPost)
-        : (format === "series" ? buildSocialThread : buildSocialPost);
-      return json({ ok: true, format, platform, draft: draftBuilder(item, options), item });
+      const draft = await generateGeminiSocialDraft(item, options, platform, format, env);
+      return json({ ok: true, format, platform, draft, item });
     } catch (e) { return json({ error: String(e?.message || "تولید متن ناموفق بود.").slice(0, 240) }, 503); }
   }
   return json({ error: "Not found" }, 404);
@@ -345,7 +475,7 @@ export function socialDashboard() {
   <section class="card">
     <div class="section-head"><h2>ساخت محتوای شبکه‌های اجتماعی</h2><span class="sub">انتشار دستی با کپی متن</span></div>
     <label class="sub" for="social-platform">شبکه اجتماعی</label>
-    <select id="social-platform" class="social-format"><option value="threads">Threads</option><option value="x">X</option></select>
+    <select id="social-platform" class="social-format"><option value="threads">Threads</option><option value="x">X</option><option value="instagram">Instagram</option></select>
     <div class="social-selected" id="social-selected">هنوز محتوایی انتخاب نشده است.</div>
     <label class="sub" for="social-format">قالب انتشار</label>
     <select id="social-format" class="social-format"><option value="single">یک پست مستقل</option><option value="series">رشته‌پست چندبخشی</option></select>
@@ -355,8 +485,8 @@ export function socialDashboard() {
     </div>
     <label class="social-link-option"><input id="social-include-link" type="checkbox"> افزودن لینک نویز به متن</label>
     <div id="social-output"><textarea class="social-copy" id="social-copy" placeholder="بعد از انتخاب محتوا، متن اینجا ساخته می‌شود." spellcheck="true"></textarea></div>
-    <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی همین متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن Threads</button></div>
-    <p class="social-note">متن‌ها پیش‌نویس قابل ویرایش‌اند. در حالت سریالی، هر بخش جداگانه کپی می‌شود تا بتوانی آن‌ها را به‌ترتیب در شبکه انتخاب‌شده منتشر کنی. هیچ اتصال یا دسترسی API لازم نیست.</p>
+    <div class="social-actions"><button class="btn primary" id="social-generate-button" type="button" disabled>ساخت متن با Gemini</button><button class="btn" id="social-copy-button" type="button" disabled>کپی همین متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن Threads</button></div>
+    <p class="social-note">پیش‌نویس‌ها با Gemini و بر اساس متن منبع ساخته می‌شوند؛ اطلاعات تازه یا حدسی نباید به روایت اضافه شود. هر بخش را می‌توانی ویرایش و جداگانه کپی کنی. فقط با زدن دکمه ساخت متن یک درخواست Gemini مصرف می‌شود؛ انتخاب محتوا و تغییر تنظیمات درخواست نمی‌فرستد. انتشار همچنان دستی است.</p>
   </section>
 </div>`;
   const script = `
@@ -364,7 +494,7 @@ export function socialDashboard() {
 (() => {
   const kind=document.getElementById("social-kind"), search=document.getElementById("social-search"), list=document.getElementById("social-items");
   const notice=document.getElementById("social-notice"), count=document.getElementById("social-count"), selectedTitle=document.getElementById("social-selected");
-  const output=document.getElementById("social-output"), format=document.getElementById("social-format"), platform=document.getElementById("social-platform"), copyButton=document.getElementById("social-copy-button"), openButton=document.getElementById("social-open-button"), refreshButton=document.getElementById("social-refresh");
+  const output=document.getElementById("social-output"), format=document.getElementById("social-format"), platform=document.getElementById("social-platform"), copyButton=document.getElementById("social-copy-button"), generateButton=document.getElementById("social-generate-button"), openButton=document.getElementById("social-open-button"), refreshButton=document.getElementById("social-refresh");
   const postCount=document.getElementById("social-post-count"), seriesOptions=document.getElementById("social-series-options"), includeLink=document.getElementById("social-include-link");
   let content=null, activeItem=null, requestVersion=0, currentDraft=null;
   const labels={articles:"مقاله",podcasts:"اپیزود",series:"پرونده"}, number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
@@ -382,14 +512,14 @@ export function socialDashboard() {
     return n;
   }
   function updateCounters(){
-    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?450:0,max=platform.value==="x"?280:isThreadSeries?490:500;
+    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?450:0,max=platform.value==="x"?280:platform.value==="instagram"?2200:isThreadSeries?490:500;
     output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
       if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
       counter.textContent=(min?number(min)+"–":"")+number(max)+(count>max?" · بیشتر از حد مجاز":(min&&count<min?" · کوتاه‌تر از حد هدف":""));
       counter.classList.toggle("over",count>max||(min>0&&count<min));
     });
   }
-  function reset(){activeItem=null;currentDraft=null;selectedTitle.textContent="هنوز محتوایی انتخاب نشده است.";output.replaceChildren();copyButton.disabled=true;openButton.disabled=true}
+  function reset(){activeItem=null;currentDraft=null;selectedTitle.textContent="هنوز محتوایی انتخاب نشده است.";output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;generateButton.disabled=true;generateButton.textContent="ساخت متن با Gemini";}
   function render(){
     const items=content&&Array.isArray(content[kind.value])?content[kind.value]:[], q=search.value.trim().toLocaleLowerCase("fa");
     const filtered=items.filter(x=>!q||(x.title+" "+x.description).toLocaleLowerCase("fa").includes(q));
@@ -400,47 +530,60 @@ export function socialDashboard() {
       m.textContent=labels[kind.value]+(item.date?" · "+item.date:"")+(kind.value==="series"&&item.article_count?" · "+number(item.article_count)+" مقاله":"");
       b.append(t,m);b.addEventListener("click",()=>selectItem(item,b));list.appendChild(b)});
   }
-  async function selectItem(item,button){
-    const version=++requestVersion;reset();selectedTitle.textContent=item.title;notice.textContent="در حال ساخت متن…";
+  function selectItem(item,button){
+    requestVersion++;reset();activeItem=item;selectedTitle.textContent=item.title;
+    generateButton.disabled=false;generateButton.textContent="ساخت متن با Gemini";
+    notice.textContent="محتوا انتخاب شد؛ برای ساخت پیش‌نویس روی دکمه Gemini بزن.";
+    list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));
+    if(button)button.classList.add("active");
+  }
+  async function generateSelectedItem(){
+    if(!activeItem)return;
+    const item=activeItem,version=++requestVersion;
+    currentDraft=null;output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;
+    generateButton.disabled=true;generateButton.textContent="در حال ساخت…";
+    notice.textContent="در حال ساخت متن با Gemini…";
     try{const r=await fetch("/admin/api/social/draft",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({kind:item.kind,url:item.url,format:format.value,platform:platform.value,post_count:Number(postCount.value),include_link:includeLink.checked})});
       const d=await r.json();if(!r.ok)throw new Error(d.error||"متن ساخته نشد.");if(version!==requestVersion)return;
-      activeItem=item;currentDraft=d.draft;
+      currentDraft=d.draft;generateButton.disabled=false;generateButton.textContent="بازسازی متن با Gemini";
       if(d.format==="series"){
         d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی همین پست";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;copy.addEventListener("click",()=>copyValue(area.value,index));card.append(head,area);output.appendChild(card)});
         copyButton.textContent="کپی کل رشته";
         notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"۴۵۰ تا ۴۹۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
-        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
+        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":platform.value==="instagram"?" نویسه از ۲۲۰۰":" نویسه از ۵۰۰");
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
-      list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
-    }catch(e){if(version===requestVersion)notice.textContent="خطا در ساخت متن: "+e.message}
+    }catch(e){if(version===requestVersion){notice.textContent="خطا در ساخت متن: "+e.message;generateButton.disabled=false;generateButton.textContent="تلاش دوباره با Gemini";}}
   }
   async function load(){
-    refreshButton.disabled=true;notice.textContent="در حال دریافت فهرست از سایت NOYS…";
+    requestVersion++;refreshButton.disabled=true;notice.textContent="در حال دریافت فهرست از سایت NOYS…";
     try{const r=await fetch("/admin/api/social/content",{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"فهرست دریافت نشد.");
-      content=d.content;reset();render();const total=content.articles.length+content.podcasts.length+content.series.length;notice.textContent="فهرست به‌روز شد · "+number(total)+" مورد در سه دسته";
+      content=d.content;reset();render();const total=content.articles.length+content.podcasts.length+content.series.length;notice.textContent="فهرست به‌روز شد · "+number(total)+" مورد در سه دسته"+(d.ai_ready?" · متن‌سازی هوشمند فعال ("+d.model+")":" · برای متن‌سازی هوشمند باید Secret با نام GEMINI_API_KEY در Cloudflare ثبت شود");
     }catch(e){notice.textContent="خطا در دریافت فهرست: "+e.message;list.textContent="فهرست فعلاً در دسترس نیست. دوباره به‌روزرسانی را بزن."}
     finally{refreshButton.disabled=false}
   }
   async function copyValue(value,index=null){try{await navigator.clipboard.writeText(value);notice.textContent=(index===null?"متن کپی شد.":"پست شماره "+number(index+1)+" کپی شد.")+" آماده انتقال به "+(platform.value==="x"?"X":"Threads")+" است."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن همین کادر را انتخاب و کپی کن."}}
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
-  output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
+  output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
-  function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
-  format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();regenerate()});
+  function markDirty(){if(!activeItem)return;requestVersion++;currentDraft=null;output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;generateButton.disabled=false;generateButton.textContent="ساخت با تنظیمات جدید";notice.textContent="تنظیمات تغییر کرده است؛ برای تولید نسخه جدید روی «ساخت با تنظیمات جدید» بزن.";}
+  generateButton.addEventListener("click",generateSelectedItem);
+  format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();markDirty()});
   function updatePlatformLabels(){
-    openButton.textContent=platform.value==="x"?"بازکردن X":"بازکردن Threads";
+    const seriesOption=format.querySelector('option[value="series"]');if(seriesOption)seriesOption.disabled=platform.value==="instagram";
+    if(platform.value==="instagram"&&format.value==="series"){format.value="single";postCount.disabled=true;}
+    openButton.textContent=platform.value==="x"?"بازکردن X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
     if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
   }
   platform.addEventListener("change",()=>{
-        postCount.disabled=format.value!=="series";
-    updatePlatformLabels();regenerate()
+    postCount.disabled=format.value!=="series";
+    updatePlatformLabels();markDirty()
   });
   updatePlatformLabels();
-  postCount.addEventListener("change",regenerate);
-  includeLink.addEventListener("change",regenerate);
+  postCount.addEventListener("change",markDirty);
+  includeLink.addEventListener("change",markDirty);
   postCount.disabled=format.value!=="series";
   search.addEventListener("input",render);refreshButton.addEventListener("click",load);load();
 })();

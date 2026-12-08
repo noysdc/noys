@@ -4,15 +4,16 @@ import { test } from "node:test";
 
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../migrations/0015_ad_campaign_manager.sql", import.meta.url), "utf8");
+const placementMigration = readFileSync(new URL("../migrations/0016_ad_placement_scheduling.sql", import.meta.url), "utf8");
 const managerScript = readFileSync(new URL("../../../assets/js/noys-ad-manager.js", import.meta.url), "utf8");
 const slotInclude = readFileSync(new URL("../../../_includes/ad-slot.html", import.meta.url), "utf8");
+const podcastLayout = readFileSync(new URL("../../../_layouts/podcast-post.html", import.meta.url), "utf8");
 
-test("ad campaign management adds six placement definitions without deleting legacy analytics identifiers", () => {
-  for (const id of ["homepage-feed", "article-middle", "article-after", "podcast-directory", "case-page", "footer-banner"]) {
-    assert.ok(worker.includes('id:"' + id + '"'), "missing managed placement " + id);
-    assert.ok(migration.includes("'" + id + "'"), "migration does not accept " + id);
+test("ad campaign management adds all seven placement definitions without deleting legacy analytics identifiers", () => {
+  for (const id of ["homepage-feed", "article-middle", "article-after", "podcast-directory", "podcast-page", "case-page", "footer-banner"]) {
+    assert.ok(worker.includes('id:"' + id + '"' ), "missing managed placement " + id);
+    assert.ok((migration + placementMigration).includes("'" + id + "'"), "migration does not accept " + id);
   }
-  assert.ok(worker.includes('"podcast-page"'), "legacy analytics placement must remain accepted");
 });
 
 test("campaign manager API is protected by the existing admin session gate", () => {
@@ -28,6 +29,13 @@ test("campaign records support scheduling, priority, caps, placement media, and 
     assert.ok(migration.includes(field));
     assert.ok(worker.includes(field));
   }
+  assert.ok(placementMigration.includes("start_date TEXT"));
+  assert.ok(placementMigration.includes("end_date TEXT"));
+  assert.ok(worker.includes('path==="/admin/api/ads/placements"'));
+  assert.ok(worker.includes("data-place-start") && worker.includes("data-place-toggle"));
+  assert.ok(worker.includes("p.start_date IS NULL OR p.start_date<=?"));
+  assert.ok(worker.includes("p.end_date IS NULL OR p.end_date>=?"));
+  assert.ok(podcastLayout.includes('slot="podcast-page"'));
   for (const table of ["ad_campaigns", "ad_campaign_placements", "ad_assets", "ad_campaign_audit"]) {
     assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS " + table));
   }
