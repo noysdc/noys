@@ -1,5 +1,6 @@
 import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
 import { handleSocialApi, socialDashboard } from "./social.js";
+import { handleDistributionApi, distributionDashboard } from "./distribution.js";
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -778,7 +779,7 @@ function adsDashboardWithAnalytics() {
 }
 
 
-const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف انتشار</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a></nav>";
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف توزیع محتوا</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a></nav>";
 function adminSectionPage(title, subtitle, content, script) {
   const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
   let page = DASHBOARD_HTML
@@ -2368,6 +2369,10 @@ export default {
       if (path === "/admin/api/social/draft" && request.method === "POST" && !originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
       return handleSocialApi(request, path);
     }
+    if (path.startsWith("/admin/api/distribution/")) {
+      if (request.method === "POST" && !originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
+      return handleDistributionApi(request, env, path);
+    }
     if (path === "/admin/api/telegram/publish" && request.method === "POST") {
       if (!originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
       let body;
@@ -2405,7 +2410,11 @@ export default {
     if (path === "/admin/podcast" || path === "/admin/podcast/") return podcastDashboard();
     if (path === "/admin/sources" || path === "/admin/sources/") return sourcesDashboard();
     if (path === "/admin/publishing" || path === "/admin/publishing/") return publishingDashboard();
-    if (path === "/admin/queue" || path === "/admin/queue/") return telegramQueueDashboard();
+    if (path === "/admin/queue" || path === "/admin/queue/") {
+      const page = distributionDashboard();
+      return adminSectionPage("صف توزیع محتوا", "آماده‌سازی، تأیید و پیگیری دستی انتشار در کانال‌های نویز", page.content, page.script);
+    }
+    if (path === "/admin/telegram-queue" || path === "/admin/telegram-queue/") return telegramQueueDashboard();
     if (path === "/admin/health" || path === "/admin/health/") return systemHealthDashboard();
     if (path === "/admin/substack" || path === "/admin/substack/") return substackDashboard();
     if (path === "/admin/social" || path === "/admin/social/") {
