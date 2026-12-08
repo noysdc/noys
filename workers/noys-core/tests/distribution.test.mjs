@@ -116,6 +116,20 @@ test("scheduled discovery baselines existing content and queues only future addi
     assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
   } finally { globalThis.fetch = originalFetch; }
 });
+test("distribution source status reports the live catalogue and discovery state without mutating data", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
+  const DB = mockDb();
+  try {
+    const response = await handleDistributionApi(request("/admin/api/distribution/status"), { DB }, "/admin/api/distribution/status");
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(data.catalogue, { articles: 1, podcasts: 1, series: 1, total: 3 });
+    assert.equal(data.discovery.available, true);
+    assert.equal(data.discovery.initialized, false);
+    assert.equal(DB.rows.length, 0, "status inspection must be read-only");
+  } finally { globalThis.fetch = originalFetch; }
+});
 test("distribution content endpoint reads only published NOYS sources", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });

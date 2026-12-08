@@ -4,9 +4,18 @@ import { test } from "node:test";
 
 const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 assert.ok(source.includes("async scheduled(controller, env, ctx)"));
-const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker;\n";
+const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker; globalThis.__noysTestNextTelegramArticleSlot = nextTelegramArticleSlot;\n";
 await import("data:text/javascript;base64," + Buffer.from(moduleSource).toString("base64"));
 const worker = globalThis.__noysTestWorker;
+const nextTelegramArticleSlot = globalThis.__noysTestNextTelegramArticleSlot;
+test("Telegram article schedule forecast follows the configured Tehran windows and 24-hour spacing", () => {
+  const afterTuesday = Math.floor(Date.parse("2026-12-08T14:00:00Z") / 1000);
+  const first = nextTelegramArticleSlot(afterTuesday, 0);
+  assert.equal(new Date(first * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "next slot should be Wednesday 18:00 Tehran");
+  const second = nextTelegramArticleSlot(first, first);
+  assert.equal(new Date(second * 1000).toISOString(), "2026-12-12T14:30:00.000Z", "next article must wait at least 24 hours and the next allowed Saturday window");
+});
+
 
 function makeDb() {
   const rows = new Map();

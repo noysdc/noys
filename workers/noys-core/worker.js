@@ -899,14 +899,24 @@ function adminSectionPage(title, subtitle, content, script) {
 }
 
 function telegramQueueDashboard() {
-  const content = '<div class="notice" id="queue-notice">در حال دریافت وضعیت صف انتشار…</div><section class="grid" id="queue-metrics"><article class="card"><div class="metric-top"><span>کل سوابق</span></div><div class="metric" id="queue-total">—</div><div class="sub">کانال و گروه</div></article><article class="card"><div class="metric-top"><span>در انتظار</span></div><div class="metric" id="queue-pending">—</div><div class="sub">منتظر ارسال</div></article><article class="card"><div class="metric-top"><span>ناموفق</span></div><div class="metric" id="queue-failed">—</div><div class="sub">نیازمند پیگیری</div></article><article class="card"><div class="metric-top"><span>ارسال موفق</span></div><div class="metric" id="queue-sent">—</div><div class="sub">ثبت‌شده در کانال و گروه</div></article></section><section class="section card"><div class="section-head"><h2>سوابق انتشار</h2><button class="btn" id="queue-refresh" type="button">به‌روزرسانی</button></div><div class="table-wrap"><table><thead><tr><th>مقصد</th><th>مقاله</th><th>وضعیت</th><th>تلاش</th><th>آخرین تغییر</th><th>آخرین خطا</th></tr></thead><tbody id="queue-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div></section>';
-  const script = '<script>(()=>{const n=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));const labels={baseline:"آرشیو ثبت‌شده",pending:"در انتظار",sending:"در حال ارسال",sent:"ارسال‌شده",failed:"ناموفق",deferred:"در انتظار نوبت روزانه"};const body=document.getElementById("queue-rows"),notice=document.getElementById("queue-notice");async function load(){notice.textContent="در حال دریافت سوابق انتشار…";try{const r=await fetch("/admin/api/telegram/queue",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"دریافت صف انتشار ناموفق بود");const counts=d.counts||[];const total=counts.reduce((a,x)=>a+Number(x.total||0),0);const count=status=>counts.filter(x=>x.status===status).reduce((a,x)=>a+Number(x.total||0),0);document.getElementById("queue-total").textContent=n(total);document.getElementById("queue-pending").textContent=n(count("pending")+count("sending"));document.getElementById("queue-failed").textContent=n(count("failed"));document.getElementById("queue-sent").textContent=n(count("sent"));body.replaceChildren();for(const item of d.items||[]){const tr=document.createElement("tr");const cells=[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,labels[item.status]||item.status,n(item.attempts),item.updated_at?new Date(Number(item.updated_at)*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"];cells.forEach((value,index)=>{const td=document.createElement("td");if(index===1&&item.entry_url&&String(item.entry_url).startsWith("https://noysdc.ir/")){const a=document.createElement("a");a.href=item.entry_url;a.target="_blank";a.rel="noopener";a.textContent=String(value);td.appendChild(a)}else{td.textContent=String(value)}tr.appendChild(td)});body.appendChild(tr)}if(!body.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="هنوز سابقه‌ای برای انتشار ثبت نشده است.";tr.appendChild(td);body.appendChild(tr)}notice.textContent="گزارش زنده صف انتشار · "+n(total)+" سابقه · به‌روزرسانی "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در دریافت صف انتشار: "+e.message}}document.getElementById("queue-refresh").addEventListener("click",load);load()})();</script>';
+  const content = '<div class="notice" id="queue-notice">در حال دریافت وضعیت صف انتشار…</div><section class="grid" id="queue-metrics"><article class="card"><div class="metric-top"><span>کل سوابق</span></div><div class="metric" id="queue-total">—</div><div class="sub">کانال و گروه</div></article><article class="card"><div class="metric-top"><span>در انتظار</span></div><div class="metric" id="queue-pending">—</div><div class="sub">منتظر ارسال</div></article><article class="card"><div class="metric-top"><span>ناموفق</span></div><div class="metric" id="queue-failed">—</div><div class="sub">نیازمند پیگیری</div></article><article class="card"><div class="metric-top"><span>ارسال موفق</span></div><div class="metric" id="queue-sent">—</div><div class="sub">ثبت‌شده در کانال و گروه</div></article></section><section class="section card"><div class="section-head"><h2>مقاله‌های در صف انتشار خودکار</h2><span class="sub">زمان پیش‌بینی‌شده · ساعت تهران</span></div><p class="footnote" id="queue-upcoming-note">زمان‌ها بر اساس پنجره انتشار و فاصله ۲۴ ساعته محاسبه می‌شوند؛ پیش‌بینی هستند، نه تضمین ارسال.</p><div class="table-wrap"><table><thead><tr><th>مقاله</th><th>مقصد</th><th>وضعیت</th><th>زمان پیش‌بینی‌شده</th></tr></thead><tbody id="queue-upcoming-rows"><tr><td colspan="4">در انتظار داده…</td></tr></tbody></table></div></section><section class="section card"><div class="section-head"><h2>سوابق انتشار</h2><button class="btn" id="queue-refresh" type="button">به‌روزرسانی</button></div><div class="table-wrap"><table><thead><tr><th>مقصد</th><th>مقاله</th><th>وضعیت</th><th>تلاش</th><th>آخرین تغییر</th><th>آخرین خطا</th></tr></thead><tbody id="queue-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div></section>';
+  const script = '<script>(()=>{const n=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));const labels={baseline:"آرشیو ثبت‌شده",pending:"در انتظار",sending:"در حال ارسال",sent:"ارسال‌شده",failed:"ناموفق",deferred:"در انتظار نوبت روزانه"};const body=document.getElementById("queue-rows"),upcomingBody=document.getElementById("queue-upcoming-rows"),notice=document.getElementById("queue-notice");async function load(){notice.textContent="در حال دریافت سوابق انتشار…";try{const r=await fetch("/admin/api/telegram/queue",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"دریافت صف انتشار ناموفق بود");const counts=d.counts||[];const total=counts.reduce((a,x)=>a+Number(x.total||0),0);const count=status=>counts.filter(x=>x.status===status).reduce((a,x)=>a+Number(x.total||0),0);document.getElementById("queue-total").textContent=n(total);document.getElementById("queue-pending").textContent=n(count("pending")+count("sending"));document.getElementById("queue-failed").textContent=n(count("failed"));document.getElementById("queue-sent").textContent=n(count("sent"));const forecastNote=document.getElementById("queue-upcoming-note");upcomingBody.replaceChildren();if(!d.schedule?.enabled){forecastNote.textContent="انتشار خودکار تلگرام غیرفعال است؛ فقط ارسال دستی کار می‌کند."}else if(d.upcoming_error){forecastNote.textContent="برآورد زمان‌بندی انجام نشد: "+d.upcoming_error}else if(!(d.upcoming||[]).length){forecastNote.textContent="در حال حاضر مقاله تازه‌ای برای انتشار خودکار در صف پیش‌بینی‌شده نیست؛ اگر اولین اجرای هر مقصد باشد، ابتدا آرشیو موجود فقط به‌عنوان مبنا ثبت می‌شود."}else{forecastNote.textContent="برآورد بر اساس پنجره شنبه/دوشنبه/چهارشنبه، ساعت ۱۸ تا ۱۸:۳۰ تهران و فاصله حداقل ۲۴ ساعت بین مقاله‌هاست. ارسال واقعی به اجرای Cron و سلامت Telegram وابسته است."}for(const item of d.upcoming||[]){const tr=document.createElement("tr");const values=[item.title,item.destination_type==="channel"?"کانال":"گروه",labels[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"}):"در حال ارسال"];values.forEach((value,index)=>{const td=document.createElement("td");if(index===0&&item.url){const a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(value);td.appendChild(a)}else td.textContent=String(value);tr.appendChild(td)});upcomingBody.appendChild(tr)}if(!upcomingBody.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="مقاله‌ای برای نمایش وجود ندارد.";tr.appendChild(td);upcomingBody.appendChild(tr)}body.replaceChildren();for(const item of d.items||[]){const tr=document.createElement("tr");const cells=[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,labels[item.status]||item.status,n(item.attempts),item.updated_at?new Date(Number(item.updated_at)*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"];cells.forEach((value,index)=>{const td=document.createElement("td");if(index===1&&item.entry_url&&String(item.entry_url).startsWith("https://noysdc.ir/")){const a=document.createElement("a");a.href=item.entry_url;a.target="_blank";a.rel="noopener";a.textContent=String(value);td.appendChild(a)}else{td.textContent=String(value)}tr.appendChild(td)});body.appendChild(tr)}if(!body.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="هنوز سابقه‌ای برای انتشار ثبت نشده است.";tr.appendChild(td);body.appendChild(tr)}notice.textContent="گزارش زنده صف انتشار · "+n(total)+" سابقه · به‌روزرسانی "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در دریافت صف انتشار: "+e.message}}document.getElementById("queue-refresh").addEventListener("click",load);load()})();</script>';
   return adminSectionPage("صف انتشار تلگرام", "پیگیری جداگانه وضعیت ارسال مقاله‌ها به کانال و گروه", content, script);
 }
 function systemHealthDashboard() {
   const content = '<div class="notice" id="health-notice">در حال بررسی سرویس‌ها…</div><section class="section card"><div class="section-head"><h2>وضعیت اجزای اصلی</h2><button class="btn" id="health-refresh" type="button">بررسی دوباره</button></div><div class="grid" id="health-checks"></div></section><section class="section card"><div class="section-head"><h2>تنظیمات و اتصال تلگرام</h2></div><div class="grid" id="health-telegram"></div></section><p class="footnote">این صفحه فقط وضعیت را می‌خواند و هیچ تنظیم، webhook یا داده‌ای را تغییر نمی‌دهد.</p>';
   const script = '<script>(()=>{const notice=document.getElementById("health-notice");function card(label,ok,detail){const el=document.createElement("article");el.className="card";const head=document.createElement("div");head.className="metric-top";const title=document.createElement("span");title.textContent=label;head.appendChild(title);const state=document.createElement("div");state.className="metric";state.textContent=ok?"سالم":"نیازمند بررسی";state.style.fontSize="18px";const sub=document.createElement("div");sub.className="sub";sub.textContent=detail||"";el.append(head,state,sub);return el}async function load(){notice.textContent="در حال بررسی D1، webhook و دسترسی مقصدها…";try{const r=await fetch("/admin/api/health",{credentials:"same-origin",cache:"no-store",headers:{"accept":"application/json"}});const ct=r.headers.get("content-type")||"";if(!ct.includes("application/json"))throw Error("پاسخ سرویس JSON نیست (HTTP "+r.status+"). نشست ورود را بررسی کنید.");const d=await r.json();if(!r.ok)throw Error((d.error||"پاسخ ناموفق از سرویس سلامت")+" · HTTP "+r.status+(d.code?" · "+d.code:""));const checks=document.getElementById("health-checks"),telegram=document.getElementById("health-telegram");checks.replaceChildren();telegram.replaceChildren();for(const x of d.checks||[])checks.appendChild(card(x.label,x.ok,x.error||"اتصال و جدول در دسترس است"));for(const x of d.telegram||[])telegram.appendChild(card(x.label,x.ok,x.detail||""));notice.textContent=(d.overall_ok?"همه بررسی‌های ضروری موفق بودند.":"برخی بررسی‌ها نیازمند پیگیری‌اند.")+" · آخرین بررسی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR");document.getElementById("section-updated").textContent="به‌روزرسانی: "+new Date(d.updated_at*1000).toLocaleTimeString("fa-IR")}catch(e){notice.textContent="خطا در بررسی سلامت: "+e.message}}document.getElementById("health-refresh").addEventListener("click",load);load()})();</script>';
   return adminSectionPage("سلامت سرویس‌ها", "بررسی فقط‌خواندنی Worker، دیتابیس، webhook و دسترسی ربات", content, script);
+}
+
+function nextTelegramArticleSlot(afterEpoch, lastSentAt = 0) {
+  const threshold = Math.max(Number(afterEpoch || 0), Number(lastSentAt || 0) + 86400);
+  let candidate = Math.ceil(threshold / 900) * 900;
+  // Cron runs every 15 minutes; article slots are only Sat/Mon/Wed 18:00–18:15 Tehran.
+  for (let attempt = 0; attempt < 14 * 24 * 4; attempt++, candidate += 900) {
+    if (isTelegramArticleScheduleWindow(new Date(candidate * 1000))) return candidate;
+  }
+  return null;
 }
 async function adminTelegramQueue(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
@@ -915,7 +925,76 @@ async function adminTelegramQueue(request, env) {
       env.DB.prepare("SELECT destination_type,status,COUNT(*) AS total FROM telegram_publications GROUP BY destination_type,status ORDER BY destination_type,status").all(),
       env.DB.prepare("SELECT id,destination_type,entry_title,entry_url,status,attempts,last_error,created_at,updated_at,sent_at FROM telegram_publications ORDER BY updated_at DESC LIMIT 100").all()
     ]);
-    return json({ updated_at: Math.floor(Date.now()/1000), counts: counts.results || [], items: recent.results || [] }, 200, { "cache-control": "no-store" });
+    const now = Math.floor(Date.now() / 1000);
+    const upcoming = [];
+    let upcoming_error = null;
+    const destinations = [
+      env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+      env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+    ].filter(Boolean);
+    if (env.TELEGRAM_AUTO_PUBLISH === "true" && destinations.length) {
+      try {
+        const response = await fetch(ORIGIN + "/feed.xml", {
+          headers: { "accept": "application/atom+xml, application/xml, text/xml", "user-agent": "NOYS-Telegram-Queue-Preview/1.0" },
+          redirect: "error",
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("فید سایت در دسترس نیست (HTTP " + response.status + ").");
+        const feed = parseTelegramFeed(await response.text());
+        for (const destination of destinations) {
+          const [rows, lastSent] = await Promise.all([
+            env.DB.prepare("SELECT entry_key,status,updated_at FROM telegram_publications WHERE destination_id=? ORDER BY updated_at DESC LIMIT 500").bind(destination.id).all(),
+            env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first()
+          ]);
+          const known = new Map((rows.results || []).map(row => [row.entry_key, row]));
+          // An empty destination ledger means the next run will establish its baseline, not publish the archive.
+          if (!known.size) continue;
+          let cursor = Number(lastSent?.latest || 0);
+          const articles = feed.filter(item => item.kind === "article").slice().reverse();
+          for (const item of articles) {
+            const row = known.get(item.key);
+            if (row && (row.status === "sent" || row.status === "baseline")) continue;
+            const inProgress = row && row.status === "sending" && Number(row.updated_at || 0) > now - 900;
+            if (inProgress) {
+              upcoming.push({ title: item.title, url: item.url, destination_type: destination.type, status: "sending", scheduled_at: null, forecast: true });
+              continue;
+            }
+            const scheduledAt = nextTelegramArticleSlot(now, cursor);
+            upcoming.push({
+              title: item.title,
+              url: item.url,
+              destination_type: destination.type,
+              status: row?.status || "pending",
+              scheduled_at: scheduledAt,
+              forecast: true
+            });
+            if (scheduledAt) cursor = scheduledAt;
+          }
+        }
+      } catch (error) {
+        upcoming_error = String(error?.message || error).slice(0, 220);
+      }
+    }
+    upcoming.sort((a, b) => {
+      const at = Number(a.scheduled_at || Number.MAX_SAFE_INTEGER);
+      const bt = Number(b.scheduled_at || Number.MAX_SAFE_INTEGER);
+      return at - bt || a.destination_type.localeCompare(b.destination_type);
+    });
+    return json({
+      updated_at: now,
+      counts: counts.results || [],
+      items: recent.results || [],
+      upcoming,
+      upcoming_error,
+      schedule: {
+        enabled: env.TELEGRAM_AUTO_PUBLISH === "true",
+        timezone: "Asia/Tehran",
+        allowed_days: ["شنبه", "دوشنبه", "چهارشنبه"],
+        window: "18:00–18:30",
+        article_interval_hours: 24,
+        cron_interval_minutes: 15
+      }
+    }, 200, { "cache-control": "no-store" });
   } catch (error) {
     console.error("NOYS admin Telegram queue failed", String(error));
     return json({ error: "صف انتشار تلگرام در دسترس نیست. وجود جدول سوابق انتشار را بررسی کنید." }, 503, { "cache-control": "no-store" });
