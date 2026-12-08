@@ -174,7 +174,8 @@ test("automatic draft persistence stores the generated subtitle and structured b
     throw new Error("Unexpected SQL: " + sql);
   } } };
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async url => String(url).endsWith("/podcast/")\n    ? new Response(`<h3 class="podcast-card-title" data-episode-url="https://noysdc.ir/podcast/episodes/schedule/" data-episode-description="زمان‌بندی انتشار">اپیزود زمان‌بندی انتشار</h3>`, { headers: { "content-type": "text/html" } })\n    : new Response(feed, { headers: { "content-type": "application/atom+xml" } });
+  globalThis.fetch = async url => String(url).endsWith("/podcast/")
+    ? new Response(`<h3 class="podcast-card-title" data-episode-url="https://noysdc.ir/podcast/episodes/schedule/" data-episode-description="زمان‌بندی انتشار">اپیزود زمان‌بندی انتشار</h3>`, { headers: { "content-type": "text/html" } })\n    : new Response(feed, { headers: { "content-type": "application/atom+xml" } });
   try {
     const result = await createSubstackAutoDraft(env, { now: 2000000000, force: true });
     assert.equal(result.created, true);
