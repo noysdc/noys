@@ -21,6 +21,7 @@ test("preserves paragraph, heading, list, quote and inline formatting as HTML", 
   const result = buildSubstackBrief({
     title: "عنوان",
     url: "https://noysdc.ir/story/",
+    subtitle: "زیرعنوان مستقل",
     contentHtml: "<h1>عنوان</h1><p>متن <strong>مهم</strong> و <a href='/source/'>پیوند</a>.</p><h2>بخش نخست</h2><p>ادامه روایت.</p><ul><li>نکته اول</li><li><em>نکته دوم</em></li></ul><blockquote><p>نقل‌قول</p></blockquote>"
   });
   assert.match(result.bodyHtml, /<p>متن <strong>مهم<\/strong> و <a href="https:\/\/noysdc\.ir\/source\/"/);
