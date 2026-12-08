@@ -134,7 +134,7 @@ export async function handleDistributionApi(request, env, path) {
 }
 
 export function distributionDashboard() {
-  const content = \`
+  const content = `
 <style>
 .dist-toolbar{display:grid;grid-template-columns:150px minmax(160px,1fr);gap:9px;margin:12px 0}
 .dist-toolbar select,.dist-toolbar input,.dist-work textarea,.dist-work select,.dist-work input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.22);color:var(--text);font:inherit}
@@ -193,8 +193,8 @@ export function distributionDashboard() {
 <section class="section card">
  <div class="section-head"><h2>سوابق ارسال تلگرام</h2><a class="btn" href="/admin/publishing/">مدیریت ارسال تلگرام</a></div>
  <div class="dist-table-wrap"><table><thead><tr><th>مقصد</th><th>محتوا</th><th>وضعیت</th><th>آخرین تغییر</th><th>خطا</th></tr></thead><tbody id="dist-telegram"><tr><td colspan="5">در انتظار داده…</td></tr></tbody></table></div>
-</section>\`;
-  const script = \`<script>
+</section>`;
+  const script = `<script>
 (() => {
  const $=id=>document.getElementById(id), number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
  const labels={telegram:"تلگرام",threads:"Threads",x:"X",substack:"Substack"};
@@ -288,6 +288,6 @@ export function distributionDashboard() {
  $("dist-substack").hidden=true;
  loadContent();loadQueue();loadTelegram();
 })();
-</script>\`;
+</script>`;
   return { content, script };
 }
