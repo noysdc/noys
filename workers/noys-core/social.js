@@ -204,9 +204,9 @@ function splitThreadBodies(source, count, title, linkLine) {
     if(i===count-1){bodies.push(chars.slice(cursor).join("").trimEnd());break;}
     const overhead=Array.from(String(i+1)+"/"+count+"\n").length+(i===0?Array.from(lead).length:0);
     const target=Math.max(low,Math.min(high,470-overhead)),choices=[];
-    for(let cut=low;cut<=high;cut++)if(/\s/u.test(chars[cursor+cut]||""))choices.push(cut);
-    choices.sort((x,y)=>Math.abs(x-target)-Math.abs(y-target));
-    const cut=choices[0]||target;
+    for(let cut=low;cut<=high;cut++)if(/\s/u.test(chars[cursor+cut]||""))choices.push({cut,rank:/[.!؟?؛:]/u.test(chars[cursor+cut-1]||"")?0:1});
+    choices.sort((x,y)=>x.rank-y.rank||Math.abs(x.cut-target)-Math.abs(y.cut-target));
+    const cut=choices[0]?.cut||target;
     bodies.push(chars.slice(cursor,cursor+cut).join(""));
     cursor+=cut;
     if(/\s/u.test(chars[cursor]||""))cursor++;
