@@ -254,8 +254,8 @@ function decodeArticleEntities(value) {
 async function loadArticleText(url) {
   const response=await fetch(url,{headers:{accept:"text/html","user-agent":"NOYS-Social-Panel/1.0"},redirect:"follow",cache:"no-store"});
   if(!response.ok)throw new Error("دریافت متن کامل مقاله ناموفق بود (HTTP "+response.status+").");
-  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*post-markdown-body[^"']*["'][^>]*>/i);
-  if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
+  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*(?:post-markdown-body|podcast-episode-shownotes)[^"']*["'][^>]*>/i);
+  if(start<0)throw new Error("متن اصلی مقاله یا یادداشت اپیزود در صفحه پیدا نشد.");
   const openEnd=html.indexOf(">",start),tagPattern=/<\/?div\b[^>]*>/gi;
   tagPattern.lastIndex=openEnd+1;
   let depth=1,match,end=openEnd+1;
@@ -299,13 +299,15 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
       source = await loadArticleText(item.url);
       sourceLabel = "متن اصلی صفحه";
     } catch (error) {
-      if (format === "series" || Array.from(String(item.description || "")).length < 900) throw error;
-      source = plain(item.description, 1200);
+      const summary = plain(item.description, 1200);
+      if (format === "series" && summary.length < count * (platform === "threads" ? 250 : 160)) throw error;
+      source = summary;
+      sourceLabel = "خلاصه منتشرشده در فهرست سایت";
     }
   }
   source = String(source || "").replace(/[\u200b\ufeff\u00a0]/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 70000);
   if (!source || source.length < 350) throw new Error("متن منبع برای ساخت یک روایت دقیق کافی نیست؛ صفحه یا توضیحات محتوا را بررسی کنید.");
-  if (format === "series" && platform === "threads" && source.length < count * 250) {
+  if (format === "series" && source.length < count * (platform === "threads" ? 250 : 160)) {
     throw new Error("حجم متن مستند برای این تعداد پست کافی نیست. تعداد پست‌ها را کمتر کنید تا از تکرار و پرکردن مصنوعی متن جلوگیری شود.");
   }
   const includeLink = options.includeLink === true;
