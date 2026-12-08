@@ -244,10 +244,10 @@ async function loadArticleText(url) {
   if(!response.ok)throw new Error("دریافت متن کامل مقاله ناموفق بود (HTTP "+response.status+").");
   const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*post-markdown-body[^"']*["'][^>]*>/i);
   if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
-  const openEnd=html.indexOf(">",start),tagPattern=/<\\/?div\\b[^>]*>/gi;
+  const openEnd=html.indexOf(">",start),tagPattern=/<\/?div\b[^>]*>/gi;
   tagPattern.lastIndex=openEnd+1;
   let depth=1,match,end=openEnd+1;
-  while((match=tagPattern.exec(html))){if(/^<\\//.test(match[0]))depth--;else if(!/\\/\\s*>$/.test(match[0]))depth++;if(depth===0){end=match.index;break;}}
+  while((match=tagPattern.exec(html))){if(/^<\//.test(match[0]))depth--;else if(!/\/\s*>$/.test(match[0]))depth++;if(depth===0){end=match.index;break;}}
   let body=html.slice(openEnd+1,end);
   body=body.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ")
     .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
