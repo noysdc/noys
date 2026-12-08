@@ -32,7 +32,7 @@ const BRIEF_SKIP=new Set(["figure","picture","table","thead","tbody","tfoot","tr
 function briefText(node){
  if(!node)return "";
  if(node.type==="text")return node.value;
- return (node.children||[]).map(briefText).join("");
+ return (node.children||[]).map(briefText).join(node.tag==="ul"||node.tag==="ol"?" ":"");
 }
 function briefRender(node){
  if(node.type==="text")return esc(node.value);
