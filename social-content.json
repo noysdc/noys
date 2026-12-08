@@ -1,0 +1,49 @@
+---
+layout: null
+permalink: /social-content.json
+---
+{
+  "articles": [
+    {% assign first_item = true %}
+    {% for post in site.posts %}
+      {% unless post.categories contains "podcast" or post.slug == "about-me" or post.slug == "disclaimer-post" %}
+        {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
+        {"title": {{ post.title | jsonify }}, "description": {{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ post.url | absolute_url | jsonify }}, "image": {% if post.img %}{{ post.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": {{ post.date | date_to_xmlschema | jsonify }}}
+      {% endunless %}
+    {% endfor %}
+  ],
+  "podcasts": [
+    {% assign known_titles = "" | split: "" %}
+    {% for post in site.posts %}{% if post.categories contains "podcast" %}{% assign known_titles = known_titles | push: post.title %}{% endif %}{% endfor %}
+    {% for episode in site.data.podcasts %}{% assign known_titles = known_titles | push: episode.title %}{% endfor %}
+    {% assign first_item = true %}
+    {% for post in site.posts %}
+      {% if post.categories contains "podcast" %}
+        {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
+        {"title": {{ post.title | jsonify }}, "description": {{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ post.url | absolute_url | jsonify }}, "image": {% if post.img %}{{ post.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": {{ post.date | date_to_xmlschema | jsonify }}}
+      {% endif %}
+    {% endfor %}
+    {% for episode in site.data.podcasts %}
+      {% unless known_titles contains episode.title %}
+        {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
+        {"title": {{ episode.title | jsonify }}, "description": {{ episode.description | default: episode.title | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {% if episode.url %}{{ episode.url | absolute_url | jsonify }}{% else %}{{ "/podcast/" | absolute_url | jsonify }}{% endif %}, "image": {% if episode.img %}{{ episode.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": {{ episode.date | jsonify }}}
+      {% endunless %}
+    {% endfor %}
+    {% for episode in site.data.podcasts_feed %}
+      {% unless known_titles contains episode.title %}
+        {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
+        {"title": {{ episode.title | jsonify }}, "description": {{ episode.desc | default: episode.title | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ "/podcast/" | absolute_url | jsonify }}, "image": {% if episode.img %}{{ episode.img | jsonify }}{% else %}null{% endif %}, "date": {{ episode.iso | default: episode.date | jsonify }}}
+      {% endunless %}
+    {% endfor %}
+  ],
+  "series": [
+    {% assign series_pages = site.pages | where_exp: "item", "item.series_id" | sort: "series_order" %}
+    {% assign first_item = true %}
+    {% for series in series_pages %}
+      {% assign series_articles = site.posts | where: "series", series.series_id %}
+      {% assign first_article = series_articles | first %}
+      {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
+      {"title": {{ series.title | jsonify }}, "description": {{ series.description | default: series.series_type | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ series.url | absolute_url | jsonify }}, "image": {% if first_article.img %}{{ first_article.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": null, "article_count": {{ series_articles | size }}}
+    {% endfor %}
+  ]
+}
