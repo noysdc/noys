@@ -1267,7 +1267,7 @@ async function handleTelegramCommand(update, env) {
         "صفحات پربازدید:",
         ...(top.length ? top.map((item, index) => (index + 1) + ". " + item.path + " — " + telegramNumber(item.views)) : ["داده‌ای ثبت نشده است."]),
         ...(results.slice(0, 3).some(result => result.status !== "fulfilled") ? ["", "⚠️ بخشی از آمار در دسترس نبود."] : [])
-      ].join("\\n"));
+      ].join("\n"));
     } else if (command === "top" || command === "articles") {
       const data=await telegramReport("/admin/api/analytics/overview?range=30",analyticsOverview,env);
       let pages=data.top_pages||[];
