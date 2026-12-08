@@ -525,3 +525,179 @@ html[data-theme="gray"] #noys-comments .noys-comment {
 #noys-comments .noys-comment-reply strong{display:block;font-size:.86rem}
 #noys-comments .noys-comment-reply p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 html[data-theme="dark"] #noys-comments .noys-comment-reply{background:rgba(255,242,0,.075)}
+
+
+/* =========================================================
+   NOYS article UI — mobile-only layout correction
+   Desktop rules above remain unchanged.
+   ========================================================= */
+@media (max-width: 700px) {
+  /* Keep the comments card and all nested panels inside the viewport. */
+  #noys-comments,
+  #noys-comments *,
+  #noys-comments *::before,
+  #noys-comments *::after,
+  .page-footer,
+  .page-footer * {
+    box-sizing: border-box;
+  }
+
+  #noys-comments {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    padding: 18px 13px !important;
+    overflow: hidden;
+  }
+
+  #noys-comments .noys-comments-heading,
+  #noys-comments .noys-comments-list,
+  #noys-comments .noys-comments-form,
+  #noys-comments .noys-comment {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #noys-comments .noys-comments-heading h2 {
+    font-size: 1.18rem;
+    line-height: 1.6;
+  }
+
+  #noys-comments .noys-comments-heading p {
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+  }
+
+  #noys-comments .noys-comments-list {
+    padding: 12px !important;
+    margin: 16px 0 18px !important;
+    gap: 10px !important;
+  }
+
+  #noys-comments .noys-comment {
+    padding: 12px !important;
+    overflow-wrap: anywhere;
+  }
+
+  #noys-comments .noys-comment-meta {
+    flex-wrap: wrap;
+    gap: 5px 9px;
+  }
+
+  #noys-comments .noys-comment p {
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  #noys-comments .noys-comments-form {
+    padding: 15px 12px !important;
+    gap: 9px !important;
+  }
+
+  #noys-comments .noys-comments-form input,
+  #noys-comments .noys-comments-form textarea {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: 16px !important;
+  }
+
+  #noys-comments .noys-comments-form button {
+    display: inline-flex;
+    width: 100% !important;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    justify-self: stretch;
+  }
+
+  /* Two balanced columns keep share actions readable and prevent overflow. */
+  .page-footer {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .page-share.noys-share {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 18px 0 14px;
+  }
+
+  .page-share.noys-share .noys-share-heading,
+  .page-share.noys-share .noys-share-status {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .page-share.noys-share .noys-share-button {
+    display: inline-flex !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 7px;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: .82rem;
+    line-height: 1.35;
+    overflow: hidden;
+  }
+
+  .page-share.noys-share .noys-share-button i,
+  .page-share.noys-share .noys-share-button .noys-threads-mark {
+    flex: 0 0 auto;
+  }
+
+  .page-share.noys-share .noys-share-button span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Tags wrap naturally instead of squeezing or creating horizontal scroll. */
+  .page-footer .page-tag {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 12px 0 4px;
+  }
+
+  .page-footer .page-tag .tag {
+    display: inline-flex !important;
+    flex: 0 1 auto;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 11px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-share.noys-share {
+    gap: 7px;
+  }
+
+  .page-share.noys-share .noys-share-button {
+    min-height: 40px;
+    padding-inline: 5px;
+    font-size: .78rem;
+  }
+
+  #noys-comments {
+    padding-inline: 10px !important;
+  }
+}
