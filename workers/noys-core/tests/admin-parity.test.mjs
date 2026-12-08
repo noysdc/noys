@@ -66,3 +66,24 @@ test("analytics dashboard uses a minimal column chart rather than the old line g
   assert.ok(renderer.includes("<title>"));
   assert.doesNotMatch(renderer, /stroke="#b9aa35" stroke-width="1\.8"/);
 });
+
+test("daily analytics returns one zero-filled calendar slot per selected day", () => {
+  const start = source.indexOf("async function analyticsOverview(request, env)");
+  const end = source.indexOf("function adsMonthBounds", start);
+  assert.ok(start >= 0 && end > start, "analytics overview handler must exist");
+  const handler = source.slice(start, end);
+  assert.ok(handler.includes("const dailySeries = [];"));
+  assert.ok(handler.includes("for (let offset = 0; offset < range; offset++)"));
+  assert.ok(handler.includes("observedDays.get(day) || 0"));
+  assert.ok(handler.includes("daily: dailySeries"));
+  assert.ok(handler.includes("occurred_at>=? AND occurred_at<?"));
+});
+
+test("main analytics dashboard defaults to 90 days and renders bars across the full plot width", () => {
+  assert.ok(source.includes('<option value="90" selected>۹۰ روز گذشته</option>'));
+  const start = source.indexOf("function renderChart(items) {");
+  const end = source.indexOf("async function load() {", start);
+  const renderer = source.slice(start, end);
+  assert.ok(renderer.includes("const plotWidth = 818;"));
+  assert.ok(renderer.includes("const bars = values.map"));
+});
