@@ -663,15 +663,18 @@ function dashboardWithAnalytics() {
     const values = rows.map(item => Math.max(0, Number(item.views || 0)));
     const maxValue = Math.max(1, ...values);
     const axisMax = Math.ceil(maxValue / 4) * 4 || 4;
-    const left = 64, right = 882, top = 28, bottom = 184;
-    const slotWidth = rows.length ? (right-left)/rows.length : right-left;
-    const barWidth = Math.max(2, Math.min(18, slotWidth * 0.58));
+    const top = 28, bottom = 184;
+    // Keep short ranges visually compact while using the available width for longer ranges.
+    const plotWidth = rows.length ? Math.min(818, Math.max(266, rows.length * 27.3)) : 818;
+    const left = 450 - plotWidth / 2, right = left + plotWidth;
+    const slotWidth = rows.length ? plotWidth / rows.length : plotWidth;
+    const barWidth = Math.max(1, slotWidth * 0.84);
     const xAt = index => left + slotWidth * index + slotWidth / 2;
     const yAt = value => bottom - (value / axisMax) * (bottom - top);
     const grid = [0,1,2,3,4].map(i => {
       const y = top + i * (bottom-top) / 4;
       const value = Math.round(axisMax * (4-i) / 4);
-      return '<path d="M'+left+' '+y.toFixed(1)+'H'+right+'" stroke="rgba(150,160,180,.18)" stroke-width="1"/><text x="52" y="'+(y+4).toFixed(1)+'" fill="currentColor" opacity=".55" font-size="11" text-anchor="end">'+number(value)+'</text>';
+      return '<path d="M'+left.toFixed(1)+' '+y.toFixed(1)+'H'+right.toFixed(1)+'" stroke="rgba(150,160,180,.18)" stroke-width="1"/><text x="'+(left-12).toFixed(1)+'" y="'+(y+4).toFixed(1)+'" fill="currentColor" opacity=".55" font-size="11" text-anchor="end">'+number(value)+'</text>';
     }).join("");
     const bars = values.map((value,index) => {
       const x = xAt(index) - barWidth/2, y = yAt(value), height = Math.max(1,bottom-y);
