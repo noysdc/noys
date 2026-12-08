@@ -301,7 +301,7 @@ export function distributionDashboard() {
     const data=await req("/admin/api/social/draft",{method:"POST",body:JSON.stringify({kind:selected.kind,url:selected.url,format:"single",platform})});
     $("dist-text").value=data.draft.text||"";
    }else if(platform==="telegram"){
-    $("dist-text").value=[selected.title,selected.description,"ادامه در نویز: "+selected.url].filter(Boolean).join("\n\n");
+    $("dist-text").value=[selected.title,selected.description,"ادامه در نویز: "+selected.url].filter(Boolean).join("\\n\\n");
    }else if(platform==="newsletter"){
     $("dist-text").value="موضوع: "+selected.title+"\\n\\n"+(selected.description||"")+"\\n\\nادامه مطلب: "+selected.url;
    }else{
