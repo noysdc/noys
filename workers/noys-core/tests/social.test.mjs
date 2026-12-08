@@ -112,10 +112,12 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.ok(start >= 0 && end > start);
   const script = page.script.slice(start + 8, end);
   assert.doesNotThrow(() => new Script(script));
-  assert.match(page.content, /Threads · حداکثر ۵۰۰ نویسه/);
-  assert.match(page.content, /X · حداکثر ۲۸۰ واحد وزنی/);
-  assert.match(page.content, /Instagram · کپشن حداکثر ۲۲۰۰ نویسه/);
+  assert.match(page.content, /<option value="threads">Threads<\/option>/);
+  assert.match(page.content, /<option value="x">X<\/option>/);
+  assert.doesNotMatch(page.content, /Instagram|حداکثر|رایگان/);
   assert.match(page.content, /social-post-count/);
+  assert.doesNotMatch(page.content, /id="social-series-options" hidden/);
+  assert.match(page.script, /postCount\.disabled=format\.value!==\"series\"/);
   assert.match(page.content, /value="20"/);
   assert.match(page.content, /social-include-link/);
   assert.match(page.script, /copy\.addEventListener\("click",\(\)=>copyValue\(area\.value,index\)\)/);
