@@ -2455,7 +2455,8 @@ export default {
         return json({ error: String(error?.message || "ارسال انجام نشد.").slice(0, 300) }, 400);
       }
     }
-    if(path.startsWith("/admin/api/ads/"))return adminAdsApi(request,env,path);\n    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
+    if(path.startsWith("/admin/api/ads/"))return adminAdsApi(request,env,path);
+    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
     if (path === "/admin/api/analytics/ads-export" && request.method === "GET") return analyticsCsvExport(request, env, "ads");
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
