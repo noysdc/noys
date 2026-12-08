@@ -14,7 +14,7 @@ test("removes a duplicate body h1 and uses the following h2 as subtitle", () => 
   });
   assert.equal(result.subtitle, "داستان زنی که مسیر پرونده را تغییر داد");
   assert.doesNotMatch(result.bodyHtml, /<h1>|داستان زنی که/);
-  assert.match(result.bodyHtml, /<p>این پاراگراف آغاز روایت است<\/p>/);
+  assert.match(result.bodyHtml, /<p>این پاراگراف آغاز روایت است\.<\/p>/);
 });
 
 test("preserves paragraph, heading, list, quote and inline formatting as HTML", () => {
@@ -39,7 +39,7 @@ test("keeps an editorial note at the beginning without mixing it into narrative 
   });
   assert.equal(result.hasEditorialNote, true);
   assert.ok(result.bodyHtml.startsWith(note));
-  assert.match(result.bodyHtml, /<p>شروع روایت<\/p>/);
+  assert.match(result.bodyHtml, /<p>شروع روایت\.<\/p>/);
 });
 
 test("stops before source and bibliography sections", () => {
