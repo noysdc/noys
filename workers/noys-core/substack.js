@@ -153,13 +153,32 @@ export function parseSubstackFeed(xml){
  const items=String(xml||"").match(/<item\b[\s\S]*?<\/item>/gi)||[];
  return items.slice(0,30).map(x=>({title:text(tag(x,"title")),url:urlSafe(text(tag(x,"link"))),published_at:text(tag(x,"pubDate"))})).filter(x=>x.title&&x.url);
 }
-export function generatedHtml(item){
+const PODCAST_STOPWORDS=new Set(["نویز","پادکست","اپیزود","قسمت","داستان","پرونده","واقعی","روایت","یک","از","در","با","برای","به","و","the","and","episode","noys","case","story"]);
+function podcastTerms(value){
+ return new Set(briefNormalize(value).replace(/[^\\p{L}\\p{N}]+/gu," ").split(" ").filter(x=>x.length>=3&&!PODCAST_STOPWORDS.has(x)));
+}
+export function findRelatedPodcastEpisode(item={},episodes=[]){
+ const articleTerms=podcastTerms([item.title,item.summary,item.excerpt].filter(Boolean).join(" "));
+ let best=null,bestScore=1,tied=false;
+ for(const episode of episodes){
+  const episodeTerms=podcastTerms([episode.title,episode.summary,episode.excerpt].filter(Boolean).join(" "));
+  let score=0;
+  for(const term of episodeTerms)if(articleTerms.has(term))score++;
+  if(score>bestScore){best=episode;bestScore=score;tied=false}
+  else if(score===bestScore&&score>1)tied=true;
+ }
+ return best&&!tied?best:null;
+}
+export function generatedHtml(item,episodes=[]){
  const brief=buildSubstackBrief(item);
  const body=brief.bodyHtml||(item.excerpt?"<p>"+esc(item.excerpt)+"</p>":"");
+ const related=findRelatedPodcastEpisode(item,episodes);
+ const podcastUrl=related?urlSafe(related.url,true):ORIGIN+"/podcast/";
+ const podcastLabel=related?"شنیدن اپیزود مرتبط: "+related.title:"شنیدن همه اپیزودهای پادکست نویز در سایت";
  return "<h2>"+esc(item.title)+"</h2>"+body+
  "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. روایت کامل و منابع را در سایت نویز بخوانید و برای شنیدن روایت صوتی، پادکست نویز را دنبال کنید.</p>"+
  '<p><a href="'+esc(item.url)+'">خواندن پرونده کامل در وب‌سایت نویز</a></p>'+
- '<p><a href="https://castbox.fm/ch/7361321">شنیدن پادکست نویز در کست‌باکس</a></p>';
+ '<p><a href="'+esc(podcastUrl)+'">'+esc(podcastLabel)+'</a></p>';
 }
 async function articleCover(url){
  try{
@@ -179,15 +198,28 @@ async function articleCover(url){
   return "";
  }catch(_){return ""}
 }
-async function articles(){
+export function parsePodcastEpisodes(xml){
+ const entries=String(xml||"").match(/<entry\\b[\\s\\S]*?<\\/entry>/gi)||[],out=[];
+ for(const e of entries.slice(0,80)){
+  const cats=[...e.matchAll(/<category\\b[^>]*\\bterm=["']([^"']+)["'][^>]*\\/?>/gi)].map(x=>decode(x[1]).toLowerCase());
+  if(!cats.includes("podcast"))continue;
+  const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\\b(?=[^>]*\\brel=["']alternate["'])[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?>/i)||e.match(/<link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?>/i);
+  const url=urlSafe(decode(lm?lm[1]:id),true);if(!title||!url)continue;
+  const summaryHtml=decode(tag(e,"summary")),contentHtml=decode(tag(e,"content"));
+  out.push({title:title.slice(0,240),url,summary:text(summaryHtml).slice(0,1200),excerpt:text(contentHtml).slice(0,1800)});
+ }
+ return out;
+}
+async function siteContent(){
  const r=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Substack-Drafts/1.0"}});
  if(!r.ok)throw new Error("فید سایت نویز در دسترس نیست (HTTP "+r.status+").");
- return parseNoysFeed(await r.text());
+ const xml=await r.text();
+ return {articles:parseNoysFeed(xml),podcastEpisodes:parsePodcastEpisodes(xml)};
 }
-async function insertDraft(env,item,now,automatic){
+async function insertDraft(env,item,now,automatic,episodes=[]){
  const cover=item.image||await articleCover(item.url);
  await env.DB.prepare("INSERT INTO substack_drafts (title,subtitle,body_html,cover_image,source_url,source_title,status,auto_generated,created_at,updated_at) VALUES(?,?,?,?,?,?,'draft',?,?,?)")
- .bind(item.title,buildSubstackBrief(item).subtitle,generatedHtml(item),cover||null,item.url,item.title,automatic?1:0,now,now).run();
+ .bind(item.title,buildSubstackBrief(item).subtitle,generatedHtml(item,episodes),cover||null,item.url,item.title,automatic?1:0,now,now).run();
  return env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=?").bind(item.url).first();
 }
 export async function createSubstackAutoDraft(env,options={}){
@@ -195,9 +227,9 @@ export async function createSubstackAutoDraft(env,options={}){
  const now=Number(options.now||Math.floor(Date.now()/1000));
  const last=await env.DB.prepare("SELECT MAX(created_at) AS latest FROM substack_drafts WHERE auto_generated=1").first();
  if(!options.force&&Number(last&&last.latest||0)&&now-Number(last.latest)<INTERVAL)return{skipped:"cadence_not_due",next_at:Number(last.latest)+INTERVAL};
- const feed=await articles();
- for(const item of feed){const old=await env.DB.prepare("SELECT id FROM substack_drafts WHERE source_url=? LIMIT 1").bind(item.url).first();if(old)continue;
-  const draft=await insertDraft(env,item,now,true);return{created:true,id:draft&&draft.id||null,title:item.title,source_url:item.url,created_at:now};}
+ const site=await siteContent();
+ for(const item of site.articles){const old=await env.DB.prepare("SELECT id FROM substack_drafts WHERE source_url=? LIMIT 1").bind(item.url).first();if(old)continue;
+  const draft=await insertDraft(env,item,now,true,site.podcastEpisodes);return{created:true,id:draft&&draft.id||null,title:item.title,source_url:item.url,created_at:now};}
  return{skipped:"no_new_article"};
 }
 export async function handleSubstackApi(request,env,path){
@@ -213,7 +245,7 @@ export async function handleSubstackApi(request,env,path){
  const origin=request.headers.get("origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"درخواست نامعتبر است."},403);
  let body;try{body=await request.json()}catch(_){return json({error:"بدنه درخواست معتبر نیست."},400)}
  if(path==="/admin/api/substack/generate"){
-  try{for(const item of await articles()){const old=await env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=? LIMIT 1").bind(item.url).first();if(old)continue;return json({ok:true,draft:await insertDraft(env,item,Math.floor(Date.now()/1000),false)})}
+  try{const site=await siteContent();for(const item of site.articles){const old=await env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=? LIMIT 1").bind(item.url).first();if(old)continue;return json({ok:true,draft:await insertDraft(env,item,Math.floor(Date.now()/1000),false,site.podcastEpisodes)})}
    return json({error:"مقاله تازه‌ای برای ساخت پیش‌نویس پیدا نشد؛ مطالب قبلی تکرار نمی‌شوند."},409)}
   catch(e){return json({error:String(e.message||e).slice(0,240)},502)}
  }
