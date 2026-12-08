@@ -42,3 +42,31 @@ test("publication calendar renders and groups dates using the Persian Solar Hijr
   assert.match(page.script, /jalaliMonthDays/);
   assert.doesNotMatch(page.script, /fa-IR-u-ca-gregory/);
 });
+
+test("publication calendar includes real article and podcast publication dates", () => {
+  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({
+    title, subtitle, content, script
+  }));
+
+  assert.match(page.content, /مقاله و اپیزود منتشرشده/);
+  assert.match(page.content, /calendar-published-rows/);
+  assert.match(page.content, /آخرین انتشارهای ثبت‌شده/);
+  assert.match(page.script, /\/admin\/api\/distribution\/content/);
+  assert.match(page.script, /function buildEvents\(t,d,content\)/);
+  assert.match(page.script, /published:true/);
+  assert.match(page.script, /platform==="podcast"\?"پادکست":"سایت"/);
+  assert.match(page.script, /function renderPublishedTable\(content\)/);
+  assert.match(page.script, /Date\.parse\(String\(item\.date\|\|""\)\)/);
+});
+
+test("published archive entries remain separate from future queue and Telegram forecasts", () => {
+  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({
+    title, subtitle, content, script
+  }));
+
+  assert.match(page.script, /renderCalendar\(\);renderTables\(t,d\);renderPublishedTable\(content\)/);
+  assert.match(page.script, /event\.published\?" published":""/);
+  assert.match(page.content, /cal-event\.published/);
+  assert.match(page.content, /cal-dot\.published/);
+  assert.match(page.content, /مطالب آرشیوی تلگرام خودکار بازنشر نمی‌شوند/);
+});
