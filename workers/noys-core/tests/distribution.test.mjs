@@ -102,7 +102,7 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
     assert.equal(JSON.parse(data.item.metrics_json).clicks, undefined);
   } finally { globalThis.fetch = originalFetch; }
 });
-test("distribution dashboard keeps manual publishing explicit and exposes all four destinations", () => {
+test("distribution dashboard keeps manual publishing explicit and exposes all five destinations", () => {
   const page = distributionDashboard();
   assert.match(page.content, /Threads/);
   assert.match(page.content, /value="x">X/);
