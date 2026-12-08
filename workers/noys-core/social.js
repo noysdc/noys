@@ -321,14 +321,25 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   const structure = format === "series"
     ? "دقیقاً " + count + " پست در آرایه posts بساز. پست اول قلاب روایی روشن داشته باشد، پست‌های میانی هرکدام یک نکته یا مرحله مستقل را پیش ببرند و پست آخر جمع‌بندی معنادار داشته باشد. بین پست‌ها تکرار و مقدمه‌چینی نکن. هر پست در نقطه طبیعی روایت تمام شود. شماره‌گذاری را ننویس؛ سامانه اضافه می‌کند."
     : "فقط یک متن در آرایه posts بساز. جمله اول باید مشخص و کنجکاوی‌برانگیز باشد، نه کلیشه‌ای.";
-  const threadTargets = format === "series" && platform === "threads" ? Array.from({length:count},(_,index)=>{const prefixLength=Array.from((index+1)+"/"+count+"\n").length;const suffixLength=index===count-1&&linkLine?Array.from("\n\n"+linkLine).length:0;return "پست "+(index+1)+": "+(450-prefixLength-suffixLength)+" تا "+(490-prefixLength-suffixLength)+" نویسه در بدنه";}).join("؛ ") : "";
+  const expected = format === "series" ? count : 1;
+  const instagramTail = "\n\nلینک در بیو.\n\n#NOYS #مستند #روایت_واقعی";
+  const bodyBudgets = Array.from({length:expected},(_,index)=>{
+    const prefix = format === "series" ? (index+1)+"/"+expected+"\n" : "";
+    const suffix = platform === "instagram" ? instagramTail : (index===expected-1&&linkLine ? "\n\n"+linkLine : "");
+    if(platform==="threads"){
+      const overhead=Array.from(prefix+suffix).length;
+      return "پست "+(index+1)+": "+(format==="series"?450-overhead:0)+" تا "+(500-overhead)+" نویسه در بدنه";
+    }
+    if(platform==="x")return "پست "+(index+1)+": حداکثر "+(280-xWeightedLength(prefix+suffix))+" واحد وزنی در بدنه";
+    return "کپشن: حداکثر "+(2200-Array.from(suffix).length)+" نویسه در بدنه";
+  }).join("؛ ");
   const prompt = [
     "محتوای زیر منبع اصلی و تنها مرجع factual است. متن فارسی طبیعی و خوش‌خوان برای مخاطب شبکه اجتماعی بنویس.",
     "لحن NOYS: فارسی گفتاریِ سنجیده، روایی و مستند؛ نه نثر کتابی، نه ترجمه‌زده، نه تیترهای کلیشه‌ای. از عبارت «تصور کن» استفاده نکن.",
     "هیچ نام، عدد، تاریخ، انگیزه، نقل‌قول یا جزئیاتی را که در منبع نیست اضافه نکن. اگر منبع چیزی را قطعی نمی‌داند، تو هم قطعی ننویس. اغراق، ادعای بی‌پشتوانه و تکرار ممنوع.",
     "متن را از نو برای شبکه اجتماعی بنویس؛ خلاصه‌برداری مکانیکی، بریدن پاراگراف‌ها یا چسباندن جمله‌های منبع قابل قبول نیست.",
     structure, limits,
-    threadTargets ? "محدوده دقیق طول بدنه هر پست، بدون شماره‌گذاری و بدون لینک: "+threadTargets+". این محدودیت را دقیق رعایت کن." : "",
+    "بودجه دقیق طول بدنه‌ها، بدون شماره‌گذاری و لینک: "+bodyBudgets+". این محدودیت‌ها را دقیق رعایت کن.",
     linkLine ? "لینک در انتهای آخرین پست افزوده می‌شود؛ آن را در متن تولیدی تکرار نکن." : "لینک مستقیم اضافه نکن.",
     "عنوان محتوا: " + item.title,
     "نوع محتوا: " + item.kind,
