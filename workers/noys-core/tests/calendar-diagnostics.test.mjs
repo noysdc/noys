@@ -68,5 +68,5 @@ test("published archive entries remain separate from future queue and Telegram f
   assert.match(page.script, /event\.published\?" published":""/);
   assert.match(page.content, /cal-event\.published/);
   assert.match(page.content, /cal-dot\.published/);
-  assert.match(page.content, /مطالب آرشیوی تلگرام خودکار بازنشر نمی‌شوند/);
+  assert.match(page.script, /مطالب آرشیوی تلگرام خودکار بازنشر نمی‌شوند/);
 });
