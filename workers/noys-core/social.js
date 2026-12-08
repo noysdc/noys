@@ -193,7 +193,7 @@ export function buildInstagramCaption(item) {
     series: "پرونده کامل و مقاله‌های این مجموعه در وب‌سایت NOYS در دسترس است."
   };
   const hashtags = ["#NOYS", "#مستند", "#روایت_واقعی", item.kind === "podcast" ? "#پادکست_فارسی" : "#داستان_واقعی"];
-  const text = [title, description, labels[item.kind] || labels.article, "لینک در بیو.", hashtags.join(" ")].filter(Boolean).join("\\n\\n");
+  const text = [title, description, labels[item.kind] || labels.article, "لینک در بیو.", hashtags.join(" ")].filter(Boolean).join("\n\n");
   const safeText = truncate(text, 2200);
   return { text: safeText, character_count: Array.from(safeText).length, limit: 2200 };
 }
