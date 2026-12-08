@@ -1,4 +1,4 @@
-import { buildSocialPost, buildInstagramCaption } from "./social.js";
+import { buildSocialPost, buildInstagramCaption, generateDistributionThreadsDraft } from "./social.js";
 const ORIGIN = "https://noysdc.ir";
 const PLATFORMS = new Set(["telegram", "threads", "x", "instagram", "substack", "newsletter"]);
 const KINDS = { article: "articles", podcast: "podcasts", series: "series" };
@@ -40,8 +40,24 @@ async function loadContent() {
   };
 }
 const AUTO_DESTINATIONS = ["telegram", "threads", "instagram", "newsletter"];
-function distributionDraft(item, platform) {
-  if (platform === "threads") return buildSocialPost(item).text;
+async function distributionDraft(item, platform, env) {
+  if (platform === "threads") {
+    try {
+      const draft = await generateDistributionThreadsDraft(item, env);
+      return draft.text;
+    } catch (error) {
+      // Keep discovery resilient when Gemini quota/network is unavailable.
+      // Never disguise a mechanical title+description concatenation as a
+      // finished Threads post; leave a clear, actionable queue placeholder.
+      const detail = String(error?.message || error || "خطای نامشخص").replace(/[\r\n\t]+/g, " ").slice(0, 220);
+      return [
+        "پیش‌نویس هوشمند Threads هنوز آماده نشده است.",
+        "برای ساخت متن، این محتوا را در پنل توزیع انتخاب کن و «تولید متن مقصد» را بزن.",
+        "علت: " + detail,
+        "منبع: " + item.url
+      ].join("\n\n");
+    }
+  }
   if (platform === "instagram") return buildInstagramCaption(item).text;
   if (platform === "newsletter") return ["موضوع: " + item.title, item.description, "ادامه مطلب: " + item.url].filter(Boolean).join("\n\n");
   return [item.title, item.description, "ادامه در نویز: " + item.url].filter(Boolean).join("\n\n");
@@ -71,7 +87,7 @@ export async function discoverNewDistributionContent(env) {
       if (seen) continue;
       for (const platform of AUTO_DESTINATIONS) {
         await env.DB.prepare("INSERT OR IGNORE INTO distribution_queue(source_kind,source_url,source_title,platform,status,content_text,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?,?)")
-          .bind(item.kind, item.url, item.title, platform, distributionDraft(item, platform), now, now).run();
+          .bind(item.kind, item.url, item.title, platform, await distributionDraft(item, platform, env), now, now).run();
         queued++;
       }
       await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,1)")
