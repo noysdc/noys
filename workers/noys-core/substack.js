@@ -80,7 +80,8 @@ function briefParseBlocks(input,baseUrl){
  for(const child of root.children)walk(child);flush();
  return blocks;
 }
-function briefIsSourceHeading(value){return /^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(String(value||"").replace(/\s+/g," ").trim())}\nfunction briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
+function briefIsSourceHeading(value){return /^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(String(value||"").replace(/\s+/g," ").trim())}
+function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
 function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
 function briefSentence(value,max=180){
  const s=String(value||"").trim();if(s.length<=max)return s;
