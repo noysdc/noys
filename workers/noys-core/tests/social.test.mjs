@@ -92,7 +92,7 @@ test("content and draft APIs read the public generated index", async () => {
     assert.equal(list.status, 200);
     assert.equal((await list.json()).content.articles.length, 1);
     const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "series" }) }), "/admin/api/social/draft");
-    assert.equal(draft.status, 200);
+    assert.equal(draft.status, 200, JSON.stringify(await draft.clone().json()));
     const series = await draft.json();
     assert.equal(series.format, "series");
     assert.ok(Array.isArray(series.draft.posts));
