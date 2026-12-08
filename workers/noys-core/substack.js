@@ -316,8 +316,7 @@ function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
   }
   const narrative=pieces.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
   return "<h2>"+esc(item.title)+"</h2>"+narrative+
-   '<p>این پیش‌نویس، معرفی اپیزود را برای انتشار در نشریه آماده می‌کند؛ برای شنیدن روایت کامل، اپیزود را در وب‌سایت نویز باز کن.</p>'+
-   '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>';
+   '<p>برای شنیدن روایت کامل، <a href="'+esc(item.url)+'">اپیزود را در وب‌سایت نویز بشنو</a>.</p>';
  }
  const narrative=paragraphs.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
  return "<h2>"+esc(item.title)+"</h2>"+narrative+
