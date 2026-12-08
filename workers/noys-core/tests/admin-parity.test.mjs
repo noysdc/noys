@@ -135,6 +135,10 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   const chartFormatter = source.slice(chartStart, chartEnd);
   assert.ok(chartFormatter.includes("en-US-u-ca-persian-nu-latn"));
   assert.ok(chartFormatter.includes("date.getUTCFullYear() !== year"));
+  assert.ok(source.includes('replace(/[0-9]/g'));
+  assert.ok(chartFormatter.includes('.slice(0, 10).split("-")'));
+  assert.ok(!chartFormatter.includes("\\d"));
+  assert.ok(!chartFormatter.includes("\\s"));
   const sampleDate = new Date(Date.UTC(2026, 11, 8, 12));
   const sampleParts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
     timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit"
