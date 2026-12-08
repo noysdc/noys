@@ -40,7 +40,7 @@ function weightedPlainLength(value) {
   const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
   const segments = segmenter ? Array.from(segmenter.segment(text), x => x.segment) : Array.from(text);
   for (const segment of segments) {
-    if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(segment)) { total += 2; continue; }
+    if (/\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u.test(segment)) { total += 2; continue; }
     for (const char of Array.from(segment)) {
       const cp = char.codePointAt(0);
       total += cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) ||
@@ -262,8 +262,8 @@ export function socialDashboard() {
   let content=null, activeItem=null, requestVersion=0, currentDraft=null;
   const labels={articles:"مقاله",podcasts:"اپیزود",series:"پرونده"}, number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
   function countX(value){
-    const text=String(value||"");let total=0,last=0;const urls=/https?:\/\/[^\s]+/giu;let match;
-    while((match=urls.exec(text))){let tail=match[0],punct="";while(/[.,!?،؛:؛)\]}»]+$/u.test(tail)){punct=tail.slice(-1)+punct;tail=tail.slice(0,-1)}
+    const text=String(value||"");let total=0,last=0;const urls=/https?:\\/\\/[^\\s]+/giu;let match;
+    while((match=urls.exec(text))){let tail=match[0],punct="";while(/[.,!?،؛:؛)\\]}»]+$/u.test(tail)){punct=tail.slice(-1)+punct;tail=tail.slice(0,-1)}
       total+=countPlain(text.slice(last,match.index))+23+countPlain(punct);last=match.index+match[0].length}
     return total+countPlain(text.slice(last));
   }
