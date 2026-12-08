@@ -690,7 +690,7 @@ function dashboardWithAnalytics() {
   const updated = document.getElementById('analytics-updated');
   const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const chartModes = document.getElementById('analytics-chart-modes');
-  let chartType = 'bar';
+  let chartType = 'line';
   function renderChart(items) {
     const rows = Array.isArray(items) ? items : [];
     const values = rows.map(item => Math.max(0, Number(item.views || 0)));
@@ -709,7 +709,7 @@ function dashboardWithAnalytics() {
       return '<path d="M'+left.toFixed(1)+' '+y.toFixed(1)+'H'+right.toFixed(1)+'" stroke="rgba(150,160,180,.18)" stroke-width="1"/><text x="'+(left-12).toFixed(1)+'" y="'+(y+4).toFixed(1)+'" fill="currentColor" opacity=".62" font-size="11" text-anchor="end">'+number(value)+'</text>';
     }).join("");
     const chartDateLabel = raw => {
-      const m=String(raw||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const m=String(raw||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
       if(!m)return String(raw||"").replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
       const d=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),12));
       return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"UTC",day:"numeric",month:"short"}).format(d);
@@ -738,7 +738,7 @@ function dashboardWithAnalytics() {
       return '<text x="'+xAt(i).toFixed(1)+'" y="211" fill="currentColor" opacity=".72" font-size="11" text-anchor="middle">'+safe(label)+'</text>';
     }).join("");
     const empty='<text x="470" y="112" fill="currentColor" opacity=".72" font-size="14" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
-    chart.setAttribute("viewBox","0 0 900 232");
+    chart.setAttribute("viewBox","0 0 900 270");
     chart.setAttribute("preserveAspectRatio","none");
     chart.setAttribute("role","img");
     chart.setAttribute("aria-label","نمودار فارسی روند روزانه بازدید");
