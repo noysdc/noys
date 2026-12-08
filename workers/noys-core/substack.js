@@ -109,7 +109,7 @@ export function buildSubstackBrief(item={}){
  if(subtitleHeading){const i=blocks.indexOf(subtitleHeading);if(i>=0)blocks.splice(i,1)}
  let editorial="";
  if(blocks[0]&&blocks[0].tag==="blockquote"&&/^یادداشت(?:\s|:|،)/.test(briefText(blocks[0]).trim())){
-  editorial=blocks.shift()&&briefRender(blocks[0]||{children:[]});
+  const note=blocks.shift();editorial=briefRender(note);
   // The note is kept separately from the narrative budget.
  }
  const selected=[];let used=0,stopped=false;
