@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Install jsdom for Substack clipboard tests
         run: npm install --prefix /tmp/noys-substack-test-deps --no-save --package-lock=false --ignore-scripts jsdom
+      - name: Check Worker JavaScript syntax
+        run: node --check workers/noys-core/worker.js
       - name: Run NOYS Core Worker tests
         env:
           JSDOM_PATH: /tmp/noys-substack-test-deps/node_modules/jsdom/lib/api.js
