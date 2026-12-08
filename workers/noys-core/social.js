@@ -183,7 +183,7 @@ export function buildSocialThread(item) {
   return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500 };
 }
 async function loadContent() {
-  const r = await fetch(INDEX_URL, { headers: { accept: "application/json", "user-agent": "NOYS-Social-Panel/1.0" }, redirect: "error", cache: "no-store" });
+  const r = await fetch(INDEX_URL, { headers: { accept: "application/json", "user-agent": "NOYS-Social-Panel/1.0" }, redirect: "follow", cache: "no-store" });
   if (!r.ok) throw new Error("فهرست محتوای سایت در دسترس نیست (HTTP " + r.status + ").");
   return sanitizeSocialContent(await r.json());
 }
