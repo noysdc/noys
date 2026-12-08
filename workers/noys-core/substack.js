@@ -85,7 +85,14 @@ function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u
 function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
 function briefEnsureParagraphs(blocks){
  const paragraphs=blocks.filter(block=>block.tag==="p");
- if(paragraphs.length>=2)return blocks;
+ if(paragraphs.length>=2){
+  let count=0;const result=[];
+  for(const block of blocks){
+   if(block.tag==="p"&&++count>3)break;
+   result.push(block);
+  }
+  return result;
+ }
  if(paragraphs.length!==1)return blocks;
  const source=briefText(paragraphs[0]).replace(/\s+/g," ").trim();
  if(source.length<320)return blocks;
@@ -161,7 +168,12 @@ export function buildSubstackBrief(item={}){
  }
  const bodyParts=[];
  if(editorial)bodyParts.push(editorial);
- bodyParts.push(...briefEnsureParagraphs(selected).map(briefRender));
+ const narrativeBlocks=briefEnsureParagraphs(selected);
+ const narrativeParagraphs=narrativeBlocks.filter(block=>block.tag==="p");
+ if(narrativeParagraphs.length<2&&summary&&briefNormalize(summary)!==briefNormalize(narrativeParagraphs.map(briefText).join(" "))){
+  narrativeBlocks.push({type:"element",rawTag:"p",tag:"p",children:[{type:"text",value:summary}]});
+ }
+ bodyParts.push(...narrativeBlocks.map(briefRender));
  return {subtitle,bodyHtml:bodyParts.join(""),excerptText:[editorial?briefPlain(editorial):"",...selected.map(briefText)].filter(Boolean).join("\n\n"),characters:used,hasEditorialNote:Boolean(editorial),stoppedAtSources:stopped};
 }
 
@@ -305,8 +317,7 @@ function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
   const narrative=pieces.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
   return "<h2>"+esc(item.title)+"</h2>"+narrative+
    '<p>این پیش‌نویس، معرفی اپیزود را برای انتشار در نشریه آماده می‌کند؛ برای شنیدن روایت کامل، اپیزود را در وب‌سایت نویز باز کن.</p>'+
-   '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>'+
-   '<p>برای دنبال‌کردن روایت‌های صوتی دیگر، به <a href="'+esc(ORIGIN+"/podcast/")+'">صفحه پادکست نویز</a> سر بزن.</p>';
+   '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>';
  }
  const narrative=paragraphs.slice(0,3).map(value=>"<p>"+esc(value)+"</p>").join("");
  return "<h2>"+esc(item.title)+"</h2>"+narrative+
