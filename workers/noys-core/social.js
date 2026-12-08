@@ -249,6 +249,7 @@ export async function handleSocialApi(request, path) {
       const platform = String(body?.platform || "threads");
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
+      if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
       const options = {
         postCount: Number(body?.post_count || 5),
         includeLink: body?.include_link === true
@@ -386,7 +387,15 @@ export function socialDashboard() {
     openButton.textContent=platform.value==="x"?"رفتن به X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
     if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
   }
-  platform.addEventListener("change",()=>{updatePlatformLabels();regenerate()});
+  platform.addEventListener("change",()=>{
+    const seriesOption=Array.from(format.options).find(option=>option.value==="series");
+    if(seriesOption)seriesOption.disabled=platform.value==="instagram";
+    if(platform.value==="instagram"&&format.value==="series")format.value="single";
+    seriesOptions.hidden=format.value!=="series";
+    updatePlatformLabels();regenerate()
+  });
+  const seriesOption=Array.from(format.options).find(option=>option.value==="series");
+  if(seriesOption)seriesOption.disabled=platform.value==="instagram";
   updatePlatformLabels();
   postCount.addEventListener("change",regenerate);
   includeLink.addEventListener("change",regenerate);
