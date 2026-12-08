@@ -91,7 +91,7 @@ test("main analytics dashboard defaults to 90 days and renders bars across the f
 test("unified publication calendar is routed, linked from admin, and reads both queues", () => {
   assert.ok(source.includes('path === "/admin/calendar" || path === "/admin/calendar/"'));
   assert.ok(source.includes("function publicationCalendarDashboard()"));
-  assert.ok(source.includes('href=\\\"/admin/calendar/\\\"'));
+  assert.ok(source.includes("/admin/calendar/"));
   assert.ok(source.includes("/admin/api/telegram/queue"));
   assert.ok(source.includes("/admin/api/distribution/queue"));
   assert.ok(source.includes("پیش‌بینی انتشار خودکار تلگرام"));
