@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSubstackBrief } from "../substack.js";
+import { buildSubstackBrief, generatedHtml, parseNoysFeed } from "../substack.js";
 
-const URL = "https://noysdc.ir/ پرونده/".replace(" ", "");
-const textOf = html => html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&");
 
 test("removes a duplicate body h1 and uses the following h2 as subtitle", () => {
   const result = buildSubstackBrief({
@@ -88,4 +86,38 @@ test("keeps external HTTPS links but drops unsafe and malformed links", () => {
   assert.match(result.bodyHtml, /href="https:\/\/example\.org\/a"/);
   assert.doesNotMatch(result.bodyHtml, /javascript:|http:\/\/example/);
   assert.match(result.bodyHtml, />ناامن<\/a>/);
+});
+
+test("parses full Atom HTML and summary without flattening the article", () => {
+  const xml = `<feed><entry>
+    <title>پرونده آزمایشی</title>
+    <id>https://noysdc.ir/test-story/</id>
+    <link rel="alternate" href="https://noysdc.ir/test-story/" />
+    <summary type="html"><![CDATA[<p>یک خلاصه کوتاه.</p>]]></summary>
+    <content type="html"><![CDATA[<h1>پرونده آزمایشی</h1><h2>زیرعنوان روایی</h2><p>پاراگراف اول با <strong>تأکید</strong>.</p><h2>بخش بعدی</h2><p>پاراگراف دوم.</p>]]></content>
+  </entry></feed>`;
+  const [item] = parseNoysFeed(xml);
+  assert.equal(item.title, "پرونده آزمایشی");
+  assert.equal(item.summary, "یک خلاصه کوتاه.");
+  assert.match(item.contentHtml, /<h2>زیرعنوان روایی<\\/h2>/);
+  const brief = buildSubstackBrief(item);
+  assert.equal(brief.subtitle, "زیرعنوان روایی");
+  assert.match(brief.bodyHtml, /<p>پاراگراف اول با <strong>تأکید<\\/strong><\\/p>/);
+  assert.match(brief.bodyHtml, /<h2>بخش بعدی<\\/h2>/);
+});
+
+test("generated Substack draft uses structured teaser and retains the canonical article link", () => {
+  const item = {
+    title: "پرونده آزمایشی",
+    url: "https://noysdc.ir/test-story/",
+    summary: "خلاصه پرونده.",
+    contentHtml: "<h1>پرونده آزمایشی</h1><h2>زیرعنوان</h2><p>پاراگراف اول.</p><ul><li>نکته یک</li><li>نکته دو</li></ul>"
+  };
+  const html = generatedHtml(item);
+  assert.match(html, /<h2>پرونده آزمایشی<\\/h2>/);
+  assert.match(html, /<h2>زیرعنوان<\\/h2>/);
+  assert.match(html, /<p>پاراگراف اول\\.<\\/p>/);
+  assert.match(html, /<ul><li>نکته یک<\\/li><li>نکته دو<\\/li><\\/ul>/);
+  assert.match(html, /href="https:\\/\\/noysdc\\.ir\\/test-story\\/"/);
+  assert.doesNotMatch(html, /<br>/);
 });
