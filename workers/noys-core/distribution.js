@@ -231,7 +231,7 @@ export function distributionDashboard() {
     <button class="btn" id="dist-copy" type="button" disabled>کپی متن</button>
     <button class="btn primary" id="dist-save" type="button" disabled>ذخیره در صف توزیع</button>
    </div>
-   <div class="dist-status" id="dist-work-status" role="status">انتشار شبکه‌های اجتماعی همچنان دستی است؛ زمان‌بندی در این صف یادآوری است، نه انتشار خودکار.</div>
+   <div class="dist-status" id="dist-work-status" role="status">محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد؛ انتشار شبکه‌های اجتماعی همچنان دستی است و زمان‌بندی فقط یادآور است.</div>
   </div>
  </div>
 </section>
