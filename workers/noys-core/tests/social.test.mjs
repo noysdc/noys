@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { Script } from "node:vm";
+import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, xWeightedLength, handleSocialApi, sanitizeSocialContent, socialDashboard } from "../social.js";
+
+test("normalizes article, podcast and series lists and rejects external links", () => {
+  const data = sanitizeSocialContent({
+    articles: [{ title: "مقاله معتبر", url: "https://noysdc.ir/story/" }, { title: "لینک بیرونی", url: "https://example.com/" }],
+    podcasts: [{ title: "اپیزود", url: "https://noysdc.ir/podcast/episode/" }],
+    series: [{ title: "پرونده", url: "https://noysdc.ir/series/case/", article_count: 7 }]
+  });
+  assert.equal(data.articles.length, 1);
+  assert.equal(data.podcasts[0].kind, "podcast");
+  assert.equal(data.series[0].article_count, 7);
+});
+
+test("builds one Threads post with a canonical NOYS link within 500 characters", () => {
+  const draft = buildSocialPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی.", url: "https://noysdc.ir/story/" });
+  assert.match(draft.text, /عنوان یک مقاله مستند/);
+  assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
+  assert.ok(draft.character_count <= 500);
+});
+
+test("builds a numbered multi-post Threads series with each post within 500 characters", () => {
+  const description = Array.from({ length: 16 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const draft = buildSocialThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
+  assert.ok(draft.posts.length > 1);
+  assert.ok(draft.posts.every(post => post.character_count <= 500));
+  assert.ok(draft.posts[0].text.startsWith("1/"));
+  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
+});
+
+test("counts X links as 23 weighted units and emoji/CJK as two", () => {
+  assert.equal(xWeightedLength("https://noysdc.ir/story/"), 23);
+  assert.equal(xWeightedLength("فارسی"), 5);
+  assert.equal(xWeightedLength("😀"), 2);
+  assert.equal(xWeightedLength("中"), 2);
+});
+
+test("builds a free-tier X post within 280 weighted units", () => {
+  const draft = buildXPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی. ".repeat(12), url: "https://noysdc.ir/story/" });
+  assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
+  assert.ok(draft.character_count <= 280);
+  assert.equal(draft.limit, 280);
+  assert.equal(draft.count_type, "weighted");
+});
+
+test("builds a numbered X series with every post within 280 weighted units", () => {
+  const description = Array.from({ length: 24 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const draft = buildXThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
+  assert.ok(draft.posts.length > 1);
+  assert.ok(draft.posts.every(post => post.character_count <= 280));
+  assert.ok(draft.posts.every(post => post.count_type === "weighted"));
+  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
+});
+
+test("rejects content without a canonical NOYS URL", () => {
+  assert.throws(() => buildSocialPost({ kind: "article", title: "عنوان", url: "https://example.com/" }));
+});
+
+test("content and draft APIs read the public generated index", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    assert.equal(url, "https://noysdc.ir/social-content.json");
+    return new Response(JSON.stringify({ articles: [{ title: "مقاله", description: "توضیح", url: "https://noysdc.ir/story/" }], podcasts: [], series: [] }), { status: 200 });
+  };
+  try {
+    const list = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/content"), "/admin/api/social/content");
+    assert.equal(list.status, 200);
+    assert.equal((await list.json()).content.articles.length, 1);
+    const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "series" }) }), "/admin/api/social/draft");
+    assert.equal(draft.status, 200);
+    const series = await draft.json();
+    assert.equal(series.format, "series");
+    assert.ok(Array.isArray(series.draft.posts));
+    const xDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "x" }) }), "/admin/api/social/draft");
+    assert.equal(xDraft.status, 200);
+    const xResult = await xDraft.json();
+    assert.equal(xResult.platform, "x");
+    assert.equal(xResult.draft.limit, 280);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("social dashboard script parses and exposes platform-specific limits", () => {
+  const page = socialDashboard();
+  const start = page.script.indexOf("<script>");
+  const end = page.script.lastIndexOf("</script>");
+  assert.ok(start >= 0 && end > start);
+  const script = page.script.slice(start + 8, end);
+  assert.doesNotThrow(() => new Script(script));
+  assert.match(page.content, /Threads · رایگان · حداکثر ۵۰۰ نویسه/);
+  assert.match(page.content, /X · رایگان · حداکثر ۲۸۰ واحد وزنی/);
+});
+
+test("social routes are additive and protected by the existing admin session gate", () => {
+  const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  const social = readFileSync(new URL("../social.js", import.meta.url), "utf8");
+  assert.ok(source.includes('path.startsWith("/admin/api/social/")'));
+  assert.ok(social.includes('path === "/admin/api/social/content"'));
+  assert.ok(source.includes("شبکه‌های اجتماعی") && source.includes("/admin/social/"));
+  const gate = source.lastIndexOf("const session = await currentSession(request, env)");
+  const route = source.indexOf('path.startsWith("/admin/api/social/")');
+  assert.ok(gate >= 0 && route > gate);
+});
