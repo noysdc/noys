@@ -56,26 +56,23 @@ test("manual publishing can explicitly resend an already-sent link without chang
   assert.ok(source.includes("force_resend_destinations:[...(document.getElementById('telegram-force-resend-channel').checked?['channel']:[]),...(document.getElementById('telegram-force-resend-group').checked?['group']:[])]"));
 });
 
-test("analytics dashboard offers Persian YouTube-style chart modes with NOYS colors", () => {
+test("analytics dashboard provides three distinct data-driven chart views", () => {
   const start = source.indexOf("function renderChart(items) {");
   const end = source.indexOf("async function load() {", start);
   assert.ok(start >= 0 && end > start, "analytics chart renderer must exist");
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes('chartType === "bar"'));
-  assert.ok(renderer.includes('chartType === "area"'));
-  assert.ok(renderer.includes("<rect x="));
-  assert.ok(renderer.includes('const blue = "#3ea6ff", cyan = "#00c6d7"'));
-  assert.ok(renderer.includes("stop-color"));
-  assert.ok(renderer.includes("chartType === \"area\""));
-  assert.ok(renderer.includes("noys-chart-area"));
-  assert.ok(renderer.includes("noys-chart-bars"));
-  assert.ok(renderer.includes("<title>"));
-  assert.ok(source.includes(String.raw`data-chart-type=\"bar\"`));
-  assert.ok(source.includes(String.raw`data-chart-type=\"line\"`));
-  assert.ok(source.includes(String.raw`data-chart-type=\"area\"`));
-  assert.ok(source.includes(">ستونی</button>") && source.includes(">خطی</button>") && source.includes(">سطحی</button>"));
+  assert.ok(renderer.includes('chartType === "donut"'));
+  assert.ok(renderer.includes('chartType === "horizontal"'));
+  assert.ok(renderer.includes('chartType === "line"'));
+  assert.ok(renderer.includes("latestOverview?.sources"));
+  assert.ok(renderer.includes("latestOverview?.top_pages"));
+  assert.ok(renderer.includes("noys-chart-line"));
+  assert.ok(renderer.includes("en-US-u-ca-persian-nu-latn"));
+  for (const type of ["line", "donut", "horizontal"]) assert.ok(source.includes('data-chart-type=\\\\"' + type + '\\\\"'));
+  for (const label of ["روند زمانی", "سهم منابع", "صفحات برتر"]) assert.ok(source.includes(">"+label+"</button>"));
+  assert.ok(source.includes('id=\\\\"analytics-chart-heading\\\\"'));
+  assert.ok(source.includes('id=\\\\"analytics-chart-description\\\\"'));
 });
-
 test("daily analytics returns one zero-filled calendar slot per selected day", () => {
   const start = source.indexOf("async function analyticsOverview(request, env)");
   const end = source.indexOf("function adsMonthBounds", start);
@@ -88,19 +85,17 @@ test("daily analytics returns one zero-filled calendar slot per selected day", (
   assert.ok(handler.includes("occurred_at>=? AND occurred_at<?"));
 });
 
-test("main analytics dashboard defaults to 90 days and renders bars across the full plot width", () => {
+test("main analytics dashboard defaults to 90 days and uses the redesigned responsive chart card", () => {
   assert.ok(source.includes('<option value="90" selected>۹۰ روز گذشته</option>'));
   const start = source.indexOf("function renderChart(items) {");
   const end = source.indexOf("async function load() {", start);
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes("plotWidth = 800;"));
   assert.ok(renderer.includes('viewBox","0 0 930 280'));
-  assert.ok(renderer.includes('y="254"'));
+  assert.ok(renderer.includes('y="244"'));
   assert.ok(source.includes(".chart-card .chart{height:300px!important"));
-  assert.ok(source.includes(".chart-card .chart-modes button.active{background:#263d51!important"));
-  assert.ok(renderer.includes('if (chartType === "bar")'));
+  assert.ok(source.includes("rgba(151,181,210,.16)"));
+  assert.ok(renderer.includes('chartType === "horizontal"'));
 });
-
 test("unified publication calendar is routed, linked from admin, and reads both queues", () => {
   assert.ok(source.includes('path === "/admin/calendar" || path === "/admin/calendar/"'));
   assert.ok(source.includes("function publicationCalendarDashboard()"));
@@ -159,14 +154,13 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   assert.ok(source.includes("validAdDate(start)"));
 });
 
-test("contact inbox navigation links are styled as admin buttons", () => {
+test("contact inbox header keeps only the return-to-dashboard link", () => {
   assert.ok(source.includes("<nav class='header-links'>"));
-  for (const label of ["بازگشت به پنل", "صف انتشار", "سلامت سرویس‌ها"]) {
-    assert.ok(source.includes("<a class='btn' href=") && source.includes(">"+label+"</a>"));
-  }
+  assert.ok(source.includes("<a class='btn' href='/admin/'>بازگشت به پنل</a>"));
+  assert.ok(!source.includes("<a class='btn' href='/admin/queue/'>صف انتشار</a>"));
+  assert.ok(!source.includes("<a class='btn' href='/admin/health/'>سلامت سرویس‌ها</a>"));
   assert.ok(source.includes(".header-links a.btn{display:inline-flex"));
 });
-
 
 test("comments moderation page does not render a duplicate admin navigation menu", () => {
   const start = source.indexOf("function adminPage() {");
