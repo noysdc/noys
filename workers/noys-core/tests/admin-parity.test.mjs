@@ -66,11 +66,11 @@ test("analytics dashboard offers Persian YouTube-style chart modes with NOYS col
   assert.ok(renderer.includes("<rect x="));
   assert.ok(renderer.includes('stroke="#fff200"'));
   assert.ok(renderer.includes("<title>"));
-  assert.ok(source.includes('data-chart-type="bar"'));
-  assert.ok(source.includes('data-chart-type="line"'));
-  assert.ok(source.includes('data-chart-type="area"'));
+  assert.ok(source.includes(String.raw`data-chart-type=\"bar\"`));
+  assert.ok(source.includes(String.raw`data-chart-type=\"line\"`));
+  assert.ok(source.includes(String.raw`data-chart-type=\"area\"`));
   assert.ok(source.includes(">ستونی</button>") && source.includes(">خطی</button>") && source.includes(">سطحی</button>"));
-});;
+});
 
 test("daily analytics returns one zero-filled calendar slot per selected day", () => {
   const start = source.indexOf("async function analyticsOverview(request, env)");
