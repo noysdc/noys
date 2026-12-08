@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSubstackBrief, generatedHtml, parseNoysFeed } from "../substack.js";
+import { buildSubstackBrief, generatedHtml, parseNoysFeed, createSubstackAutoDraft } from "../substack.js";
 
 
 test("removes a duplicate body h1 and uses the following h2 as subtitle", () => {
@@ -120,4 +120,32 @@ test("generated Substack draft uses structured teaser and retains the canonical 
   assert.match(html, /<ul><li>نکته یک<\/li><li>نکته دو<\/li><\/ul>/);
   assert.match(html, /href="https:\/\/noysdc\.ir\/test-story\/"/);
   assert.doesNotMatch(html, /<br>/);
+});
+
+test("automatic draft persistence stores the generated subtitle and structured body", async () => {
+  const inserted = [];
+  const feed = `<feed><entry>
+    <title>پرونده زمان‌بندی</title>
+    <id>https://noysdc.ir/scheduled-story/</id>
+    <link rel="alternate" href="https://noysdc.ir/scheduled-story/" />
+    <content type="html"><![CDATA[<h1>پرونده زمان‌بندی</h1><h2>زیرعنوان خودکار</h2><p>متن <strong>قالب‌بندی‌شده</strong>.</p><img src="https://noysdc.ir/assets/cover.webp" />]]></content>
+  </entry></feed>`;
+  const env = { DB: { prepare(sql) {
+    if (sql.startsWith("SELECT MAX")) return { async first() { return { latest: 0 }; } };
+    if (sql.startsWith("SELECT id FROM substack_drafts")) return { bind() { return this; }, async first() { return null; } };
+    if (sql.startsWith("INSERT INTO substack_drafts")) return { bind(...args) { inserted.push(...args); return this; }, async run() { return {}; } };
+    if (sql.startsWith("SELECT * FROM substack_drafts")) return { bind() { return this; }, async first() { return { id: 12 }; } };
+    throw new Error("Unexpected SQL: " + sql);
+  } } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(feed, { headers: { "content-type": "application/atom+xml" } });
+  try {
+    const result = await createSubstackAutoDraft(env, { now: 2000000000, force: true });
+    assert.equal(result.created, true);
+    assert.equal(inserted[0], "پرونده زمان‌بندی");
+    assert.equal(inserted[1], "زیرعنوان خودکار");
+    assert.match(inserted[2], /<strong>قالب‌بندی‌شده<\\/strong>/);
+    assert.match(inserted[2], /href="https:\\/\\/noysdc\\.ir\\/scheduled-story\\/"/);
+    assert.equal(inserted[3], "https://noysdc.ir/assets/cover.webp");
+  } finally { globalThis.fetch = originalFetch; }
 });
