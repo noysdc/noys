@@ -33,7 +33,7 @@ test("Threads posts omit links by default and include them only when requested",
 });
 
 test("builds Threads series with 450–490 characters per post", () => {
-  const description=Array.from({length:90},(_,i)=>"بخش "+(i+1)+" از روایت درباره یک ماجرای واقعی و جزئیات مهم آن که در این بخش با اطلاعات مستند و زمینه تاریخی توضیح داده می‌شود.").join(" ");
+  const description=Array.from({length:20},(_,i)=>"بخش "+(i+1)+" از روایت درباره یک ماجرای واقعی و جزئیات مهم آن که در این بخش با اطلاعات مستند و زمینه تاریخی توضیح داده می‌شود.").join(" ");
   const item={kind:"series",title:"پرونده یک ماجرای واقعی",description,url:"https://noysdc.ir/cases/story/"};
   const draft=buildSocialThread(item,{postCount:5});
   assert.equal(draft.post_count,5);
