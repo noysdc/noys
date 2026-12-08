@@ -237,7 +237,7 @@ export function buildInstagramCaption(item) {
 }
 function decodeArticleEntities(value) {
   return String(value||"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
-    .replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
+    .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
 }
 async function loadArticleText(url) {
   const response=await fetch(url,{headers:{accept:"text/html","user-agent":"NOYS-Social-Panel/1.0"},redirect:"follow",cache:"no-store"});
@@ -246,9 +246,9 @@ async function loadArticleText(url) {
   if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
   const footer=html.indexOf('<div class="page-footer"',start),articleEnd=html.indexOf("</article>",start);
   let body=html.slice(start,footer>start?footer:(articleEnd>start?articleEnd:undefined));
-  body=body.replace(/<script\\b[\\s\\S]*?<\\/script>/gi," ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi," ")
-    .replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/blockquote)\\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
-  const text=decodeArticleEntities(body).replace(/[\\u200b\\ufeff\\u00a0]/g," ").replace(/\\s+/g," ").trim();
+  body=body.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ")
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
+  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
   if(Array.from(text).length<450)throw new Error("متن قابل استفاده مقاله کوتاه‌تر از حد لازم است.");
   return text.slice(0,30000);
 }
