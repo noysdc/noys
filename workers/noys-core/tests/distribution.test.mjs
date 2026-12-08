@@ -107,7 +107,8 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
 });
 test("distribution dashboard keeps manual publishing explicit and exposes all five destinations", () => {
   const page = distributionDashboard();
-  assert.match(page.content, /Threads/);\n  assert.match(page.content, /value="instagram"/);
+  assert.match(page.content, /Threads/);
+  assert.match(page.content, /value="instagram"/);
   assert.match(page.content, /value="x">X/);
   assert.match(page.content, /Substack/);
   assert.match(page.content, /تلگرام/);
