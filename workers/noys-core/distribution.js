@@ -257,8 +257,9 @@ export function distributionDashboard() {
    <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="instagram">Instagram · کپشن و هشتگ · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
    <label for="dist-text">متن آماده یا یادداشت انتشار</label>
    <textarea id="dist-text" placeholder="پس از انتخاب محتوا، متن خروجی را بساز یا ویرایش کن."></textarea>
-   <label for="dist-schedule">زمان پیشنهادی انتشار (به وقت تهران، اختیاری)</label>
-   <input id="dist-schedule" type="datetime-local">
+   <label for="dist-schedule">تاریخ و ساعت انتشار (به وقت تهران، اختیاری)</label>
+   <input id="dist-schedule" type="datetime-local" aria-describedby="dist-schedule-preview">
+   <div class="dist-status" id="dist-schedule-preview" aria-live="polite">هنوز تاریخ و ساعتی انتخاب نشده است؛ این زمان فقط یادآور انتشار است.</div>
    <div class="dist-actions">
     <button class="btn" id="dist-generate" type="button" disabled>تولید متن مقصد</button>
     <button class="btn" id="dist-substack" type="button" disabled>ساخت پیش‌نویس Substack</button>
@@ -271,7 +272,7 @@ export function distributionDashboard() {
 </section>
 <section class="section card">
  <div class="section-head"><div><h2>صف یکپارچه توزیع</h2><span class="sub">برای مشاهده برنامه زمانی همه مقصدها، تقویم انتشار را باز کن.</span></div><div class="dist-actions"><a class="btn" href="/admin/calendar/">تقویم انتشار</a><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div></div>
- <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>زمان</th><th>لینک انتشار</th><th>آمار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
+ <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>تاریخ و ساعت انتشار</th><th>لینک انتشار</th><th>آمار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
 </section>
 <section class="section card">
  <div class="section-head"><h2>سوابق ارسال تلگرام</h2><a class="btn" href="/admin/publishing/">مدیریت ارسال تلگرام</a></div>
@@ -293,6 +294,12 @@ export function distributionDashboard() {
  }
  function toEpoch(value){if(!value)return null;const parts=String(value).split(/[-T:]/).map(Number);if(parts.length!==5||parts.some(x=>!Number.isFinite(x)))return null;const target=Date.UTC(parts[0],parts[1]-1,parts[2],parts[3],parts[4]);let guess=target;const formatter=new Intl.DateTimeFormat("en-US-u-ca-gregory",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});for(let i=0;i<4;i++){const p=Object.fromEntries(formatter.formatToParts(new Date(guess)).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));guess+=target-Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute))}return Math.floor(guess/1000)}
  function setLocalDate(epoch){if(!epoch)return "";const formatter=new Intl.DateTimeFormat("en-US-u-ca-gregory",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});const p=Object.fromEntries(formatter.formatToParts(new Date(Number(epoch)*1000)).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute}
+ function updateSchedulePreview(){
+  const value=$("dist-schedule").value,preview=$("dist-schedule-preview");
+  if(!value){preview.textContent="هنوز تاریخ و ساعتی انتخاب نشده است؛ این زمان فقط یادآور انتشار است.";return}
+  const epoch=toEpoch(value);
+  preview.textContent=epoch?("زمان انتخاب‌شده: "+new Date(epoch*1000).toLocaleString("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"full",timeStyle:"short"})):"تاریخ یا ساعت واردشده معتبر نیست.";
+ }
  async function generate(){
   if(!selected)return;
   const platform=$("dist-platform").value,button=$("dist-generate");button.disabled=true;$("dist-work-status").textContent="در حال تولید متن…";
@@ -355,7 +362,7 @@ export function distributionDashboard() {
   if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
    const row=document.createElement("tr");
-   const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"}):"—",item.published_url||"—"];
+   const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"medium",timeStyle:"short"}):"—",item.published_url||"—"];
    values.forEach((value,index)=>{const cell=document.createElement("td");if(index===0&&item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(value);cell.appendChild(a)}else if(index===4&&item.published_url){const a=document.createElement("a");a.href=item.published_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="مشاهده";cell.appendChild(a)}else cell.textContent=String(value);row.appendChild(cell)});
    const metricsCell=document.createElement("td");let metrics={};try{metrics=JSON.parse(item.metrics_json||"{}")}catch(_){}
    const metricLabels=[["views","بازدید"],["clicks","کلیک"],["reactions","واکنش"],["comments","دیدگاه"]];
@@ -391,7 +398,7 @@ export function distributionDashboard() {
  }
  async function loadContent(){try{const data=await req("/admin/api/distribution/content");content=data.content||content;renderSources()}catch(error){$("dist-notice").textContent="خطا در دریافت محتوای منتشرشده: "+error.message}}
  $("dist-kind").addEventListener("change",()=>{selected=null;$("dist-selected").textContent="ابتدا یک محتوا انتخاب کن.";$("dist-generate").disabled=true;$("dist-substack").disabled=true;$("dist-save").disabled=true;renderSources()});
- $("dist-search").addEventListener("input",renderSources);$("dist-platform").addEventListener("change",()=>{$("dist-generate").disabled=!selected;$("dist-substack").disabled=!selected||$("dist-platform").value!=="substack"});
+ $("dist-search").addEventListener("input",renderSources);$("dist-platform").addEventListener("change",()=>{$("dist-generate").disabled=!selected;$("dist-substack").disabled=!selected||$("dist-platform").value!=="substack"});$("dist-schedule").addEventListener("input",updateSchedulePreview);$("dist-schedule").addEventListener("change",updateSchedulePreview);
  $("dist-generate").addEventListener("click",generate);$("dist-substack").addEventListener("click",createSubstack);$("dist-save").addEventListener("click",save);$("dist-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("dist-text").value);$("dist-work-status").textContent="متن کپی شد؛ انتشار همچنان دستی است."}catch(_){$("dist-work-status").textContent="کپی خودکار در دسترس نیست؛ متن را انتخاب و کپی کن."}});
  $("dist-refresh").addEventListener("click",()=>{loadQueue();loadTelegram();loadContent();loadStatus()});
  $("dist-platform").addEventListener("change",()=>{$("dist-substack").hidden=$("dist-platform").value!=="substack";$("dist-generate").textContent=$("dist-platform").value==="substack"?"ساخت متن توضیحی":"تولید متن مقصد"});
