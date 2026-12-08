@@ -390,8 +390,9 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     model = candidate;
     try {
       response = await requestModel(candidate);
-    } catch (_) {
-      throw new Error("ارتباط با Gemini برقرار نشد؛ دسترسی شبکه یا تنظیمات Worker را بررسی کنید.");
+    } catch (error) {
+      const detail = String(error?.message || error || "").replace(/[\r\n\t]+/g, " ").slice(0, 120);
+      throw new Error("ارتباط با Gemini برقرار نشد" + (detail ? "؛ جزئیات شبکه: " + detail : "") + "؛ دسترسی شبکه و تنظیمات Worker را بررسی کنید.");
     }
     if (response.ok) break;
     const status = response.status;
@@ -456,6 +457,19 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   const limit = platform === "x" ? 280 : 500;
   if (length > limit) throw new Error("متن تولیدشده از محدودیت شبکه اجتماعی بیشتر است؛ دوباره تولید کنید.");
   return { text, character_count: length, limit, count_type: platform === "x" ? "weighted" : "characters", generated_by: "gemini", model };
+}
+
+
+// Shared by automatic discovery so Threads queue drafts use the same
+// source-grounded Gemini editor as the manual social-draft workflow.
+export async function generateDistributionThreadsDraft(item, env = {}) {
+  return generateGeminiSocialDraft(
+    item,
+    { postCount: 5, includeLink: true },
+    "threads",
+    "single",
+    env
+  );
 }
 
 export async function handleSocialApi(request, path, env = {}) {
