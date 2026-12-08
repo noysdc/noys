@@ -382,13 +382,18 @@ async function analyticsOverview(request, env) {
   const requestedRange = Number(url.searchParams.get("range") || 30);
   const range = [1, 7, 30, 90, 365].includes(requestedRange) ? requestedRange : 30;
   const now = Math.floor(Date.now() / 1000);
-  const since = now - range * 86400;
+  // Use complete UTC calendar days so every selected day has one chart slot,
+  // including days with zero views. The range is inclusive and exact.
+  const today = new Date(now * 1000);
+  const endDate = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  const since = Math.floor((endDate.getTime() - (range - 1) * 86400000) / 1000);
+  const until = Math.floor(endDate.getTime() / 1000) + 86400;
   try {
     const queries = await Promise.allSettled([
-      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%'").bind(since).first(),
-      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since).all(),
-      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since).all(),
-      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND path NOT LIKE '/podcasts/%' GROUP BY CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END ORDER BY views DESC LIMIT 6").bind(since).all()
+      env.DB.prepare("SELECT COUNT(*) AS total_views, COUNT(DISTINCT visitor_hash) AS unique_visitors, COUNT(DISTINCT path) AS pages_count FROM page_views WHERE occurred_at>=? AND occurred_at<? AND path NOT LIKE '/podcasts/%'").bind(since, until).first(),
+      env.DB.prepare("SELECT date(occurred_at,'unixepoch') AS day, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND occurred_at<? AND path NOT LIKE '/podcasts/%' GROUP BY date(occurred_at,'unixepoch') ORDER BY day ASC").bind(since, until).all(),
+      env.DB.prepare("SELECT path, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND occurred_at<? AND path NOT LIKE '/podcasts/%' GROUP BY path ORDER BY views DESC, path ASC LIMIT 8").bind(since, until).all(),
+      env.DB.prepare("SELECT CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END AS source, COUNT(*) AS views FROM page_views WHERE occurred_at>=? AND occurred_at<? AND path NOT LIKE '/podcasts/%' GROUP BY CASE WHEN utm_source IS NOT NULL THEN utm_source WHEN referrer_host IS NOT NULL THEN referrer_host ELSE 'ورود مستقیم' END ORDER BY views DESC LIMIT 6").bind(since, until).all()
     ]);
     if (queries[0].status !== "fulfilled") throw queries[0].reason;
     const totals = queries[0].value || {};
@@ -396,6 +401,12 @@ async function analyticsOverview(request, env) {
     const topPages = queries[2].status === "fulfilled" ? queries[2].value : { results: [] };
     const sources = queries[3].status === "fulfilled" ? queries[3].value : { results: [] };
     const totalViews = Number(totals.total_views || 0);
+    const observedDays = new Map((daily.results || []).map(item => [String(item.day), Number(item.views || 0)]));
+    const dailySeries = [];
+    for (let offset = 0; offset < range; offset++) {
+      const day = new Date(since * 1000 + offset * 86400000).toISOString().slice(0, 10);
+      dailySeries.push({ day, views: observedDays.get(day) || 0 });
+    }
     return json({
       range,
       updated_at: now,
@@ -403,7 +414,7 @@ async function analyticsOverview(request, env) {
       unique_visitors: Number(totals.unique_visitors || 0),
       pages_count: Number(totals.pages_count || 0),
       average_per_day: Math.round((totalViews / range) * 10) / 10,
-      daily: daily.results || [],
+      daily: dailySeries,
       top_pages: topPages.results || [],
       sources: sources.results || [],
       partial: queries.slice(1).some(item => item.status !== "fulfilled")
@@ -632,7 +643,7 @@ async function analyticsCsvExport(request, env, reportType) {
 }
 
 function dashboardWithAnalytics() {
-  const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30" selected>۳۰ روز گذشته</option><option value="90">۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
+  const rangeControl = '<select class="pill" id="analytics-range" aria-label="بازه زمانی"><option value="7">۷ روز گذشته</option><option value="30">۳۰ روز گذشته</option><option value="90" selected>۹۰ روز گذشته</option><option value="365">یک سال گذشته</option></select>';
   const script = `<script>
 (() => {
   const $ = (selector) => document.querySelector(selector);
@@ -664,8 +675,8 @@ function dashboardWithAnalytics() {
     const maxValue = Math.max(1, ...values);
     const axisMax = Math.ceil(maxValue / 4) * 4 || 4;
     const top = 28, bottom = 184;
-    // Keep short ranges visually compact while using the available width for longer ranges.
-    const plotWidth = rows.length ? Math.min(818, Math.max(266, rows.length * 27.3)) : 818;
+    // Every selected calendar day gets one evenly spaced, narrow bar.
+    const plotWidth = 818;
     const left = 450 - plotWidth / 2, right = left + plotWidth;
     const slotWidth = rows.length ? plotWidth / rows.length : plotWidth;
     const barWidth = Math.max(1, slotWidth * 0.84);
