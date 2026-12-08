@@ -177,7 +177,7 @@ export function generatedHtml(item,episodes=[]){
  const podcastLabel=related?"شنیدن اپیزود مرتبط: "+related.title:"شنیدن همه اپیزودهای پادکست نویز در سایت";
  return "<h2>"+esc(item.title)+"</h2>"+body+
  "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. روایت کامل و منابع را در سایت نویز بخوانید و برای شنیدن روایت صوتی، پادکست نویز را دنبال کنید.</p>"+
- '<p><a href="'+esc(item.url)+'">خواندن پرونده کامل در وب‌سایت نویز</a></p>'+
+ '<p><a href="'+esc(item.url)+'">خواندن نسخه کامل مقاله در وب‌سایت نویز</a></p>'+
  '<p><a href="'+esc(podcastUrl)+'">'+esc(podcastLabel)+'</a></p>';
 }
 async function articleCover(url){
