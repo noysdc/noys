@@ -262,8 +262,8 @@ async function loadArticleText(url) {
   while((match=tagPattern.exec(html))){if(/^<\//.test(match[0]))depth--;else if(!/\/\s*>$/.test(match[0]))depth++;if(depth===0){end=match.index;break;}}
   let body=html.slice(openEnd+1,end);
   body=body.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ")
-    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
-  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ");
+  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/[ \t]+/g," ").replace(/\n\s*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
   if(Array.from(text).length<450)throw new Error("متن قابل استفاده مقاله کوتاه‌تر از حد لازم است.");
   return text.slice(0,30000);
 }
@@ -303,7 +303,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
       source = plain(item.description, 1200);
     }
   }
-  source = plain(source, 70000);
+  source = String(source || "").replace(/[\u200b\ufeff\u00a0]/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 70000);
   if (!source || source.length < 350) throw new Error("متن منبع برای ساخت یک روایت دقیق کافی نیست؛ صفحه یا توضیحات محتوا را بررسی کنید.");
   if (format === "series" && platform === "threads" && source.length < count * 250) {
     throw new Error("حجم متن مستند برای این تعداد پست کافی نیست. تعداد پست‌ها را کمتر کنید تا از تکرار و پرکردن مصنوعی متن جلوگیری شود.");
@@ -526,7 +526,7 @@ export function socialDashboard() {
         notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"۴۵۰ تا ۴۹۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
-        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
+        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":platform.value==="instagram"?" نویسه از ۲۲۰۰":" نویسه از ۵۰۰");
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
       list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
@@ -546,6 +546,7 @@ export function socialDashboard() {
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
   format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();regenerate()});
   function updatePlatformLabels(){
+    const seriesOption=format.querySelector('option[value="series"]');if(seriesOption)seriesOption.disabled=platform.value==="instagram";
     if(platform.value==="instagram"&&format.value==="series"){format.value="single";postCount.disabled=true;}
     openButton.textContent=platform.value==="x"?"بازکردن X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
     if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
