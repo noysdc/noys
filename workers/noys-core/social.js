@@ -118,7 +118,7 @@ export function buildXThread(item) {
   const url = ownUrl(item.url);
   if (!url) throw new Error("لینک معتبر برای این محتوا پیدا نشد.");
   const title = truncateWeighted(plain(item.title, 500), 90);
-  const chunks = splitWeightedChunks(plain(item.description, 1200), 205).slice(0, 6);
+  const chunks = splitWeightedChunks(plain(item.description, 1200), 175).slice(0, 7);
   const bodies = chunks.length ? [title + "\n\n" + chunks[0], ...chunks.slice(1)] : [title];
   const labels = { article: "متن کامل روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
   const linkLine = (labels[item.kind] || "ادامه در نویز:") + " " + url;
@@ -227,7 +227,7 @@ export function socialDashboard() {
 .social-copy{min-height:220px;resize:vertical;line-height:2;direction:rtl}
 .social-format{width:100%;margin:7px 0 12px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--text);font:inherit;background:rgba(0,0,0,.22)}
 .social-series-post{border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0;background:rgba(255,255,255,.025)}
-.social-series-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}
+.social-series-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}.social-counter{font-size:10px;color:var(--muted);white-space:nowrap}.social-counter.over{color:#ff7777;font-weight:700}
 .social-series-post .social-copy{min-height:130px}
 .social-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.social-actions .btn{cursor:pointer}
 .social-selected{font-weight:700;margin-bottom:8px;line-height:1.8}.social-empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
@@ -251,7 +251,7 @@ export function socialDashboard() {
     <select id="social-format" class="social-format"><option value="single">تک‌ترد · یک پست مستقل</option><option value="series">سریالی · چند پست پیوسته</option></select>
     <div id="social-output"><textarea class="social-copy" id="social-copy" placeholder="بعد از انتخاب محتوا، متن اینجا ساخته می‌شود." spellcheck="true"></textarea></div>
     <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن شبکه اجتماعی</button></div>
-    <p class="social-note">متن‌ها پیش‌نویس قابل ویرایش‌اند. در حالت سریالی، هر بخش جداگانه کپی می‌شود تا بتوانی آن‌ها را به‌ترتیب در Threads منتشر کنی و به هم وصل کنی. هیچ توکن یا دسترسی Meta لازم نیست.</p>
+    <p class="social-note">متن‌ها پیش‌نویس قابل ویرایش‌اند. در حالت سریالی، هر بخش جداگانه کپی می‌شود تا بتوانی آن‌ها را به‌ترتیب در شبکه انتخاب‌شده منتشر کنی. هیچ اتصال یا دسترسی API لازم نیست.</p>
   </section>
 </div>`;
   const script = `
@@ -262,6 +262,27 @@ export function socialDashboard() {
   const output=document.getElementById("social-output"), format=document.getElementById("social-format"), platform=document.getElementById("social-platform"), copyButton=document.getElementById("social-copy-button"), openButton=document.getElementById("social-open-button"), refreshButton=document.getElementById("social-refresh");
   let content=null, activeItem=null, requestVersion=0, currentDraft=null;
   const labels={articles:"مقاله",podcasts:"اپیزود",series:"پرونده"}, number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
+  function countX(value){
+    const text=String(value||"");let total=0,last=0;const urls=/https?:\/\/[^\s]+/giu;let match;
+    while((match=urls.exec(text))){let tail=match[0],punct="";while(/[.,!?،؛:؛)\]}»]+$/u.test(tail)){punct=tail.slice(-1)+punct;tail=tail.slice(0,-1)}
+      total+=countPlain(text.slice(last,match.index))+23+countPlain(punct);last=match.index+match[0].length}
+    return total+countPlain(text.slice(last));
+  }
+  function countPlain(value){
+    const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("en",{granularity:"grapheme"}):null;
+    const parts=segmenter?[...segmenter.segment(String(value||""))].map(x=>x.segment):Array.from(String(value||""));let n=0;
+    for(const part of parts){if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)){n+=2;continue}
+      for(const ch of Array.from(part)){const cp=ch.codePointAt(0);n+=(cp>=0x2e80&&cp<=0x9fff)||(cp>=0xf900&&cp<=0xfaff)||(cp>=0xfe30&&cp<=0xfe4f)||(cp>=0xff01&&cp<=0xff60)||(cp>=0xffe0&&cp<=0xffe6)?2:1}}
+    return n;
+  }
+  function updateCounters(){
+    const max=platform.value==="x"?280:500;
+    output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
+      if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
+      counter.textContent=number(count)+" / "+number(max)+(count>max?" · بیشتر از حد مجاز":"");
+      counter.classList.toggle("over",count>max);
+    });
+  }
   function reset(){activeItem=null;currentDraft=null;selectedTitle.textContent="هنوز محتوایی انتخاب نشده است.";output.replaceChildren();copyButton.disabled=true;openButton.disabled=true}
   function render(){
     const items=content&&Array.isArray(content[kind.value])?content[kind.value]:[], q=search.value.trim().toLocaleLowerCase("fa");
@@ -279,14 +300,14 @@ export function socialDashboard() {
       const d=await r.json();if(!r.ok)throw new Error(d.error||"متن ساخته نشد.");if(version!==requestVersion)return;
       activeItem=item;currentDraft=d.draft;
       if(d.format==="series"){
-        d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی این بخش";head.append(label,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;card.append(head,area);output.appendChild(card)});
+        d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی این بخش";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;card.append(head,area);output.appendChild(card)});
         copyButton.textContent="کپی همه بخش‌ها";
         notice.textContent="سری آماده شد · "+number(d.draft.post_count)+" پست · "+(platform.value==="x"?"هر پست حداکثر ۲۸۰ واحد وزنی":"هر پست حداکثر ۵۰۰ نویسه");
       }else{
-        const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;output.appendChild(area);
+        const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
         copyButton.textContent="کپی متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
       }
-      copyButton.disabled=false;openButton.disabled=false;
+      copyButton.disabled=false;openButton.disabled=false;updateCounters();
       list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
     }catch(e){if(version===requestVersion)notice.textContent="خطا در ساخت متن: "+e.message}
   }
@@ -299,7 +320,7 @@ export function socialDashboard() {
   }
   async function copyValue(value){try{await navigator.clipboard.writeText(value);notice.textContent="کپی شد؛ می‌توانی در "+(platform.value==="x"?"X":"Threads")+" منتشرش کنی."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن را از کادر انتخاب و کپی کن."}}
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const value=Array.isArray(currentDraft.posts)?currentDraft.posts.map(p=>p.text).join("\n\n──────────\n\n"):currentDraft.text;copyValue(value)});
-  output.addEventListener("click",event=>{const button=event.target.closest("[data-copy-index]");if(!button||!currentDraft?.posts)return;const post=currentDraft.posts[Number(button.dataset.copyIndex)];if(post)copyValue(post.text)});
+  output.addEventListener("input",updateCounters);\n  output.addEventListener("click",event=>{const button=event.target.closest("[data-copy-index]");if(!button||!currentDraft?.posts)return;const post=currentDraft.posts[Number(button.dataset.copyIndex)];if(post)copyValue(post.text)});
   openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
