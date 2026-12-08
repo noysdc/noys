@@ -33,6 +33,8 @@ test("campaign records support scheduling, priority, caps, placement media, and 
   assert.ok(placementMigration.includes("end_date TEXT"));
   assert.ok(worker.includes('path==="/admin/api/ads/placements"'));
   assert.ok(worker.includes("data-place-start") && worker.includes("data-place-toggle"));
+  assert.ok(worker.includes("p.start_date IS NULL OR p.start_date<=?"));
+  assert.ok(worker.includes("p.end_date IS NULL OR p.end_date>=?"));
   assert.ok(podcastLayout.includes('slot="podcast-page"'));
   for (const table of ["ad_campaigns", "ad_campaign_placements", "ad_assets", "ad_campaign_audit"]) {
     assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS " + table));
