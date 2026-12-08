@@ -99,18 +99,22 @@ test("unified publication calendar is routed, linked from admin, and reads both 
   assert.ok(source.includes("مواردی که هنوز زمان ندارند"));
 });
 
-test("all admin date controls use the shared Persian Solar Hijri picker", () => {
-  assert.ok(source.includes("PERSIAN_DATE_PICKER_SCRIPT"));
-  assert.ok(source.includes('input[type=\\\"date\\\"]'));
-  assert.ok(source.includes('input[type=\\\"month\\\"]'));
-  assert.ok(source.includes('input[type=\\\"datetime-local\\\"]'));
-  assert.ok(source.includes("window.initNoysPersianDatePickers=init"));
-  assert.ok(source.includes("noys-jalali-months"));
-  assert.ok(source.includes("noys-jalali-grid"));
+test("all admin date controls, including Substack scheduling, use the shared Persian Solar Hijri picker", () => {
+  const picker = readFileSync(new URL("../persian-date-picker.js", import.meta.url), "utf8");
+  assert.ok(source.includes('from "./persian-date-picker.js"'));
+  assert.ok(picker.includes('input[type=\\\"date\\\"]'));
+  assert.ok(picker.includes('input[type=\\\"month\\\"]'));
+  assert.ok(picker.includes('input[type=\\\"datetime-local\\\"]'));
+  assert.ok(picker.includes("window.initNoysPersianDatePickers=init"));
+  assert.ok(picker.includes("noys-jalali-months"));
+  assert.ok(picker.includes("noys-jalali-grid"));
   const distribution = readFileSync(new URL("../distribution.js", import.meta.url), "utf8");
+  const substack = readFileSync(new URL("../substack.js", import.meta.url), "utf8");
   assert.ok(distribution.includes('id="dist-schedule" type="datetime-local"'));
+  assert.ok(substack.includes('id="sb-schedule" type="datetime-local"'));
+  assert.ok(substack.includes("PERSIAN_DATE_PICKER_SCRIPT"));
+  assert.ok(substack.includes("PERSIAN_DATE_PICKER_STYLE"));
 });
-
 test("analytics chart dates and monthly ad exports use Jalali dates without changing stored campaign dates", () => {
   const chartStart = source.indexOf("const chartDateLabel");
   const chartEnd = source.indexOf("const bars = values.map", chartStart);
