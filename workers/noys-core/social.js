@@ -298,12 +298,12 @@ export function socialDashboard() {
   <section class="card">
     <div class="section-head"><h2>ساخت محتوای شبکه‌های اجتماعی</h2><span class="sub">انتشار دستی با کپی متن</span></div>
     <label class="sub" for="social-platform">شبکه اجتماعی</label>
-    <select id="social-platform" class="social-format"><option value="threads">Threads · حداکثر ۵۰۰ نویسه</option><option value="x">X · حداکثر ۲۸۰ واحد وزنی</option><option value="instagram">Instagram · کپشن حداکثر ۲۲۰۰ نویسه</option></select>
+    <select id="social-platform" class="social-format"><option value="threads">Threads</option><option value="x">X</option></select>
     <div class="social-selected" id="social-selected">هنوز محتوایی انتخاب نشده است.</div>
     <label class="sub" for="social-format">قالب انتشار</label>
     <select id="social-format" class="social-format"><option value="single">یک پست مستقل</option><option value="series">رشته‌پست چندبخشی</option></select>
-    <div id="social-series-options" hidden>
-      <label class="sub" for="social-post-count">تعداد پست‌های رشته</label>
+    <div id="social-series-options">
+      <label class="sub" for="social-post-count">تعداد پست‌های رشته (۲ تا ۲۰)</label><p class="social-note">این تعداد فقط برای قالب رشته‌پست استفاده می‌شود.</p>
       <select id="social-post-count" class="social-format"><option value="2">2 پست</option><option value="3">3 پست</option><option value="4">4 پست</option><option value="5" selected>5 پست</option><option value="6">6 پست</option><option value="7">7 پست</option><option value="8">8 پست</option><option value="9">9 پست</option><option value="10">10 پست</option><option value="11">11 پست</option><option value="12">12 پست</option><option value="13">13 پست</option><option value="14">14 پست</option><option value="15">15 پست</option><option value="16">16 پست</option><option value="17">17 پست</option><option value="18">18 پست</option><option value="19">19 پست</option><option value="20">20 پست</option></select>
     </div>
     <label class="social-link-option"><input id="social-include-link" type="checkbox"> افزودن لینک نویز به متن</label>
@@ -335,7 +335,7 @@ export function socialDashboard() {
     return n;
   }
   function updateCounters(){
-    const max=platform.value==="x"?280:platform.value==="instagram"?2200:500;
+    const max=platform.value==="x"?280:500;
     output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
       if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
       counter.textContent=number(count)+" / "+number(max)+(count>max?" · بیشتر از حد مجاز":"");
@@ -364,7 +364,7 @@ export function socialDashboard() {
         notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"حداکثر ۵۰۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
-        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از "+(platform.value==="instagram"?"۲۲۰۰":"۵۰۰"));
+        copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
       list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
@@ -377,29 +377,24 @@ export function socialDashboard() {
     }catch(e){notice.textContent="خطا در دریافت فهرست: "+e.message;list.textContent="فهرست فعلاً در دسترس نیست. دوباره به‌روزرسانی را بزن."}
     finally{refreshButton.disabled=false}
   }
-  async function copyValue(value,index=null){try{await navigator.clipboard.writeText(value);notice.textContent=(index===null?"متن کپی شد.":"پست شماره "+number(index+1)+" کپی شد.")+" آماده انتقال به "+(platform.value==="x"?"X":platform.value==="instagram"?"Instagram":"Threads")+" است."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن همین کادر را انتخاب و کپی کن."}}
+  async function copyValue(value,index=null){try{await navigator.clipboard.writeText(value);notice.textContent=(index===null?"متن کپی شد.":"پست شماره "+number(index+1)+" کپی شد.")+" آماده انتقال به "+(platform.value==="x"?"X":"Threads")+" است."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن همین کادر را انتخاب و کپی کن."}}
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
-  output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
+  output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
-  format.addEventListener("change",()=>{seriesOptions.hidden=format.value!=="series";updatePlatformLabels();regenerate()});
+  format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();regenerate()});
   function updatePlatformLabels(){
-    openButton.textContent=platform.value==="x"?"رفتن به X":platform.value==="instagram"?"بازکردن Instagram":"بازکردن Threads";
+    openButton.textContent=platform.value==="x"?"بازکردن X":"بازکردن Threads";
     if(!currentDraft)copyButton.textContent=format.value==="series"?"کپی کل رشته":"کپی همین متن";
   }
   platform.addEventListener("change",()=>{
-    const seriesOption=Array.from(format.options).find(option=>option.value==="series");
-    if(seriesOption)seriesOption.disabled=platform.value==="instagram";
-    if(platform.value==="instagram"&&format.value==="series")format.value="single";
-    seriesOptions.hidden=format.value!=="series";
+        postCount.disabled=format.value!=="series";
     updatePlatformLabels();regenerate()
   });
-  const seriesOption=Array.from(format.options).find(option=>option.value==="series");
-  if(seriesOption)seriesOption.disabled=platform.value==="instagram";
   updatePlatformLabels();
   postCount.addEventListener("change",regenerate);
   includeLink.addEventListener("change",regenerate);
-  seriesOptions.hidden=format.value!=="series";
+  postCount.disabled=format.value!=="series";
   search.addEventListener("input",render);refreshButton.addEventListener("click",load);load();
 })();
 </script>`;
