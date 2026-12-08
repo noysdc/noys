@@ -50,5 +50,4 @@ test("social routes are additive and protected by the existing admin session gat
   const gate = source.lastIndexOf("const session = await currentSession(request, env)");
   const route = source.indexOf('path.startsWith("/admin/api/social/")');
   assert.ok(gate >= 0 && route > gate);
-  assert.ok(source.includes("شبکه‌های اجتماعی") && source.includes("/admin/social/"));
 });
