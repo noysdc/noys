@@ -147,7 +147,7 @@ test("selected podcast creates a manual draft with an episode link", async () =>
     assert.equal(response.status, 200);
     assert.equal(data.draft.id, 23);
     assert.match(data.draft.body_html, /خلاصه اپیزود/);
-    assert.match(data.draft.body_html, /شنیدن اپیزود در وب‌سایت نویز/);
+    assert.match(data.draft.body_html, /اپیزود را در وب‌سایت نویز بشنو/);
     assert.ok((data.draft.body_html.match(/<p>/g) || []).length >= 2, "podcast draft should include a short introduction plus a clear listening action");
     assert.ok((data.draft.body_html.match(/<p>/g) || []).length <= 3, "podcast draft should remain concise");
   } finally { globalThis.fetch = originalFetch; }
