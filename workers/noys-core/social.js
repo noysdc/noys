@@ -532,7 +532,7 @@ export function socialDashboard() {
         copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":platform.value==="instagram"?" نویسه از ۲۲۰۰":" نویسه از ۵۰۰");
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
-      list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));button.classList.add("active");
+      list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));if(button)button.classList.add("active");
     }catch(e){if(version===requestVersion){notice.textContent="خطا در ساخت متن: "+e.message;generateButton.disabled=false;generateButton.textContent="تلاش دوباره با Gemini";}}
   }
   async function load(){
