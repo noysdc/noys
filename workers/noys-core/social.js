@@ -206,13 +206,13 @@ function splitThreadBodies(source, count, title, linkLine) {
     if(i===count-1){bodies.push(chars.slice(cursor).join("").trim());break;}
     const overhead=Array.from(String(i+1)+"/"+count+"\n").length+(i===0?Array.from(lead).length:0);
     const target=Math.max(low,Math.min(high,470-overhead)),choices=[];
-    for(let cut=low;cut<=high;cut++){const before=chars[cursor+cut-1],after=chars[cursor+cut];if(!after)continue;if(/[.!؟?؛:]/u.test(before))choices.push({cut,rank:0});else if(/\s/u.test(before)||/\s/u.test(after))choices.push({cut,rank:1});}
+    for(let cut=low;cut<=high;cut++){const before=chars[cursor+cut-1],after=chars[cursor+cut];if(!after)continue;if(/\s/u.test(before)||/\s/u.test(after))choices.push({cut,rank:0});}
     choices.sort((a,b)=>a.rank-b.rank||Math.abs(a.cut-target)-Math.abs(b.cut-target));
     let cut=choices[0]?.cut||target;while(cut>low&&/\s/u.test(chars[cursor+cut-1]))cut--;if(cut<low)cut=low;
     bodies.push(chars.slice(cursor,cursor+cut).join("").trim());cursor+=cut;while(cursor<chars.length&&/\s/u.test(chars[cursor]))cursor++;
   }
   if(bodies.length!==count)throw new Error("ساخت تعداد درخواستی پست‌ها کامل نشد.");
-  return bodies.map((body,i)=>{const prefix=String(i+1)+"/"+count+"\n",text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:""),character_count=Array.from(text).length;if(character_count<450||character_count>490)throw new Error("طول یکی از پست‌ها خارج از محدوده مجاز شد؛ تعداد پست‌ها یا منبع را تغییر دهید.");return {text,character_count,limit:500,target_min:450,target_max:490};});
+  return bodies.map((body,i)=>{const prefix=String(i+1)+"/"+count+"\n",text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:""),character_count=Array.from(text).length;if(character_count<450||character_count>490)throw new Error("طول پست "+(i+1)+" برابر "+character_count+" نویسه شد؛ منبع یا تعداد پست‌ها را بررسی کنید.");return {text,character_count,limit:500,target_min:450,target_max:490};});
 }
 export function buildSocialThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
