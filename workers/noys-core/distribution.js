@@ -188,7 +188,7 @@ export function distributionDashboard() {
 </section>
 <section class="section card">
  <div class="section-head"><h2>صف یکپارچه توزیع</h2><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div>
- <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>زمان</th><th>لینک انتشار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
+ <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>زمان</th><th>لینک انتشار</th><th>آمار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
 </section>
 <section class="section card">
  <div class="section-head"><h2>سوابق ارسال تلگرام</h2><a class="btn" href="/admin/publishing/">مدیریت ارسال تلگرام</a></div>
@@ -267,11 +267,14 @@ export function distributionDashboard() {
   const body=$("dist-rows");body.replaceChildren();
   const counts={pending:0,scheduled:0,published:0};for(const item of items){if(counts[item.status]!==undefined)counts[item.status]++}
   $("dist-total").textContent=number(items.length);$("dist-pending").textContent=number(counts.pending);$("dist-scheduled").textContent=number(counts.scheduled);$("dist-published").textContent=number(counts.published);
-  if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
+  if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
    const row=document.createElement("tr");
    const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR"):"—",item.published_url||"—"];
    values.forEach((value,index)=>{const cell=document.createElement("td");if(index===4&&item.published_url){const a=document.createElement("a");a.href=item.published_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="مشاهده";cell.appendChild(a)}else cell.textContent=String(value);row.appendChild(cell)});
+   const metricsCell=document.createElement("td");let metrics={};try{metrics=JSON.parse(item.metrics_json||"{}")}catch(_){}
+   const metricLabels=[["views","بازدید"],["clicks","کلیک"],["reactions","واکنش"],["comments","دیدگاه"]];
+   metricsCell.textContent=metricLabels.filter(([key])=>metrics[key]!==undefined).map(([key,label])=>label+": "+number(metrics[key])).join(" · ")||"—";row.appendChild(metricsCell);
    const actions=document.createElement("td"),group=document.createElement("div");group.className="dist-row-actions";
    const add=(label,status)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.addEventListener("click",()=>updateItem(item,status));group.appendChild(b)};
    if(item.status==="pending")add("تأیید","approved");
