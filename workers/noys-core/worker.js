@@ -103,6 +103,18 @@ html[data-admin-theme] .card{border-radius:14px!important}
 html[data-admin-theme] .nav a.active{box-shadow:inset -2px 0 #d7c541!important}
 @media(max-width:900px){html[data-admin-theme] .side{background:#15191e!important;border-radius:0 0 12px 12px!important}html[data-admin-theme] .nav{gap:5px!important;padding:3px 0 5px!important}html[data-admin-theme] .nav a{min-height:37px!important;padding:6px 9px!important;font-size:11px!important}}
 @media(max-width:560px){html[data-admin-theme] .main{padding:13px 10px!important}html[data-admin-theme] .top .actions>*{min-height:38px!important}html[data-admin-theme] .card{padding:12px!important}}
+/* YouTube Studio-inspired analytics plot: real layout, not just a palette swap. */
+.chart-card{padding:24px!important;background:linear-gradient(145deg,#1a222b 0%,#141a21 58%,#111820 100%)!important;border:1px solid #34404b!important;border-radius:18px!important;box-shadow:0 16px 40px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035)!important}
+.chart-card .section-head{align-items:center;margin-bottom:18px!important;gap:16px}
+.chart-card .section-head h2{font-size:18px!important;font-weight:800!important;color:#f1f5f8!important}
+.chart-card .section-head .sub{font-size:12px!important;color:#9eacb9!important}
+.chart-card .chart{height:300px!important;min-height:300px!important;padding:4px 0 0;overflow:visible}
+.chart-card .chart-modes{background:#111820!important;border:1px solid #354452!important;border-radius:11px!important;padding:4px!important;gap:3px!important}
+.chart-card .chart-modes button{min-width:66px;padding:8px 13px!important;color:#b6c3ce!important;border-radius:8px!important;font-size:12px!important}
+.chart-card .chart-modes button.active{background:#263d51!important;color:#e5f4ff!important;box-shadow:inset 0 0 0 1px #3ea6ff!important}
+.chart-card .legend{margin-top:6px;padding-top:14px!important;border-top:1px solid rgba(170,195,220,.13)!important;color:#aebbc8!important}
+.chart-card .dot{background:#3ea6ff!important;box-shadow:0 0 12px rgba(62,166,255,.6)!important}
+@media(max-width:560px){.chart-card{padding:15px!important}.chart-card .section-head{align-items:flex-start!important;flex-direction:column}.chart-card .chart{height:245px!important;min-height:245px!important}.chart-card .chart-modes{width:100%}.chart-card .chart-modes button{flex:1;min-width:0}}
 /* Standalone comments page follows the same restrained visual system. */
 body:has(.wrap){background:#101216!important;color:#edf0f2!important;font-family:'Vazirmatn RD',Tahoma,sans-serif!important;padding:22px!important}
 .wrap{max-width:1000px!important}.wrap .item{background:#191d22!important;border:1px solid #30363d!important;border-radius:14px!important;box-shadow:none!important}
@@ -696,8 +708,8 @@ function dashboardWithAnalytics() {
     const values = rows.map(item => Math.max(0, Number(item.views || 0)));
     const maxValue = Math.max(1, ...values);
     const axisMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
-    const top = 26, bottom = 184, plotWidth = 818;
-    const left = 450 - plotWidth / 2, right = left + plotWidth;
+    const top = 30, bottom = 220, plotWidth = 800;
+    const left = 465 - plotWidth / 2, right = left + plotWidth;
     const slotWidth = rows.length ? plotWidth / rows.length : plotWidth;
     const barWidth = Math.max(2, Math.min(22, slotWidth * .58));
     const xAt = index => left + slotWidth * index + slotWidth / 2;
@@ -705,10 +717,12 @@ function dashboardWithAnalytics() {
     const blue = "#3ea6ff", cyan = "#00c6d7";
     const jalaliDigits = value => String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     const chartDateLabel = raw => {
-      const match = String(raw || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const match = String(raw || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/);
       if (!match) return jalaliDigits(raw || "");
-      const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
-      const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-arabext", {
+      const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+      const date = new Date(Date.UTC(year, month - 1, day, 12));
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return jalaliDigits(raw || "");
+      const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
         timeZone:"UTC", year:"numeric", month:"2-digit", day:"2-digit"
       }).formatToParts(date);
       const part = type => parts.find(item => item.type === type)?.value || "";
@@ -747,15 +761,15 @@ function dashboardWithAnalytics() {
     const xLabels = ticks.map(index => {
       const raw=String(rows[index]?.day||"");
       const label=raw?chartDateLabel(raw):number(index+1);
-      return '<text x="'+xAt(index).toFixed(1)+'" y="211" fill="#b8c6d3" opacity=".92" font-size="10.5" text-anchor="middle" direction="ltr">'+safe(label)+'</text>';
+      return '<text x="'+xAt(index).toFixed(1)+'" y="254" fill="#b8c6d3" opacity=".92" font-size="10.5" text-anchor="middle" direction="ltr">'+safe(label)+'</text>';
     }).join("");
-    const empty='<text x="450" y="112" fill="#aebbc8" opacity=".78" font-size="14" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
-    chart.setAttribute("viewBox","0 0 900 232");
+    const empty='<text x="465" y="142" fill="#aebbc8" opacity=".78" font-size="14" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
+    chart.setAttribute("viewBox","0 0 930 280");
     chart.setAttribute("preserveAspectRatio","none");
     chart.setAttribute("role","img");
     chart.setAttribute("aria-label","نمودار فارسی روند روزانه بازدید");
     chart.setAttribute("lang","fa");
-    chart.innerHTML=grid+series+xLabels+(rows.length?"":empty);
+    chart.innerHTML='<rect x="48" y="12" width="834" height="226" rx="14" fill="#101820" opacity=".58"/>'+grid+'<path d="M'+left+" "+bottom+"H"+right+'" stroke="rgba(180,205,225,.22)" stroke-width="1.2"/>'+series+xLabels+(rows.length?"":empty);
     if(chartModes) chartModes.querySelectorAll('button[data-chart-type]').forEach(button=>{
       const active=button.dataset.chartType===chartType;
       button.classList.toggle("active",active);
