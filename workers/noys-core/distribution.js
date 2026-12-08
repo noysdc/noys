@@ -110,10 +110,10 @@ export async function handleDistributionApi(request, env, path) {
         publishedUrl = url.href;
       } catch (_) { return json({ error: "لینک انتشار معتبر نیست." }, 400); }
     }
-    const metrics = metricsJson(body.metrics);
+    const metrics = body.metrics === undefined ? null : metricsJson(body.metrics);
     const now = Math.floor(Date.now() / 1000);
     try {
-      const result = await env.DB.prepare("UPDATE distribution_queue SET status=?,scheduled_at=?,published_url=COALESCE(?,published_url),metrics_json=?,updated_at=? WHERE id=?")
+      const result = await env.DB.prepare("UPDATE distribution_queue SET status=?,scheduled_at=?,published_url=COALESCE(?,published_url),metrics_json=COALESCE(?,metrics_json),updated_at=? WHERE id=?")
         .bind(status, scheduledAt, publishedUrl, metrics, now, id).run();
       if (!Number(result && result.meta && result.meta.changes || 0)) return json({ error: "موردی با این شناسه پیدا نشد." }, 404);
       const item = await env.DB.prepare("SELECT id,source_kind,source_url,source_title,platform,status,content_text,scheduled_at,published_url,metrics_json,created_at,updated_at FROM distribution_queue WHERE id=?").bind(id).first();
@@ -248,11 +248,21 @@ export function distributionDashboard() {
   let published_url=null;
   if(status==="published"){published_url=prompt("لینک انتشار HTTPS را وارد کن:");if(!published_url)return}
   let scheduled_at=item.scheduled_at||null;
-  if(status==="scheduled"){const value=prompt("زمان انتشار را به صورت Unix timestamp وارد کن:",String(scheduled_at||""));if(value===null)return;scheduled_at=Number(value)}
-  try{await req("/admin/api/distribution/update",{method:"POST",body:JSON.stringify({id:item.id,status,published_url,scheduled_at,metrics:{}})});await loadQueue()}
+  if(status==="scheduled"){const value=prompt("زمان انتشار محلی را به شکل YYYY-MM-DDTHH:mm وارد کن:",setLocalDate(scheduled_at));if(value===null)return;scheduled_at=toEpoch(value);if(!scheduled_at){$("dist-work-status").textContent="زمان واردشده معتبر نیست.";return}}
+  try{await req("/admin/api/distribution/update",{method:"POST",body:JSON.stringify({id:item.id,status,published_url,scheduled_at})});await loadQueue()}
   catch(error){$("dist-work-status").textContent="به‌روزرسانی صف ناموفق بود: "+error.message}
  }
  async function deleteItem(item){if(!confirm("این مورد از صف توزیع حذف شود؟"))return;try{await req("/admin/api/distribution/delete",{method:"POST",body:JSON.stringify({id:item.id})});await loadQueue()}catch(error){$("dist-work-status").textContent=error.message}}
+ async function recordMetrics(item){
+  const current=(()=>{try{return JSON.parse(item.metrics_json||"{}")}catch(_){return {}}})();
+  const ask=(label,key)=>prompt(label,String(current[key]??""));
+  const views=ask("تعداد بازدید:", "views");if(views===null)return;
+  const clicks=ask("تعداد کلیک:", "clicks");if(clicks===null)return;
+  const reactions=ask("تعداد واکنش:", "reactions");if(reactions===null)return;
+  const comments=ask("تعداد دیدگاه:", "comments");if(comments===null)return;
+  try{await req("/admin/api/distribution/update",{method:"POST",body:JSON.stringify({id:item.id,status:item.status,scheduled_at:item.scheduled_at,published_url:item.published_url,metrics:{views,clicks,reactions,comments}})});await loadQueue()}
+  catch(error){$("dist-work-status").textContent="ثبت آمار ناموفق بود: "+error.message}
+ }
  function renderQueue(){
   const body=$("dist-rows");body.replaceChildren();
   const counts={pending:0,scheduled:0,published:0};for(const item of items){if(counts[item.status]!==undefined)counts[item.status]++}
@@ -267,6 +277,7 @@ export function distributionDashboard() {
    if(item.status==="pending")add("تأیید","approved");
    if(item.status==="approved")add("کپی شد","copied");
    if(["approved","copied","scheduled"].includes(item.status))add("منتشر شد","published");
+   if(item.status==="published"){const metrics=document.createElement("button");metrics.type="button";metrics.className="btn";metrics.textContent="ثبت آمار";metrics.addEventListener("click",()=>recordMetrics(item));group.appendChild(metrics)}
    if(item.status!=="published")add("زمان‌بندی","scheduled");
    const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="حذف";remove.addEventListener("click",()=>deleteItem(item));group.appendChild(remove);
    actions.appendChild(group);row.appendChild(actions);body.appendChild(row);
