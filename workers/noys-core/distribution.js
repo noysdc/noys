@@ -291,8 +291,8 @@ export function distributionDashboard() {
   if(!found.length){const empty=document.createElement("div");empty.className="dist-empty";empty.textContent="محتوایی با این جست‌وجو پیدا نشد.";list.appendChild(empty);return}
   for(const item of found){const button=document.createElement("button");button.type="button";button.className="dist-source"+(selected&&selected.url===item.url?" active":"");const title=document.createElement("strong");title.textContent=item.title;const meta=document.createElement("small");meta.textContent=item.kind==="article"?"مقاله":item.kind==="podcast"?"اپیزود پادکست":"پرونده";button.append(title,meta);button.addEventListener("click",()=>{selected=item;$("dist-selected").textContent=item.title;$("dist-generate").disabled=false;$("dist-substack").disabled=false;$("dist-save").disabled=false;renderSources()});list.appendChild(button)}
  }
- function toEpoch(value){if(!value)return null;const date=new Date(value);return Number.isFinite(date.getTime())?Math.floor(date.getTime()/1000):null}
- function setLocalDate(epoch){if(!epoch)return "";const date=new Date(Number(epoch)*1000);date.setMinutes(date.getMinutes()-date.getTimezoneOffset());return date.toISOString().slice(0,16)}
+ function toEpoch(value){if(!value)return null;const parts=String(value).split(/[-T:]/).map(Number);if(parts.length!==5||parts.some(x=>!Number.isFinite(x)))return null;const target=Date.UTC(parts[0],parts[1]-1,parts[2],parts[3],parts[4]);let guess=target;const formatter=new Intl.DateTimeFormat("en-US-u-ca-gregory",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});for(let i=0;i<4;i++){const p=Object.fromEntries(formatter.formatToParts(new Date(guess)).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));guess+=target-Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute))}return Math.floor(guess/1000)}
+ function setLocalDate(epoch){if(!epoch)return "";const formatter=new Intl.DateTimeFormat("en-US-u-ca-gregory",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});const p=Object.fromEntries(formatter.formatToParts(new Date(Number(epoch)*1000)).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute}
  async function generate(){
   if(!selected)return;
   const platform=$("dist-platform").value,button=$("dist-generate");button.disabled=true;$("dist-work-status").textContent="در حال تولید متن…";
@@ -350,7 +350,7 @@ export function distributionDashboard() {
  }
  function renderQueue(){
   const body=$("dist-rows");body.replaceChildren();
-  const counts={pending:0,scheduled:0,published:0};for(const item of items){if(counts[item.status]!==undefined)counts[item.status]++}
+  const counts={pending:0,scheduled:0,published:0};for(const item of items){if(item.status==="pending")counts.pending++;if(["pending","approved","copied","scheduled"].includes(item.status)&&Number(item.scheduled_at)>0)counts.scheduled++;if(item.status==="published")counts.published++}
   $("dist-total").textContent=number(items.length);$("dist-pending").textContent=number(counts.pending);$("dist-scheduled").textContent=number(counts.scheduled);$("dist-published").textContent=number(counts.published);
   if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
