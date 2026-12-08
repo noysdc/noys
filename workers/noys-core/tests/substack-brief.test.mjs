@@ -164,7 +164,7 @@ test("automatic draft persistence stores the generated subtitle and structured b
     <title>پرونده زمان‌بندی</title>
     <id>https://noysdc.ir/scheduled-story/</id>
     <link rel="alternate" href="https://noysdc.ir/scheduled-story/" />
-    <content type="html"><![CDATA[<h1>پرونده زمان‌بندی</h1><h2>زیرعنوان خودکار</h2><p>متن <strong>قالب‌بندی‌شده</strong>.</p><img src="https://noysdc.ir/assets/cover.webp" />]]></content>
+    <summary>زمان‌بندی انتشار</summary><content type="html"><![CDATA[<h1>پرونده زمان‌بندی</h1><h2>زیرعنوان خودکار</h2><p>متن <strong>قالب‌بندی‌شده</strong>.</p><img src="https://noysdc.ir/assets/cover.webp" />]]></content>
   </entry></feed>`;
   const env = { DB: { prepare(sql) {
     if (sql.startsWith("SELECT MAX")) return { async first() { return { latest: 0 }; } };
@@ -174,7 +174,7 @@ test("automatic draft persistence stores the generated subtitle and structured b
     throw new Error("Unexpected SQL: " + sql);
   } } };
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(feed, { headers: { "content-type": "application/atom+xml" } });
+  globalThis.fetch = async url => String(url).endsWith("/podcast/")\n    ? new Response(`<h3 class="podcast-card-title" data-episode-url="https://noysdc.ir/podcast/episodes/schedule/" data-episode-description="زمان‌بندی انتشار">اپیزود زمان‌بندی انتشار</h3>`, { headers: { "content-type": "text/html" } })\n    : new Response(feed, { headers: { "content-type": "application/atom+xml" } });
   try {
     const result = await createSubstackAutoDraft(env, { now: 2000000000, force: true });
     assert.equal(result.created, true);
@@ -182,7 +182,7 @@ test("automatic draft persistence stores the generated subtitle and structured b
     assert.equal(inserted[1], "زیرعنوان خودکار");
     assert.match(inserted[2], /<strong>قالب‌بندی‌شده<\/strong>/);
     assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/scheduled-story\/"/);
-    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/podcast\/"/);
+    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/podcast\/episodes\/schedule\//);
     assert.doesNotMatch(inserted[2], /castbox\.fm/);
     assert.equal(inserted[3], "https://noysdc.ir/assets/cover.webp");
   } finally { globalThis.fetch = originalFetch; }
