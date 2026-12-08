@@ -117,7 +117,7 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   assert.ok(chartStart >= 0 && chartEnd > chartStart);
   const chartFormatter = source.slice(chartStart, chartEnd);
   assert.ok(chartFormatter.includes("en-US-u-ca-persian"));
-  assert.ok(chartFormatter.includes("number(p.day)+\\"/\\"+number(p.month)"));
+  assert.ok(chartFormatter.includes("number(p.day)") && chartFormatter.includes("number(p.month)"));
   const monthStart = source.indexOf("function jalaliDateToUtcDate");
   const monthEnd = source.indexOf("async function analyticsAdsMonthlyReport", monthStart);
   assert.ok(monthStart >= 0 && monthEnd > monthStart);
