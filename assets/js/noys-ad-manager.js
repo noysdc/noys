@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  function init() {
   if (window.__NOYS_AD_MANAGER_READY) return;
   window.__NOYS_AD_MANAGER_READY = true;
   var worker = "https://noysdc-ir-core.younes-shojaei.workers.dev";
@@ -64,4 +65,7 @@
   })).then(function () {
     window.dispatchEvent(new Event("noys:pageview"));
   });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
 })();
