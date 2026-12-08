@@ -2376,7 +2376,9 @@ export default {
     if (commentsResponse) return commentsResponse;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
-    if(path==="/api/v1/ads/placement"&&request.method==="GET")return publicAdPlacement(url,env);\n    if(path.startsWith("/api/v1/ads/assets/")&&request.method==="GET")return publicAdAsset(env,decodeURIComponent(path.slice("/api/v1/ads/assets/".length)));\n    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
+    if(path==="/api/v1/ads/placement"&&request.method==="GET")return publicAdPlacement(url,env);
+    if(path.startsWith("/api/v1/ads/assets/")&&request.method==="GET")return publicAdAsset(env,decodeURIComponent(path.slice("/api/v1/ads/assets/".length)));
+    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
       if (!env.ADS_REPORT_SECRET) return json({ error: "Advertising report integration is not configured." }, 503);
       const authorization = request.headers.get("authorization") || "";
       const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
