@@ -223,7 +223,7 @@ export function distributionDashboard() {
 .dist-row-actions .btn{font-size:11px;padding:5px 8px;min-height:34px}
 @media(max-width:760px){.dist-layout{grid-template-columns:1fr}.dist-list{max-height:260px}.dist-toolbar{grid-template-columns:1fr}.dist-work textarea{min-height:150px}.dist-actions>*{flex:1 1 100%}.dist-actions .btn{width:100%;justify-content:center}.dist-table-wrap{max-width:100%}}
 </style>
-<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف توزیع…</div>\n<div class="notice" id="dist-source-status">در حال بررسی فهرست محتوای ورودی و زمان آخرین کشف…</div>
+<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف توزیع…</div><div class="notice" id="dist-source-status">در حال بررسی فهرست محتوای ورودی و زمان آخرین کشف…</div>
 <section class="grid" id="dist-metrics">
  <article class="card"><div class="metric-top">کل موارد صف</div><div class="metric" id="dist-total">—</div></article>
  <article class="card"><div class="metric-top">در انتظار تأیید</div><div class="metric" id="dist-pending">—</div></article>
