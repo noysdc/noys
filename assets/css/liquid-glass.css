@@ -891,3 +891,37 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
 .nh .nh-nav a.is-active .lg-nav-ico {
   opacity: 1;
 }
+
+
+/* Mobile: keep all social/support icons in one compact row above the support button. */
+@media (max-width: 640px) {
+  .nf .nf-links {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 420px;
+    gap: 4px;
+  }
+
+  .nf .nf-links li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .nf .nf-links a {
+    display: inline-flex;
+    width: 100% !important;
+    max-width: 38px;
+    height: 36px !important;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nf .nf-links a i {
+    font-size: 1rem;
+    line-height: 1;
+  }
+}
