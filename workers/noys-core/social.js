@@ -40,7 +40,7 @@ function weightedPlainLength(value) {
   const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
   const segments = segmenter ? Array.from(segmenter.segment(text), x => x.segment) : Array.from(text);
   for (const segment of segments) {
-    if (/\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u.test(segment)) { total += 2; continue; }
+    if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(segment)) { total += 2; continue; }
     for (const char of Array.from(segment)) {
       const cp = char.codePointAt(0);
       total += cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) ||
@@ -270,7 +270,7 @@ export function socialDashboard() {
   function countPlain(value){
     const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("en",{granularity:"grapheme"}):null;
     const parts=segmenter?[...segmenter.segment(String(value||""))].map(x=>x.segment):Array.from(String(value||""));let n=0;
-    for(const part of parts){if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)){n+=2;continue}
+    for(const part of parts){if(/\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u.test(part)){n+=2;continue}
       for(const ch of Array.from(part)){const cp=ch.codePointAt(0);n+=cp<=0x10ff||(cp>=0x2000&&cp<=0x200d)||(cp>=0x2010&&cp<=0x201f)||(cp>=0x2032&&cp<=0x2037)?1:2}}
     return n;
   }
