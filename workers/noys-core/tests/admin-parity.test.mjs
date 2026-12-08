@@ -159,11 +159,11 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   assert.ok(source.includes("validAdDate(start)"));
 });
 
-test("contact inbox navigation links are styled as admin buttons", () => {
+test("contact inbox header keeps only the return-to-dashboard link", () => {
   assert.ok(source.includes("<nav class='header-links'>"));
-  for (const label of ["بازگشت به پنل", "صف انتشار", "سلامت سرویس‌ها"]) {
-    assert.ok(source.includes("<a class='btn' href=") && source.includes(">"+label+"</a>"));
-  }
+  assert.ok(source.includes("<a class='btn' href='/admin/'>بازگشت به پنل</a>"));
+  assert.ok(!source.includes("<a class='btn' href='/admin/queue/'>صف انتشار</a>"));
+  assert.ok(!source.includes("<a class='btn' href='/admin/health/'>سلامت سرویس‌ها</a>"));
   assert.ok(source.includes(".header-links a.btn{display:inline-flex"));
 });
 
