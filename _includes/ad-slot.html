@@ -70,3 +70,12 @@
   </section>
 {%- endif -%}
 {%- endif -%}
+<script>
+  if (!window.__NOYS_AD_MANAGER_SCRIPT) {
+    window.__NOYS_AD_MANAGER_SCRIPT = true;
+    var noysAdManagerScript = document.createElement("script");
+    noysAdManagerScript.src = "{{ '/assets/js/noys-ad-manager.js' | relative_url }}";
+    noysAdManagerScript.defer = true;
+    document.head.appendChild(noysAdManagerScript);
+  }
+</script>
