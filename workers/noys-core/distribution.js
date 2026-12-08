@@ -257,7 +257,7 @@ export function distributionDashboard() {
    <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="instagram">Instagram · کپشن و هشتگ · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
    <label for="dist-text">متن آماده یا یادداشت انتشار</label>
    <textarea id="dist-text" placeholder="پس از انتخاب محتوا، متن خروجی را بساز یا ویرایش کن."></textarea>
-   <label for="dist-schedule">زمان پیشنهادی انتشار (اختیاری)</label>
+   <label for="dist-schedule">زمان پیشنهادی انتشار (به وقت تهران، اختیاری)</label>
    <input id="dist-schedule" type="datetime-local">
    <div class="dist-actions">
     <button class="btn" id="dist-generate" type="button" disabled>تولید متن مقصد</button>
@@ -355,7 +355,7 @@ export function distributionDashboard() {
   if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
    const row=document.createElement("tr");
-   const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR"):"—",item.published_url||"—"];
+   const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"}):"—",item.published_url||"—"];
    values.forEach((value,index)=>{const cell=document.createElement("td");if(index===0&&item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(value);cell.appendChild(a)}else if(index===4&&item.published_url){const a=document.createElement("a");a.href=item.published_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="مشاهده";cell.appendChild(a)}else cell.textContent=String(value);row.appendChild(cell)});
    const metricsCell=document.createElement("td");let metrics={};try{metrics=JSON.parse(item.metrics_json||"{}")}catch(_){}
    const metricLabels=[["views","بازدید"],["clicks","کلیک"],["reactions","واکنش"],["comments","دیدگاه"]];
