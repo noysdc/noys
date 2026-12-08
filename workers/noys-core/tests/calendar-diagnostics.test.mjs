@@ -75,3 +75,29 @@ test("published archive entries remain separate from future queue and Telegram f
   assert.match(page.content, /cal-dot\.published/);
   assert.match(page.script, /مطالب آرشیوی تلگرام خودکار بازنشر نمی‌شوند/);
 });
+
+
+test("Telegram forecasts appear as distinct channel/group calendar events with their exact Tehran time", () => {
+  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({ title, subtitle, content, script }));
+
+  assert.match(page.script, /for\(const item of t\.upcoming\|\|\[\]\)/);
+  assert.match(page.script, /destination:item\.destination_type/);
+  assert.match(page.script, /telegram:true/);
+  assert.match(page.script, /تلگرام · /);
+  assert.match(page.script, /پیش‌بینی/);
+  assert.match(page.script, /ساعت \"\+timeLabel\(event\.epoch\)/);
+  assert.match(page.script, /function renderCalendar\(\)/);
+});
+
+
+test("calendar loads Telegram, distribution and content independently so one failed endpoint does not blank all events", () => {
+  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({ title, subtitle, content, script }));
+
+  assert.match(page.script, /Promise\.all\(paths\.map/);
+  assert.match(page.script, /telegramError/);
+  assert.match(page.script, /distributionError/);
+  assert.match(page.script, /contentError/);
+  assert.match(page.script, /const d=distributionResult\.ok\?distributionResult\.data:\{items:\[\]\}/);
+  assert.match(page.script, /const content=contentResult\.ok\?/);
+  assert.match(page.script, /calendarEvents=buildEvents\(t,d,content\)/);
+});
