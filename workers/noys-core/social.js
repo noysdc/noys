@@ -486,7 +486,7 @@ export function socialDashboard() {
     <label class="social-link-option"><input id="social-include-link" type="checkbox"> افزودن لینک نویز به متن</label>
     <div id="social-output"><textarea class="social-copy" id="social-copy" placeholder="بعد از انتخاب محتوا، متن اینجا ساخته می‌شود." spellcheck="true"></textarea></div>
     <div class="social-actions"><button class="btn primary" id="social-generate-button" type="button" disabled>ساخت متن با Gemini</button><button class="btn" id="social-copy-button" type="button" disabled>کپی همین متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن Threads</button></div>
-    <p class="social-note">پیش‌نویس‌ها با Gemini و بر اساس متن منبع ساخته می‌شوند؛ اطلاعات تازه یا حدسی نباید به روایت اضافه شود. هر بخش را می‌توانی ویرایش و جداگانه کپی کنی. هر بار ساخت متن یک درخواست Gemini مصرف می‌کند؛ انتشار همچنان دستی است.</p>
+    <p class="social-note">پیش‌نویس‌ها با Gemini و بر اساس متن منبع ساخته می‌شوند؛ اطلاعات تازه یا حدسی نباید به روایت اضافه شود. هر بخش را می‌توانی ویرایش و جداگانه کپی کنی. فقط با زدن دکمه ساخت متن یک درخواست Gemini مصرف می‌شود؛ انتخاب محتوا و تغییر تنظیمات درخواست نمی‌فرستد. انتشار همچنان دستی است.</p>
   </section>
 </div>`;
   const script = `
