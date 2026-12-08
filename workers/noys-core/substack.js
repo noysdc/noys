@@ -239,11 +239,12 @@ async function loadSubstackSources(){
   if(!url||!title)return null;
   return {kind,title,url,description:text(item.description||"").slice(0,1200),image:urlSafe(item.image,true),article_count:Math.max(0,Number(item.article_count||0))};
  }).filter(Boolean):[];
- const series=clean(raw.series,"series").map((item,index)=>{
-  const original=raw.series[index]||{};
+ const series=(Array.isArray(raw.series)?raw.series:[]).slice(0,500).map(original=>{
+  const item=clean([original],"series")[0];
+  if(!item)return null;
   item.articles=clean(original.articles,"article").slice(0,80);
   return item;
- });
+ }).filter(Boolean);
  return {articles:clean(raw.articles,"article"),podcasts:clean(raw.podcasts,"podcast"),series};
 }
 function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
