@@ -75,7 +75,7 @@ test("distribution queue validates platform and source before saving", async () 
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
   const env = { DB: mockDb() };
   try {
-    const bad = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "instagram" }), env, "/admin/api/distribution/queue");
+    const bad = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "myspace" }), env, "/admin/api/distribution/queue");
     assert.equal(bad.status, 400);
     const missing = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/missing/", platform: "threads" }), env, "/admin/api/distribution/queue");
     assert.equal(missing.status, 404);
@@ -93,6 +93,9 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
   const DB = mockDb(), env = { DB };
   try {
     await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "x", content_text: "post" }), env, "/admin/api/distribution/queue");
+    const skippedApproval = await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "published", published_url: "https://x.com/noys/status/1" }), env, "/admin/api/distribution/update");
+    assert.equal(skippedApproval.status, 409, "pending content must not jump directly to published");
+    await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "approved" }), env, "/admin/api/distribution/update");
     const response = await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "published", published_url: "https://x.com/noys/status/1", metrics: { views: 10, clicks: -1 } }), env, "/admin/api/distribution/update");
     const data = await response.json();
     assert.equal(response.status, 200);
@@ -104,7 +107,7 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
 });
 test("distribution dashboard keeps manual publishing explicit and exposes all five destinations", () => {
   const page = distributionDashboard();
-  assert.match(page.content, /Threads/);
+  assert.match(page.content, /Threads/);\n  assert.match(page.content, /value="instagram"/);
   assert.match(page.content, /value="x">X/);
   assert.match(page.content, /Substack/);
   assert.match(page.content, /تلگرام/);
