@@ -186,27 +186,36 @@ export function buildSocialPost(item, options = {}) {
   return { text, character_count: Array.from(text).length, limit: 500 };
 }
 
+function splitThreadBodies(source, count, title, linkLine) {
+  const text=String(source||"").replace(/[\\u200b\\ufeff\\u00a0]/g," ").replace(/\\s+/g," ").trim();
+  const chars=Array.from(text),lead=title?title+"\\n\\n":"",suffix=linkLine?"\\n\\n"+linkLine:"";
+  const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  if(chars.length<min.reduce((a,b)=>a+b,0))throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
+  if(chars.length>max.reduce((a,b)=>a+b,0))throw new Error("متن منبع از ظرفیت رشته بیشتر است؛ تعداد پست‌ها را افزایش دهید.");
+  const bodies=[];let cursor=0;
+  for(let i=0;i<count;i++){
+    const remaining=chars.length-cursor,fMin=min.slice(i+1).reduce((a,b)=>a+b,0),fMax=max.slice(i+1).reduce((a,b)=>a+b,0);
+    const low=Math.max(min[i],remaining-fMax),high=Math.min(max[i],remaining-fMin);
+    if(i===count-1){bodies.push(chars.slice(cursor).join("").trim());break;}
+    const overhead=Array.from(String(i+1)+"/"+count+"\\n").length+(i===0?Array.from(lead).length:0);
+    const target=Math.max(low,Math.min(high,470-overhead)),choices=[];
+    for(let cut=low;cut<=high;cut++){const before=chars[cursor+cut-1],after=chars[cursor+cut];if(!after)continue;if(/[.!؟?؛:]/u.test(before))choices.push({cut,rank:0});else if(/\\s/u.test(before)||/\\s/u.test(after))choices.push({cut,rank:1});}
+    choices.sort((a,b)=>a.rank-b.rank||Math.abs(a.cut-target)-Math.abs(b.cut-target));
+    let cut=choices[0]?.cut||target;while(cut>low&&/\\s/u.test(chars[cursor+cut-1]))cut--;if(cut<low)cut=low;
+    bodies.push(chars.slice(cursor,cursor+cut).join("").trim());cursor+=cut;while(cursor<chars.length&&/\\s/u.test(chars[cursor]))cursor++;
+  }
+  if(bodies.length!==count)throw new Error("ساخت تعداد درخواستی پست‌ها کامل نشد.");
+  return bodies.map((body,i)=>{const prefix=String(i+1)+"/"+count+"\\n",text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:""),character_count=Array.from(text).length;if(character_count<450||character_count>490)throw new Error("طول یکی از پست‌ها خارج از محدوده مجاز شد؛ تعداد پست‌ها یا منبع را تغییر دهید.");return {text,character_count,limit:500,target_min:450,target_max:490};});
+}
 export function buildSocialThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
-  const title = truncate(plain(item.title, 500), 115), url = ownUrl(item.url);
-  if (!title || !url) throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
-  const chunks = splitByCount(plain(item.description, 1200), requestedPostCount(options));
-  const bodies = chunks.length ? [title + "\n\n" + chunks[0], ...chunks.slice(1)] : [title];
-  if (options.includeLink === true || options.include_link === true) {
-    const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
-    const linkLine = (linkLabels[item.kind] || "ادامه در نویز:") + " " + url;
-    const last = bodies.length - 1;
-    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
-    const allowance = 500 - Array.from(lastPrefix).length - Array.from("\n\n" + linkLine).length;
-    bodies[last] = truncate(bodies[last], allowance) + "\n\n" + linkLine;
-  }
-  const total = bodies.length;
-  const posts = bodies.map((body, index) => {
-    const prefix = String(index + 1) + "/" + String(total) + "\n";
-    const text = prefix + truncate(body, 500 - Array.from(prefix).length);
-    return { text, character_count: Array.from(text).length, limit: 500 };
-  });
-  return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500 };
+  const title=truncate(plain(item.title,500),90),url=ownUrl(item.url);
+  if(!title||!url)throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
+  const count=requestedPostCount(options),labels={article:"ادامه روایت:",podcast:"شنیدن اپیزود:",series:"مطالعه پرونده:"};
+  const linkLine=options.includeLink===true||options.include_link===true?(labels[item.kind]||"ادامه در نویز:")+" "+url:"";
+  const posts=splitThreadBodies(plain(item.description,30000),count,title,linkLine);
+  return {posts,post_count:posts.length,total_characters:posts.reduce((sum,post)=>sum+post.character_count,0),limit:500,target_min:450,target_max:490};
 }
 
 
@@ -225,6 +234,23 @@ export function buildInstagramCaption(item) {
   const text = [title, description, labels[item.kind] || labels.article, "لینک در بیو.", hashtags.join(" ")].filter(Boolean).join("\n\n");
   const safeText = truncate(text, 2200);
   return { text: safeText, character_count: Array.from(safeText).length, limit: 2200 };
+}
+function decodeArticleEntities(value) {
+  return String(value||"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+    .replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
+}
+async function loadArticleText(url) {
+  const response=await fetch(url,{headers:{accept:"text/html","user-agent":"NOYS-Social-Panel/1.0"},redirect:"follow",cache:"no-store"});
+  if(!response.ok)throw new Error("دریافت متن کامل مقاله ناموفق بود (HTTP "+response.status+").");
+  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*post-markdown-body[^"']*["'][^>]*>/i);
+  if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
+  const footer=html.indexOf('<div class="page-footer"',start),articleEnd=html.indexOf("</article>",start);
+  let body=html.slice(start,footer>start?footer:(articleEnd>start?articleEnd:undefined));
+  body=body.replace(/<script\\b[\\s\\S]*?<\\/script>/gi," ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi," ")
+    .replace(/<(br|\\/p|\\/div|\\/li|\\/h[1-6]|\\/blockquote)\\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
+  const text=decodeArticleEntities(body).replace(/[\\u200b\\ufeff\\u00a0]/g," ").replace(/\\s+/g," ").trim();
+  if(Array.from(text).length<450)throw new Error("متن قابل استفاده مقاله کوتاه‌تر از حد لازم است.");
+  return text.slice(0,30000);
 }
 async function loadContent() {
   const r = await fetch(INDEX_URL, { headers: { accept: "application/json", "user-agent": "NOYS-Social-Panel/1.0" }, redirect: "follow", cache: "no-store" });
@@ -247,6 +273,7 @@ export async function handleSocialApi(request, path) {
       if (!item) return json({ error: "محتوای انتخاب‌شده در فهرست فعلی سایت پیدا نشد." }, 404);
       const format = String(body?.format || "single");
       const platform = String(body?.platform || "threads");
+      if (format === "series" && platform === "threads") item.description = await loadArticleText(item.url);
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
       if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
