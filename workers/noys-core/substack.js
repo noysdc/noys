@@ -198,23 +198,30 @@ async function articleCover(url){
   return "";
  }catch(_){return ""}
 }
-export function parsePodcastEpisodes(xml){
- const entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[],out=[];
- for(const e of entries.slice(0,80)){
-  const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(x=>decode(x[1]).toLowerCase());
-  if(!cats.includes("podcast"))continue;
-  const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
-  const url=urlSafe(decode(lm?lm[1]:id),true);if(!title||!url)continue;
-  const summaryHtml=decode(tag(e,"summary")),contentHtml=decode(tag(e,"content"));
-  out.push({title:title.slice(0,240),url,summary:text(summaryHtml).slice(0,1200),excerpt:text(contentHtml).slice(0,1800)});
+export function parsePodcastEpisodes(html){
+ const headings=String(html||"").match(/<h3\b[^>]*>[\s\S]*?<\/h3>/gi)||[],out=[];
+ for(const heading of headings){
+  const open=heading.match(/^<h3\b([^>]*)>/i),attrs=open?open[1]:"";
+  if(!/\bclass=["'][^"']*\bpodcast-card-title\b[^"']*["']/i.test(attrs))continue;
+  const urlMatch=attrs.match(/\bdata-episode-url=["']([^"']+)["']/i);
+  const url=urlMatch?urlSafe(decode(urlMatch[1]),true):"";
+  if(!url)continue;
+  const title=text(heading.replace(/^<h3\b[^>]*>/i,"").replace(/<\/h3>\s*$/i,""));
+  if(!title)continue;
+  const descriptionMatch=attrs.match(/\bdata-episode-description=["']([^"']*)["']/i);
+  const summary=descriptionMatch?text(decode(descriptionMatch[1])).slice(0,1200):"";
+  out.push({title:title.slice(0,240),url,summary,excerpt:summary});
  }
  return out;
 }
 async function siteContent(){
- const r=await fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Substack-Drafts/1.0"}});
+ const feedPromise=fetch(ORIGIN+"/feed.xml",{headers:{"accept":"application/atom+xml, application/xml, text/xml","user-agent":"NOYS-Substack-Drafts/1.0"}});
+ const episodesPromise=fetch(ORIGIN+"/podcast/",{headers:{"accept":"text/html","user-agent":"NOYS-Substack-Drafts/1.0"}})
+  .then(async r=>r.ok?parsePodcastEpisodes(await r.text()):[])
+  .catch(()=>[]);
+ const [r,podcastEpisodes]=await Promise.all([feedPromise,episodesPromise]);
  if(!r.ok)throw new Error("فید سایت نویز در دسترس نیست (HTTP "+r.status+").");
- const xml=await r.text();
- return {articles:parseNoysFeed(xml),podcastEpisodes:parsePodcastEpisodes(xml)};
+ return {articles:parseNoysFeed(await r.text()),podcastEpisodes};
 }
 async function insertDraft(env,item,now,automatic,episodes=[]){
  const cover=item.image||await articleCover(item.url);
