@@ -8,9 +8,9 @@ const placementMigration = readFileSync(new URL("../migrations/0016_ad_placement
 const managerScript = readFileSync(new URL("../../../assets/js/noys-ad-manager.js", import.meta.url), "utf8");
 const slotInclude = readFileSync(new URL("../../../_includes/ad-slot.html", import.meta.url), "utf8");
 
-test("ad campaign management adds six placement definitions without deleting legacy analytics identifiers", () => {
+test("ad campaign management adds all seven placement definitions without deleting legacy analytics identifiers", () => {
   for (const id of ["homepage-feed", "article-middle", "article-after", "podcast-directory", "podcast-page", "case-page", "footer-banner"]) {
-    assert.ok(worker.includes('id:"' + id + '"' ) || worker.includes('id:"' + id + '"' ), "missing managed placement " + id);
+    assert.ok(worker.includes('id:"' + id + '"' ), "missing managed placement " + id);
     assert.ok((migration + placementMigration).includes("'" + id + "'"), "migration does not accept " + id);
   }
 });
