@@ -29,7 +29,12 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
-          bundler-cache: true
+          bundler-cache: false
+
+      - name: Resolve Linux bundle
+        run: |
+          bundle lock --add-platform x86_64-linux
+          bundle install
 
       - name: Build Jekyll site
         run: bundle exec jekyll build --trace
