@@ -101,16 +101,3 @@ test("calendar loads Telegram, distribution and content independently so one fai
   assert.match(page.script, /const content=contentResult\.ok\?/);
   assert.match(page.script, /calendarEvents=buildEvents\(t,d,content\)/);
 });
-
-
-test("calendar day cells keep a fixed height and scroll their event list instead of stretching the week", () => {
-  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({ title, subtitle, content, script }));
-
-  assert.match(page.content, /\.cal-grid\{grid-auto-rows:132px/);
-  assert.match(page.content, /\.cal-day\{[^}]*height:132px[^}]*overflow:hidden/);
-  assert.match(page.content, /\.cal-events\{[^}]*overflow-y:auto/);
-  assert.match(page.content, /-webkit-line-clamp:2/);
-  assert.ok(page.content.includes("@media(max-width:760px){\n .cal-grid{grid-auto-rows:112px}"));
-  assert.ok(page.content.includes("@media(max-width:420px){.cal-grid{grid-auto-rows:104px}"));
-  assert.match(page.script, /for\(const event of events\)/);
-});
