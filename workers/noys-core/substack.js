@@ -25,6 +25,115 @@ function cleanHtml(input){
 function decode(v){return String(v||"").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&#x([0-9a-f]+);/gi,(_,n)=>{try{return String.fromCodePoint(parseInt(n,16))}catch(_){return""}}).replace(/&#(\d+);/g,(_,n)=>{try{return String.fromCodePoint(parseInt(n,10))}catch(_){return""}}).replace(/&nbsp;/gi," ").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")}
 function tag(xml,name){const m=String(xml||"").match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)</"+name+">","i"));return m?m[1]:""}
 function text(v){return decode(v).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi," ").replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi,"\n").replace(/<[^>]*>/g," ").replace(/[\u200b\ufeff]/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").replace(/[ \t]{2,}/g," ").trim()}
+
+const BRIEF_BLOCKS=new Set(["p","h1","h2","h3","ul","ol","blockquote"]);
+const BRIEF_INLINE=new Set(["strong","b","em","i","u","a","br"]);
+const BRIEF_SKIP=new Set(["figure","picture","table","thead","tbody","tfoot","tr","td","th","img","hr","script","style","iframe","svg","video","audio","object","embed"]);
+function briefText(node){
+ if(!node)return "";
+ if(node.type==="text")return node.value;
+ return (node.children||[]).map(briefText).join("");
+}
+function briefRender(node){
+ if(node.type==="text")return esc(node.value);
+ const inner=(node.children||[]).map(briefRender).join("");
+ if(!node.tag)return inner;
+ if(node.tag==="a"&&node.href)return '<a href="'+esc(node.href)+'" target="_blank" rel="noopener noreferrer">'+inner+"</a>";
+ if(node.tag==="br")return "<br>";
+ return "<"+node.tag+">"+inner+"</"+node.tag+">";
+}
+function briefParseBlocks(input,baseUrl){
+ const root={type:"root",children:[]},stack=[root],skipping=[];
+ const source=String(input||"").slice(0,180000).replace(/<!--[\s\S]*?-->/g,"");
+ const tokens=source.match(/<[^>]*>|[^<]+/g)||[];
+ for(const token of tokens){
+  if(token[0]!=="<"){if(!skipping.length)stack[stack.length-1].children.push({type:"text",value:decode(token)});continue}
+  const close=token.match(/^<\/\s*([a-z0-9:-]+)/i);
+  if(close){
+   const name=close[1].toLowerCase();
+   if(skipping.length){for(let i=skipping.length-1;i>=0;i--){if(skipping[i]===name){skipping.length=i;break}}continue}
+   for(let i=stack.length-1;i>0;i--){if(stack[i].rawTag===name){stack.length=i;break}}
+   continue;
+  }
+  const open=token.match(/^<\s*([a-z0-9:-]+)\b([^>]*)>/i);if(!open)continue;
+  const name=open[1].toLowerCase(),attrs=open[2]||"",voidTag=/\/\s*>$/.test(token)||/^(br|img|hr|meta|link|input|source|wbr)$/i.test(name);
+  if(skipping.length){if(!voidTag)skipping.push(name);continue}
+  if(BRIEF_SKIP.has(name)){if(!voidTag)skipping.push(name);continue}
+  let tagName=BRIEF_BLOCKS.has(name)||BRIEF_INLINE.has(name)?name:null;
+  if(name==="h4"||name==="h5"||name==="h6")tagName="h3";
+  const node={type:"element",rawTag:name,tag:tagName,children:[]};
+  if(name==="a"){
+   const m=attrs.match(/\bhref\s*=\s*(["'])(.*?)\1/i);
+   if(m){try{const resolved=new URL(decode(m[2]),baseUrl).href;node.href=urlSafe(resolved)}catch(_){}}
+  }
+  stack[stack.length-1].children.push(node);
+  if(!voidTag)stack.push(node);
+ }
+ const blocks=[];let inline=[];
+ const flush=()=>{if(inline.length){const p={type:"element",rawTag:"p",tag:"p",children:inline};if(briefText(p).trim())blocks.push(p);inline=[]}};
+ const walk=node=>{
+  if(node.type==="text"){inline.push(node);return}
+  if(node.tag&&BRIEF_BLOCKS.has(node.tag)){flush();blocks.push(node);return}
+  if(node.tag&&BRIEF_INLINE.has(node.tag)){inline.push(node);return}
+  for(const child of node.children||[])walk(child);
+ };
+ for(const child of root.children)walk(child);flush();
+ return blocks;
+}
+function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
+function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
+function briefSentence(value,max=180){
+ const s=String(value||"").trim();if(s.length<=max)return s;
+ const part=s.slice(0,max+1),ends=[...part.matchAll(/[.!؟?…](?:\s|$)/g)];
+ return ends.length?part.slice(0,ends[ends.length-1].index+1).trim():s.slice(0,max).trim();
+}
+/**
+ * Builds a short, continuous Substack teaser from the structured HTML in an Atom entry.
+ * This pure helper does not fetch data, touch D1, or change the existing copy workflow.
+ */
+export function buildSubstackBrief(item={}){
+ const title=String(item.title||"").trim();
+ const base=urlSafe(item.url)||ORIGIN+"/";
+ const blocks=briefParseBlocks(item.contentHtml||item.content_html||"",base);
+ const summary=briefPlain(item.summary||item.excerpt||"");
+ let subtitle=String(item.subtitle||"").trim();
+ let removedH1=false,subtitleHeading=null;
+ const titleKey=briefNormalize(title);
+ for(let i=0;i<blocks.length;i++){
+  const b=blocks[i],t=briefNormalize(briefText(b));
+  if(b.tag==="h1"&&!removedH1&&(t===titleKey||!titleKey)){blocks.splice(i,1);removedH1=true;i--;continue}
+  if(!subtitle&&removedH1&&b.tag==="h2"&&t.length>0&&t.length<=180){subtitle=briefSentence(briefText(b),180);subtitleHeading=b;break}
+ }
+ if(!subtitle&&summary)subtitle=briefSentence(summary,180);
+ if(!subtitle)subtitle="روایتی از پرونده‌های نویز";
+ if(subtitleHeading){const i=blocks.indexOf(subtitleHeading);if(i>=0)blocks.splice(i,1)}
+ let editorial="";
+ if(blocks[0]&&blocks[0].tag==="blockquote"&&/^یادداشت(?:\s|:|،)/.test(briefText(blocks[0]).trim())){
+  editorial=blocks.shift()&&briefRender(blocks[0]||{children:[]});
+  // The note is kept separately from the narrative budget.
+ }
+ const selected=[];let used=0,stopped=false;
+ for(let i=0;i<blocks.length;i++){
+  const block=blocks[i],visible=briefText(block).replace(/\s+/g," ").trim();
+  if(!visible)continue;
+  if(block.tag==="h1"&&briefNormalize(visible)===titleKey)continue;
+  if(block.tag==="h2"||block.tag==="h3"){
+   if(/(?:منابع|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(visible)){stopped=true;break}
+   const next=blocks.slice(i+1).find(x=>briefText(x).trim());
+   if(!next||!["p","ul","ol","blockquote"].includes(next.tag))continue;
+  }
+  const size=visible.length;
+  if(selected.length&&used+size>2200)break;
+  if(!selected.length&&size>2600){selected.push(block);used+=size;break}
+  selected.push(block);used+=size;
+  if(used>=1500)break;
+ }
+ const bodyParts=[];
+ if(editorial)bodyParts.push(editorial);
+ bodyParts.push(...selected.map(briefRender));
+ return {subtitle,bodyHtml:bodyParts.join(""),excerptText:[editorial?briefPlain(editorial):"",...selected.map(briefText)].filter(Boolean).join("\n\n"),characters:used,hasEditorialNote:Boolean(editorial),stoppedAtSources:stopped};
+}
+
 export function parseNoysFeed(xml){
  const entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[],out=[];
  for(const e of entries.slice(0,40)){
