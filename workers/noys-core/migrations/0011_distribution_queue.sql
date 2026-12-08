@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS distribution_queue (
   source_kind TEXT NOT NULL CHECK (source_kind IN ('article', 'podcast', 'series')),
   source_url TEXT NOT NULL,
   source_title TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('telegram', 'threads', 'x', 'substack')),
+  platform TEXT NOT NULL CHECK (platform IN ('telegram', 'threads', 'x', 'substack', 'newsletter')),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'copied', 'scheduled', 'published', 'failed')),
   content_text TEXT NOT NULL DEFAULT '',
   scheduled_at INTEGER,
