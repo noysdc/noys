@@ -101,6 +101,24 @@ function metricsJson(value) {
 }
 export async function handleDistributionApi(request, env, path) {
   if (!env || !env.DB) return json({ error: "اتصال دیتابیس در دسترس نیست." }, 503);
+  if (request.method === "GET" && path === "/admin/api/distribution/status") {
+    try {
+      const catalogue = await loadContent();
+      let discovery = { available: false, initialized: false, updated_at: null, total_items: 0, auto_queued_items: 0, error: "" };
+      try {
+        const [state, totals] = await Promise.all([
+          env.DB.prepare("SELECT initialized,updated_at FROM distribution_discovery_state WHERE id=1").first(),
+          env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(auto_queued),0) AS auto_queued FROM distribution_discovery_items").first()
+        ]);
+        discovery = { available: true, initialized: !!(state && Number(state.initialized) === 1), updated_at: Number(state?.updated_at || 0) || null, total_items: Number(totals?.total || 0), auto_queued_items: Number(totals?.auto_queued || 0), error: "" };
+      } catch (error) {
+        discovery.error = "وضعیت کشف خودکار در دسترس نیست؛ اجرای migration شماره ۰۰۱۴ را بررسی کن.";
+      }
+      return json({ ok: true, catalogue: { articles: catalogue.articles.length, podcasts: catalogue.podcasts.length, series: catalogue.series.length, total: catalogue.articles.length + catalogue.podcasts.length + catalogue.series.length }, discovery, updated_at: Math.floor(Date.now() / 1000) });
+    } catch (error) {
+      return json({ error: String(error.message || error).slice(0, 220) }, 503);
+    }
+  }
   if (request.method === "GET" && path === "/admin/api/distribution/content") {
     try { return json({ ok: true, content: await loadContent() }); }
     catch (error) { return json({ error: String(error.message || error).slice(0, 220) }, 503); }
@@ -205,7 +223,7 @@ export function distributionDashboard() {
 .dist-row-actions .btn{font-size:11px;padding:5px 8px;min-height:34px}
 @media(max-width:760px){.dist-layout{grid-template-columns:1fr}.dist-list{max-height:260px}.dist-toolbar{grid-template-columns:1fr}.dist-work textarea{min-height:150px}.dist-actions>*{flex:1 1 100%}.dist-actions .btn{width:100%;justify-content:center}.dist-table-wrap{max-width:100%}}
 </style>
-<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف توزیع…</div>
+<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف توزیع…</div>\n<div class="notice" id="dist-source-status">در حال بررسی فهرست محتوای ورودی و زمان آخرین کشف…</div>
 <section class="grid" id="dist-metrics">
  <article class="card"><div class="metric-top">کل موارد صف</div><div class="metric" id="dist-total">—</div></article>
  <article class="card"><div class="metric-top">در انتظار تأیید</div><div class="metric" id="dist-pending">—</div></article>
@@ -322,7 +340,7 @@ export function distributionDashboard() {
   for(const item of items){
    const row=document.createElement("tr");
    const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR"):"—",item.published_url||"—"];
-   values.forEach((value,index)=>{const cell=document.createElement("td");if(index===4&&item.published_url){const a=document.createElement("a");a.href=item.published_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="مشاهده";cell.appendChild(a)}else cell.textContent=String(value);row.appendChild(cell)});
+   values.forEach((value,index)=>{const cell=document.createElement("td");if(index===0&&item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(value);cell.appendChild(a)}else if(index===4&&item.published_url){const a=document.createElement("a");a.href=item.published_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="مشاهده";cell.appendChild(a)}else cell.textContent=String(value);row.appendChild(cell)});
    const metricsCell=document.createElement("td");let metrics={};try{metrics=JSON.parse(item.metrics_json||"{}")}catch(_){}
    const metricLabels=[["views","بازدید"],["clicks","کلیک"],["reactions","واکنش"],["comments","دیدگاه"]];
    metricsCell.textContent=metricLabels.filter(([key])=>metrics[key]!==undefined).map(([key,label])=>label+": "+number(metrics[key])).join(" · ")||"—";row.appendChild(metricsCell);
@@ -338,6 +356,16 @@ export function distributionDashboard() {
    actions.appendChild(group);row.appendChild(actions);body.appendChild(row);
   }
  }
+ async function loadStatus(){
+  const box=$("dist-source-status");
+  try{
+   const data=await req("/admin/api/distribution/status"),c=data.catalogue||{},s=data.discovery||{};
+   const counts=number(c.articles)+" مقاله · "+number(c.podcasts)+" اپیزود · "+number(c.series)+" پرونده";
+   if(!s.available)box.textContent="فهرست محتوا دریافت شد ("+counts+")؛ وضعیت کشف خودکار در دسترس نیست. "+(s.error||"");
+   else if(!s.initialized)box.textContent="فهرست ورودی سالم است ("+counts+")؛ اولین بررسی خودکار هنوز انجام نشده است.";
+   else box.textContent="منبع: social-content.json · "+counts+" · آخرین بررسی: "+(s.updated_at?new Date(s.updated_at*1000).toLocaleString("fa-IR"):"نامشخص")+" · "+number(s.auto_queued_items)+" مورد تازه به‌طور خودکار وارد صف شده‌اند.";
+  }catch(error){box.textContent="بررسی فهرست محتوای ورودی ناموفق بود: "+error.message}
+ }
  async function loadQueue(){try{const data=await req("/admin/api/distribution/queue");items=data.items||[];renderQueue()}catch(error){$("dist-notice").textContent="خطا در دریافت صف توزیع: "+error.message}}
  async function loadTelegram(){
   try{const data=await req("/admin/api/telegram/queue"),body=$("dist-telegram");body.replaceChildren();const rows=(data.items||[]).slice(0,12);
@@ -349,10 +377,10 @@ export function distributionDashboard() {
  $("dist-kind").addEventListener("change",()=>{selected=null;$("dist-selected").textContent="ابتدا یک محتوا انتخاب کن.";$("dist-generate").disabled=true;$("dist-substack").disabled=true;$("dist-save").disabled=true;renderSources()});
  $("dist-search").addEventListener("input",renderSources);$("dist-platform").addEventListener("change",()=>{$("dist-generate").disabled=!selected;$("dist-substack").disabled=!selected||$("dist-platform").value!=="substack"});
  $("dist-generate").addEventListener("click",generate);$("dist-substack").addEventListener("click",createSubstack);$("dist-save").addEventListener("click",save);$("dist-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("dist-text").value);$("dist-work-status").textContent="متن کپی شد؛ انتشار همچنان دستی است."}catch(_){$("dist-work-status").textContent="کپی خودکار در دسترس نیست؛ متن را انتخاب و کپی کن."}});
- $("dist-refresh").addEventListener("click",()=>{loadQueue();loadTelegram();loadContent()});
+ $("dist-refresh").addEventListener("click",()=>{loadQueue();loadTelegram();loadContent();loadStatus()});
  $("dist-platform").addEventListener("change",()=>{$("dist-substack").hidden=$("dist-platform").value!=="substack";$("dist-generate").textContent=$("dist-platform").value==="substack"?"ساخت متن توضیحی":"تولید متن مقصد"});
  $("dist-substack").hidden=true;
- loadContent();loadQueue();loadTelegram();
+ loadContent();loadQueue();loadTelegram();loadStatus();
 })();
 </script>`;
   return { content, script };
