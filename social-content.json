@@ -43,7 +43,7 @@ permalink: /social-content.json
       {% assign series_articles = site.posts | where: "series", series.series_id %}
       {% assign first_article = series_articles | first %}
       {% if first_item %}{% assign first_item = false %}{% else %},{% endif %}
-      {"title": {{ series.title | jsonify }}, "description": {{ series.description | default: series.series_type | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ series.url | absolute_url | jsonify }}, "image": {% if first_article.img %}{{ first_article.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": null, "article_count": {{ series_articles | size }}}
+      {"title": {{ series.title | jsonify }}, "description": {{ series.description | default: series.series_type | strip_html | normalize_whitespace | truncate: 600 | jsonify }}, "url": {{ series.url | absolute_url | jsonify }}, "image": {% if first_article.img %}{{ first_article.img | prepend: "/assets/img/" | absolute_url | jsonify }}{% else %}null{% endif %}, "date": null, "article_count": {{ series_articles | size }}, "articles": [{% assign first_series_article = true %}{% for article in series_articles %}{% if first_series_article %}{% assign first_series_article = false %}{% else %},{% endif %}{"title": {{ article.title | jsonify }}, "description": {{ article.description | default: article.excerpt | strip_html | normalize_whitespace | truncate: 400 | jsonify }}, "url": {{ article.url | absolute_url | jsonify }}}{% endfor %}]}
     {% endfor %}
   ]
 }
