@@ -84,9 +84,9 @@ function briefIsSourceHeading(value){return /^(?:🔗\s*)?(?:منابع(?:\s*(?:
 function briefNormalize(value){return String(value||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim().toLocaleLowerCase("fa")}
 function briefPlain(value){return text(String(value||"")).replace(/\s+/g," ").trim()}
 function briefSentence(value,max=180){
- const s=String(value||"").trim();if(s.length<=max)return s;
- const part=s.slice(0,max+1),ends=[...part.matchAll(/[.!؟?…](?:\s|$)/g)];
- return ends.length?part.slice(0,ends[ends.length-1].index+1).trim():s.slice(0,max).trim();
+ const s=String(value||"").trim(),part=s.slice(0,max+1),ends=[...part.matchAll(/[.!؟?…](?:\s|$)/g)];
+ if(ends.length)return part.slice(0,ends[0].index+1).trim();
+ return s.length<=max?s:s.slice(0,max).trim();
 }
 /**
  * Builds a short, continuous Substack teaser from the structured HTML in an Atom entry.
