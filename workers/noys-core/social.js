@@ -376,11 +376,11 @@ export function socialDashboard() {
     return n;
   }
   function updateCounters(){
-    const max=platform.value==="x"?280:500;
+    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?450:0,max=platform.value==="x"?280:isThreadSeries?490:500;
     output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
       if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
-      counter.textContent=number(count)+" / "+number(max)+(count>max?" · بیشتر از حد مجاز":"");
-      counter.classList.toggle("over",count>max);
+      counter.textContent=(min?number(min)+"–":"")+number(max)+(count>max?" · بیشتر از حد مجاز":(min&&count<min?" · کوتاه‌تر از حد هدف":""));
+      counter.classList.toggle("over",count>max||(min>0&&count<min));
     });
   }
   function reset(){activeItem=null;currentDraft=null;selectedTitle.textContent="هنوز محتوایی انتخاب نشده است.";output.replaceChildren();copyButton.disabled=true;openButton.disabled=true}
@@ -402,7 +402,7 @@ export function socialDashboard() {
       if(d.format==="series"){
         d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی همین پست";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;copy.addEventListener("click",()=>copyValue(area.value,index));card.append(head,area);output.appendChild(card)});
         copyButton.textContent="کپی کل رشته";
-        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"حداکثر ۵۰۰ نویسه برای هر پست");
+        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"۴۵۰ تا ۴۹۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
         copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
