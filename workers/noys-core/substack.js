@@ -122,7 +122,7 @@ export function buildSubstackBrief(item={}){
   if(!visible)continue;
   if(block.tag==="h1"&&briefNormalize(visible)===titleKey)continue;
   if(block.tag==="h2"||block.tag==="h3"){
-   if(/(?:منابع|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(visible)){stopped=true;break}
+   if(/^(?:🔗\s*)?(?:منابع(?:\s*(?:و|،|:|$)|$)|مآخذ|پانویس|مطالعه\s+بیشتر|یادداشت\s+دقت)/i.test(visible)){stopped=true;break}
    const next=blocks.slice(i+1).find(x=>briefText(x).trim());
    if(!next||!["p","ul","ol","blockquote"].includes(next.tag))continue;
   }
