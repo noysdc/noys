@@ -33,9 +33,19 @@ DROP TABLE ad_campaign_placements_old;
 CREATE INDEX IF NOT EXISTS idx_ad_placements_enabled
  ON ad_campaign_placements(placement_id,enabled);
 
--- Make every known position visible in existing campaigns, initially disabled.
+-- Make every known position visible in existing campaigns. Existing rows
+-- retain their settings; newly introduced positions start disabled.
 INSERT OR IGNORE INTO ad_campaign_placements(
  campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
 )
-SELECT campaign_id,'podcast-page',0,NULL,NULL,NULL,NULL,'',unixepoch()
-FROM ad_campaigns;
+SELECT c.campaign_id,p.placement_id,0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns c
+CROSS JOIN (
+ SELECT 'homepage-feed' AS placement_id
+ UNION ALL SELECT 'article-middle'
+ UNION ALL SELECT 'article-after'
+ UNION ALL SELECT 'podcast-directory'
+ UNION ALL SELECT 'podcast-page'
+ UNION ALL SELECT 'case-page'
+ UNION ALL SELECT 'footer-banner'
+) p;
