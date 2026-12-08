@@ -328,7 +328,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     const suffix = platform === "instagram" ? instagramTail : (index===expected-1&&linkLine ? "\n\n"+linkLine : "");
     if(platform==="threads"){
       const overhead=Array.from(prefix+suffix).length;
-      return "پست "+(index+1)+": "+(format==="series"?450-overhead:0)+" تا "+(500-overhead)+" نویسه در بدنه";
+      return "پست "+(index+1)+": "+(format==="series"?450-overhead:0)+" تا "+(490-overhead)+" نویسه در بدنه";
     }
     if(platform==="x")return "پست "+(index+1)+": حداکثر "+(280-xWeightedLength(prefix+suffix))+" واحد وزنی در بدنه";
     return "کپشن: حداکثر "+(2200-Array.from(suffix).length)+" نویسه در بدنه";
