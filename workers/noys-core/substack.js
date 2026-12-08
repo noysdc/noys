@@ -102,7 +102,7 @@ export function buildSubstackBrief(item={}){
  const titleKey=briefNormalize(title);
  for(let i=0;i<blocks.length;i++){
   const b=blocks[i],t=briefNormalize(briefText(b));
-  if(b.tag==="h1"&&!removedH1&&(t===titleKey||!titleKey)){blocks.splice(i,1);removedH1=true;i--;continue}
+  if(b.tag==="h1"&&!removedH1){blocks.splice(i,1);removedH1=true;i--;continue}
   if(!subtitle&&removedH1&&b.tag==="h2"&&t.length>0&&t.length<=180&&!briefIsSourceHeading(t)){subtitle=briefSentence(briefText(b),180);subtitleHeading=b;break}
  }
  if(!subtitle&&summary)subtitle=briefSentence(summary,180);
@@ -113,7 +113,7 @@ export function buildSubstackBrief(item={}){
   const note=blocks.shift(),noteText=briefText(note).replace(/\s+/g," ").trim();
   if(noteText.length>600){
    const boundary=[...noteText.slice(0,601).matchAll(/[.!؟?…](?:\s|$)/g)].pop();
-   editorial=boundary?"<blockquote><p>"+esc(noteText.slice(0,boundary.index+1))+"</p></blockquote>":briefRender(note);
+   editorial="<blockquote><p>"+esc(boundary?noteText.slice(0,boundary.index+1):noteText.slice(0,597).trim()+"…")+"</p></blockquote>";
   }else editorial=briefRender(note);
   // The note is kept separately from the narrative budget.
  }
@@ -145,16 +145,18 @@ export function parseNoysFeed(xml){
   const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
   const link=urlSafe(decode(lm?lm[1]:id),true);if(!title||!link)continue;
   const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(x=>decode(x[1]).toLowerCase());if(cats.includes("podcast"))continue;
-  const c=decode(tag(e,"content")),summary=decode(tag(e,"summary")),body=text(c).length>=100?text(c):text(summary),im=(c+" "+summary).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)||e.match(/<(?:media:thumbnail|media:content)\b[^>]*\burl=["']([^"']+)["']/i)||e.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i);
-  out.push({title:title.slice(0,240),url:link,excerpt:body.slice(0,1800),image:im?urlSafe(decode(im[1]),true):""});
+  const c=decode(tag(e,"content")),summaryHtml=decode(tag(e,"summary")),summary=text(summaryHtml),body=text(c).length>=100?text(c):summary,im=(c+" "+summaryHtml).match(/<img\\b[^>]*\\bsrc=["']([^"']+)["']/i)||e.match(/<(?:media:thumbnail|media:content)\\b[^>]*\\burl=["']([^"']+)["']/i)||e.match(/<enclosure\\b[^>]*\\burl=["']([^"']+)["']/i);
+  out.push({title:title.slice(0,240),url:link,excerpt:body.slice(0,1800),summary,contentHtml:c,image:im?urlSafe(decode(im[1]),true):""});
  }return out;
 }
 export function parseSubstackFeed(xml){
  const items=String(xml||"").match(/<item\b[\s\S]*?<\/item>/gi)||[];
  return items.slice(0,30).map(x=>({title:text(tag(x,"title")),url:urlSafe(text(tag(x,"link"))),published_at:text(tag(x,"pubDate"))})).filter(x=>x.title&&x.url);
 }
-function generatedHtml(item){
- return "<h2>"+esc(item.title)+"</h2>"+(item.excerpt?"<p>"+esc(item.excerpt).replace(/\n/g,"<br>")+"</p>":"")+
+export function generatedHtml(item){
+ const brief=buildSubstackBrief(item);
+ const body=brief.bodyHtml||(item.excerpt?"<p>"+esc(item.excerpt)+"</p>":"");
+ return "<h2>"+esc(item.title)+"</h2>"+body+
  "<p>این مطلب بخشی از پرونده‌ای است که در نویز منتشر شده است. برای خواندن روایت کامل، جزئیات و منابع به نسخه اصلی مراجعه کنید.</p>"+
  '<p><a href="'+esc(item.url)+'">خواندن نسخه کامل مقاله در وب‌سایت نویز</a></p>';
 }
@@ -184,7 +186,7 @@ async function articles(){
 async function insertDraft(env,item,now,automatic){
  const cover=item.image||await articleCover(item.url);
  await env.DB.prepare("INSERT INTO substack_drafts (title,subtitle,body_html,cover_image,source_url,source_title,status,auto_generated,created_at,updated_at) VALUES(?,?,?,?,?,?,'draft',?,?,?)")
- .bind(item.title,"روایتی از پرونده‌های نویز",generatedHtml(item),cover||null,item.url,item.title,automatic?1:0,now,now).run();
+ .bind(item.title,buildSubstackBrief(item).subtitle,generatedHtml(item),cover||null,item.url,item.title,automatic?1:0,now,now).run();
  return env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=?").bind(item.url).first();
 }
 export async function createSubstackAutoDraft(env,options={}){
