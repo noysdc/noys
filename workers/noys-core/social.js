@@ -79,6 +79,10 @@ function truncateWeighted(value, max) {
     }
     break;
   }
+  while (out && xWeightedLength(out + "…") > max) {
+    const boundary = out.lastIndexOf(" ");
+    out = boundary > 0 ? out.slice(0, boundary) : Array.from(out).slice(0, -1).join("");
+  }
   return out.replace(/[،؛:—-]+$/g, "").trim() + (out ? "…" : "");
 }
 function splitWeightedChunks(value, max) {
