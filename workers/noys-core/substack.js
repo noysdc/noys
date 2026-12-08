@@ -27,7 +27,7 @@ function tag(xml,name){const m=String(xml||"").match(new RegExp("<"+name+"\\b[^>
 function text(v){return decode(v).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi," ").replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi,"\n").replace(/<[^>]*>/g," ").replace(/[\u200b\ufeff]/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").replace(/[ \t]{2,}/g," ").trim()}
 
 const BRIEF_BLOCKS=new Set(["p","h1","h2","h3","ul","ol","blockquote"]);
-const BRIEF_INLINE=new Set(["strong","b","em","i","u","a","br"]);
+const BRIEF_INLINE=new Set(["strong","b","em","i","u","a","br","li"]);
 const BRIEF_SKIP=new Set(["figure","picture","table","thead","tbody","tfoot","tr","td","th","img","hr","script","style","iframe","svg","video","audio","object","embed"]);
 function briefText(node){
  if(!node)return "";
