@@ -1106,52 +1106,75 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
 }
 
 
-/* Smaller mobile footer social icons — final size correction. */
+/* Mobile footer social icons: true circles with fixed, non-shrinking dimensions. */
 @media (max-width: 640px) {
   footer.nf .nf-contact ul.nf-links {
-    gap: 4px !important;
-    column-gap: 4px !important;
-    justify-content: center !important;
+    display: flex !important;
+    flex-direction: row !important;
     flex-wrap: nowrap !important;
-    overflow: hidden !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    column-gap: 5px !important;
     width: 100% !important;
     max-width: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
   footer.nf .nf-contact ul.nf-links > li {
-    flex: 0 1 30px !important;
-    width: 30px !important;
-    min-width: 0 !important;
-    max-width: 30px !important;
+    display: block !important;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   footer.nf .nf-contact ul.nf-links > li > a {
-    width: 28px !important;
-    min-width: 0 !important;
-    max-width: 28px !important;
-    height: 32px !important;
-    min-height: 32px !important;
+    display: inline-flex !important;
+    flex: 0 0 36px !important;
+    box-sizing: border-box !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    aspect-ratio: 1 / 1 !important;
   }
   footer.nf .nf-contact ul.nf-links > li > a > i,
   footer.nf .nf-contact ul.nf-links > li > a > .fa {
-    font-size: .94rem !important;
+    font-size: 1.1rem !important;
+    line-height: 1 !important;
   }
 }
 @media (max-width: 380px) {
   footer.nf .nf-contact ul.nf-links {
-    gap: 3px !important;
-    column-gap: 3px !important;
+    gap: 2px !important;
+    column-gap: 2px !important;
   }
-  footer.nf .nf-contact ul.nf-links > li,
-  footer.nf .nf-contact ul.nf-links > li > a {
-    flex-basis: 28px !important;
-    width: 28px !important;
-    max-width: 28px !important;
+  footer.nf .nf-contact ul.nf-links > li {
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
   }
   footer.nf .nf-contact ul.nf-links > li > a {
-    height: 30px !important;
-    min-height: 30px !important;
+    flex-basis: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
   }
   footer.nf .nf-contact ul.nf-links > li > a > i,
   footer.nf .nf-contact ul.nf-links > li > a > .fa {
-    font-size: .88rem !important;
+    font-size: 1.05rem !important;
   }
 }
