@@ -128,6 +128,7 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.match(page.content, /<option value="x">X<\/option>/);
   assert.match(page.content, /Instagram/);
   assert.match(page.content, /social-post-count/);
+  assert.match(page.content, /social-generate-button/);
   assert.doesNotMatch(page.content, /id="social-series-options" hidden/);
   assert.match(page.script, /postCount\.disabled=format\.value!==\"series\"/);
   assert.match(page.content, /value="20"/);
