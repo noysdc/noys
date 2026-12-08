@@ -2321,7 +2321,38 @@ async function runTelegramPublisher(env, options = {}) {
   return summary;
 }
 
-export default {
+const MANAGED_AD_PLACEMENTS=[{id:"homepage-feed",label:"صفحه اصلی"},{id:"article-middle",label:"میانه مقاله"},{id:"article-after",label:"انتهای مقاله"},{id:"podcast-directory",label:"فهرست پادکست"},{id:"case-page",label:"صفحه پرونده‌ها"},{id:"footer-banner",label:"پیش از فوتر"}];
+const AD_IMAGE_TYPES=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
+function adTehranDate(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+"-"+v.month+"-"+v.day;}
+function validAdDate(v){return !v||/^\\d{4}-\\d{2}-\\d{2}$/.test(v);}
+async function readAdCampaign(env,id){const row=await env.DB.prepare("SELECT * FROM ad_campaigns WHERE campaign_id=?").bind(id).first();if(!row)return null;const ps=await env.DB.prepare("SELECT * FROM ad_campaign_placements WHERE campaign_id=? ORDER BY placement_id").bind(id).all();return {...row,active:!!row.active,placements:(ps.results||[]).map(p=>({...p,enabled:!!p.enabled,image_url:p.asset_id?"/api/v1/ads/assets/"+encodeURIComponent(p.asset_id):(p.image_url||"")}))};}
+async function adminAdsApi(request,env,path){
+ if(path==="/admin/api/ads/campaigns"&&request.method==="GET"){const r=await env.DB.prepare("SELECT campaign_id FROM ad_campaigns ORDER BY updated_at DESC,priority DESC").all();return json({campaigns:await Promise.all((r.results||[]).map(x=>readAdCampaign(env,x.campaign_id))),placements:MANAGED_AD_PLACEMENTS});}
+ if(path==="/admin/api/ads/campaigns"&&request.method==="POST"){
+  if(!originIsValid(request))return json({error:"درخواست نامعتبر است."},403);
+  let b;try{b=await readLimitedJson(request,5600000);}catch{return json({error:"اطلاعات نامعتبر یا حجم فایل‌ها بیش از حد مجاز است."},400);}
+  const id=String(b.campaign_id||"").trim().toLowerCase(),advertiser=String(b.advertiser||"").trim(),title=String(b.title||"").trim(),target=String(b.target_url||"").trim(),start=String(b.start_date||"").trim()||null,end=String(b.end_date||"").trim()||null;
+  if(!/^[a-z0-9][a-z0-9_-]{1,79}$/.test(id)||!advertiser||!title||!/^https:\\/\\//i.test(target)||!validAdDate(start)||!validAdDate(end)||(start&&end&&end<start))return json({error:"شناسه، نام، عنوان، لینک HTTPS یا تاریخ‌ها معتبر نیستند."},400);
+  const ps=Array.isArray(b.placements)?b.placements:[];if(ps.some(p=>!MANAGED_AD_PLACEMENTS.some(s=>s.id===p.placement_id)))return json({error:"جایگاه نامعتبر است."},400);
+  const now=Math.floor(Date.now()/1000),active=b.active===true?1:0,priority=Math.max(0,Math.min(1000,parseInt(b.priority,10)||0)),total=b.total_impression_cap?Math.max(1,parseInt(b.total_impression_cap,10)||1):null,daily=b.daily_impression_cap?Math.max(1,parseInt(b.daily_impression_cap,10)||1):null;
+  try{
+   await env.DB.prepare("INSERT INTO ad_campaigns(campaign_id,advertiser,label,eyebrow,title,description,cta,target_url,active,priority,start_date,end_date,total_impression_cap,daily_impression_cap,notes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(campaign_id) DO UPDATE SET advertiser=excluded.advertiser,label=excluded.label,eyebrow=excluded.eyebrow,title=excluded.title,description=excluded.description,cta=excluded.cta,target_url=excluded.target_url,active=excluded.active,priority=excluded.priority,start_date=excluded.start_date,end_date=excluded.end_date,total_impression_cap=excluded.total_impression_cap,daily_impression_cap=excluded.daily_impression_cap,notes=excluded.notes,updated_at=excluded.updated_at").bind(id,advertiser,String(b.label||"تبلیغ").slice(0,40),String(b.eyebrow||"").slice(0,120),title,String(b.description||"").slice(0,600),String(b.cta||"").slice(0,80),target,active,priority,start,end,total,daily,String(b.notes||"").slice(0,1500),now,now).run();
+   const old=await env.DB.prepare("SELECT placement_id,asset_id,image_url FROM ad_campaign_placements WHERE campaign_id=?").bind(id).all(),oldMap=new Map((old.results||[]).map(x=>[x.placement_id,x]));
+   for(const slot of MANAGED_AD_PLACEMENTS){const p=ps.find(x=>x.placement_id===slot.id)||{},prior=oldMap.get(slot.id);let asset=prior?.asset_id||null,image=prior?.image_url||null;
+    if(p.image_base64){const mime=String(p.image_mime||""),encoded=String(p.image_base64);if(!AD_IMAGE_TYPES.has(mime)||encoded.length>1050000||Math.floor(encoded.length*3/4)>780000||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return json({error:"تصویر باید JPG، PNG، WebP یا GIF و کمتر از ۷۸۰ کیلوبایت باشد."},400);asset=crypto.randomUUID();await env.DB.prepare("INSERT INTO ad_assets(asset_id,campaign_id,mime_type,data_base64,byte_size,created_at) VALUES(?,?,?,?,?,?)").bind(asset,id,mime,encoded,Math.floor(encoded.length*3/4),now).run();image=null;}
+    else if(p.image_url!==undefined){image=String(p.image_url||"").trim()||null;if(image&&!/^https:\\/\\//i.test(image))return json({error:"لینک تصویر باید HTTPS باشد."},400);if(image)asset=null;}
+    await env.DB.prepare("INSERT INTO ad_campaign_placements(campaign_id,placement_id,enabled,image_url,asset_id,image_alt,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(campaign_id,placement_id) DO UPDATE SET enabled=excluded.enabled,image_url=excluded.image_url,asset_id=excluded.asset_id,image_alt=excluded.image_alt,updated_at=excluded.updated_at").bind(id,slot.id,p.enabled===true?1:0,image,asset,String(p.image_alt||"").slice(0,180),now).run();
+   }
+   await env.DB.prepare("INSERT INTO ad_campaign_audit(campaign_id,action,occurred_at,details_json) VALUES(?,?,?,?)").bind(id,oldMap.size?"updated":"created",now,JSON.stringify({active:!!active})).run();return json({ok:true,campaign:await readAdCampaign(env,id)});
+  }catch(e){console.error("NOYS ad campaign save failed",String(e));return json({error:"ذخیره کمپین انجام نشد. پایگاه داده را بررسی کنید."},503);}
+ }
+ const m=path.match(/^\\/admin\\/api\\/ads\\/campaigns\\/([a-z0-9_-]+)\\/status$/);
+ if(m&&request.method==="POST"){if(!originIsValid(request))return json({error:"درخواست نامعتبر است."},403);let b;try{b=await request.json();}catch{return json({error:"وضعیت نامعتبر است."},400);}const active=b.active===true?1:0,now=Math.floor(Date.now()/1000),r=await env.DB.prepare("UPDATE ad_campaigns SET active=?,updated_at=? WHERE campaign_id=?").bind(active,now,m[1]).run();if(!r.meta?.changes)return json({error:"کمپین پیدا نشد."},404);await env.DB.prepare("INSERT INTO ad_campaign_audit(campaign_id,action,occurred_at,details_json) VALUES(?,?,?,?)").bind(m[1],active?"activated":"paused",now,"{}").run();return json({ok:true,active:!!active});}
+ return json({error:"Not found"},404);
+}
+async function publicAdPlacement(url,env){const slot=url.searchParams.get("slot")||"";if(!MANAGED_AD_PLACEMENTS.some(x=>x.id===slot))return json({error:"جایگاه معتبر نیست."},400);const headers={"access-control-allow-origin":"https://noysdc.ir","vary":"Origin","cache-control":"public, max-age=30"};try{const r=await env.DB.prepare("SELECT c.*,p.image_url,p.asset_id,p.image_alt FROM ad_campaigns c JOIN ad_campaign_placements p ON p.campaign_id=c.campaign_id WHERE c.active=1 AND p.placement_id=? AND p.enabled=1 AND (c.start_date IS NULL OR c.start_date<=?) AND (c.end_date IS NULL OR c.end_date>=?) ORDER BY c.priority DESC,c.updated_at DESC").bind(slot,adTehranDate(),adTehranDate()).all();for(const c of r.results||[]){const n=await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE event_type='ad_impression' AND campaign_id=? AND placement=?").bind(c.campaign_id,slot).first();if(c.total_impression_cap&&Number(n?.n||0)>=c.total_impression_cap)continue;return json({managed:true,campaign:{campaign_id:c.campaign_id,advertiser:c.advertiser,label:c.label,eyebrow:c.eyebrow,title:c.title,description:c.description,cta:c.cta,target_url:c.target_url,image_url:c.asset_id?"https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/ads/assets/"+encodeURIComponent(c.asset_id):(c.image_url||""),image_alt:c.image_alt||c.title}},200,headers);}return json({managed:true,campaign:null},200,headers);}catch(e){console.error("NOYS public ad lookup failed",String(e));return json({managed:false},503,headers);}}
+async function publicAdAsset(env,id){if(!/^[0-9a-f-]{36}$/i.test(id))return new Response("Not found",{status:404});const r=await env.DB.prepare("SELECT mime_type,data_base64 FROM ad_assets WHERE asset_id=?").bind(id).first();if(!r)return new Response("Not found",{status:404});const bytes=Uint8Array.from(atob(r.data_base64),c=>c.charCodeAt(0));return new Response(bytes,{headers:{"content-type":r.mime_type,"cache-control":"public,max-age=31536000,immutable","x-content-type-options":"nosniff"}});}
+\nexport default {
   async scheduled(controller, env, ctx) {
     const telegramTask = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
     const substackTask = createSubstackAutoDraft(env).then(result => {
@@ -2342,7 +2373,7 @@ export default {
     if (commentsResponse) return commentsResponse;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
-    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
+    if(path==="/api/v1/ads/placement"&&request.method==="GET")return publicAdPlacement(url,env);\n    if(path.startsWith("/api/v1/ads/assets/")&&request.method==="GET")return publicAdAsset(env,decodeURIComponent(path.slice("/api/v1/ads/assets/".length)));\n    if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
       if (!env.ADS_REPORT_SECRET) return json({ error: "Advertising report integration is not configured." }, 503);
       const authorization = request.headers.get("authorization") || "";
       const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -2419,7 +2450,7 @@ export default {
         return json({ error: String(error?.message || "ارسال انجام نشد.").slice(0, 300) }, 400);
       }
     }
-    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
+    if(path.startsWith("/admin/api/ads/"))return adminAdsApi(request,env,path);\n    if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
     if (path === "/admin/api/analytics/ads-export" && request.method === "GET") return analyticsCsvExport(request, env, "ads");
     if (path === "/admin/api/analytics/overview" && request.method === "GET") return analyticsOverview(request, env);
     if (path === "/admin/api/analytics/podcast" && request.method === "GET") return analyticsPodcastOverview(request, env);
