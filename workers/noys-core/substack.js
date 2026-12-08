@@ -155,7 +155,7 @@ export function parseSubstackFeed(xml){
 }
 const PODCAST_STOPWORDS=new Set(["نویز","پادکست","اپیزود","قسمت","داستان","پرونده","واقعی","روایت","یک","از","در","با","برای","به","و","the","and","episode","noys","case","story"]);
 function podcastTerms(value){
- return new Set(briefNormalize(value).replace(/[^\\p{L}\\p{N}]+/gu," ").split(" ").filter(x=>x.length>=3&&!PODCAST_STOPWORDS.has(x)));
+ return new Set(briefNormalize(value).replace(/[^\p{L}\p{N}]+/gu," ").split(" ").filter(x=>x.length>=3&&!PODCAST_STOPWORDS.has(x)));
 }
 export function findRelatedPodcastEpisode(item={},episodes=[]){
  const articleTerms=podcastTerms([item.title,item.summary,item.excerpt].filter(Boolean).join(" "));
@@ -199,11 +199,11 @@ async function articleCover(url){
  }catch(_){return ""}
 }
 export function parsePodcastEpisodes(xml){
- const entries=String(xml||"").match(/<entry\\b[\\s\\S]*?<\\/entry>/gi)||[],out=[];
+ const entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[],out=[];
  for(const e of entries.slice(0,80)){
-  const cats=[...e.matchAll(/<category\\b[^>]*\\bterm=["']([^"']+)["'][^>]*\\/?>/gi)].map(x=>decode(x[1]).toLowerCase());
+  const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(x=>decode(x[1]).toLowerCase());
   if(!cats.includes("podcast"))continue;
-  const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\\b(?=[^>]*\\brel=["']alternate["'])[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?>/i)||e.match(/<link\\b[^>]*\\bhref=["']([^"']+)["'][^>]*\\/?>/i);
+  const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
   const url=urlSafe(decode(lm?lm[1]:id),true);if(!title||!url)continue;
   const summaryHtml=decode(tag(e,"summary")),contentHtml=decode(tag(e,"content"));
   out.push({title:title.slice(0,240),url,summary:text(summaryHtml).slice(0,1200),excerpt:text(contentHtml).slice(0,1800)});
