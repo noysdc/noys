@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Script } from "node:vm";
-import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, xWeightedLength, handleSocialApi, sanitizeSocialContent, socialDashboard } from "../social.js";
+import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, buildInstagramCaption, xWeightedLength, handleSocialApi, sanitizeSocialContent, socialDashboard } from "../social.js";
 
+test("builds an Instagram caption with a non-clickable bio CTA and safe character limit", () => {
+  const draft = buildInstagramCaption({ kind: "article", title: "روایت یک بازار پنهان", description: "شرح مستند و دقیق این روایت", url: "https://noysdc.ir/story/" });
+  assert.match(draft.text, /لینک در بیو/);
+  assert.match(draft.text, /#NOYS/);
+  assert.doesNotMatch(draft.text, /https:\/\//);
+  assert.ok(draft.character_count <= 2200);
+  assert.equal(draft.limit, 2200);
+});
 test("normalizes article, podcast and series lists and rejects external links", () => {
   const data = sanitizeSocialContent({
     articles: [{ title: "مقاله معتبر", url: "https://noysdc.ir/story/" }, { title: "لینک بیرونی", url: "https://example.com/" }],
