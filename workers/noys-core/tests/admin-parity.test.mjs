@@ -56,16 +56,21 @@ test("manual publishing can explicitly resend an already-sent link without chang
   assert.ok(source.includes("force_resend_destinations:[...(document.getElementById('telegram-force-resend-channel').checked?['channel']:[]),...(document.getElementById('telegram-force-resend-group').checked?['group']:[])]"));
 });
 
-test("analytics dashboard uses a minimal column chart rather than the old line graph", () => {
+test("analytics dashboard offers Persian YouTube-style chart modes with NOYS colors", () => {
   const start = source.indexOf("function renderChart(items) {");
   const end = source.indexOf("async function load() {", start);
   assert.ok(start >= 0 && end > start, "analytics chart renderer must exist");
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes("const bars = values.map"));
+  assert.ok(renderer.includes("chartType === 'bar'"));
+  assert.ok(renderer.includes("chartType === 'area'"));
   assert.ok(renderer.includes("<rect x="));
+  assert.ok(renderer.includes('stroke="#fff200"'));
   assert.ok(renderer.includes("<title>"));
-  assert.doesNotMatch(renderer, /stroke="#b9aa35" stroke-width="1\.8"/);
-});
+  assert.ok(source.includes('data-chart-type="bar"'));
+  assert.ok(source.includes('data-chart-type="line"'));
+  assert.ok(source.includes('data-chart-type="area"'));
+  assert.ok(source.includes(">ستونی</button>") && source.includes(">خطی</button>") && source.includes(">سطحی</button>"));
+});;
 
 test("daily analytics returns one zero-filled calendar slot per selected day", () => {
   const start = source.indexOf("async function analyticsOverview(request, env)");
@@ -85,7 +90,7 @@ test("main analytics dashboard defaults to 90 days and renders bars across the f
   const end = source.indexOf("async function load() {", start);
   const renderer = source.slice(start, end);
   assert.ok(renderer.includes("const plotWidth = 818;"));
-  assert.ok(renderer.includes("const bars = values.map"));
+  assert.ok(renderer.includes("if (chartType === 'bar')"));
 });
 
 test("unified publication calendar is routed, linked from admin, and reads both queues", () => {
@@ -117,11 +122,11 @@ test("all admin date controls, including Substack scheduling, use the shared Per
 });
 test("analytics chart dates and monthly ad exports use Jalali dates without changing stored campaign dates", () => {
   const chartStart = source.indexOf("const chartDateLabel");
-  const chartEnd = source.indexOf("const bars = values.map", chartStart);
+  const chartEnd = source.indexOf("const points =", chartStart);
   assert.ok(chartStart >= 0 && chartEnd > chartStart);
   const chartFormatter = source.slice(chartStart, chartEnd);
-  assert.ok(chartFormatter.includes("en-US-u-ca-persian"));
-  assert.ok(chartFormatter.includes("number(p.day)") && chartFormatter.includes("number(p.month)"));
+  assert.ok(chartFormatter.includes("fa-IR-u-ca-persian"));
+  assert.ok(chartFormatter.includes('day:"numeric"') && chartFormatter.includes('month:"short"'));
   const monthStart = source.indexOf("function jalaliDateToUtcDate");
   const monthEnd = source.indexOf("async function analyticsAdsMonthlyReport", monthStart);
   assert.ok(monthStart >= 0 && monthEnd > monthStart);
