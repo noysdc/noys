@@ -84,7 +84,10 @@ test("content and draft APIs read the public generated index", async () => {
 
 test("social dashboard script parses and exposes platform-specific limits", () => {
   const page = socialDashboard();
-  const script = page.script.replace(/^<script>/, "").replace(/<\/script>$/, "");
+  const start = page.script.indexOf("<script>");
+  const end = page.script.lastIndexOf("</script>");
+  assert.ok(start >= 0 && end > start);
+  const script = page.script.slice(start + 8, end);
   assert.doesNotThrow(() => new Script(script));
   assert.match(page.content, /Threads · رایگان · حداکثر ۵۰۰ نویسه/);
   assert.match(page.content, /X · رایگان · حداکثر ۲۸۰ واحد وزنی/);
