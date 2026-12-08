@@ -530,9 +530,19 @@ export function socialDashboard() {
       m.textContent=labels[kind.value]+(item.date?" · "+item.date:"")+(kind.value==="series"&&item.article_count?" · "+number(item.article_count)+" مقاله":"");
       b.append(t,m);b.addEventListener("click",()=>selectItem(item,b));list.appendChild(b)});
   }
-  async function selectItem(item,button){
-    const version=++requestVersion;reset();activeItem=item;selectedTitle.textContent=item.title;notice.textContent="در حال ساخت متن با Gemini…";generateButton.disabled=true;generateButton.textContent="در حال ساخت…";
-    list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));if(button)button.classList.add("active");
+  function selectItem(item,button){
+    requestVersion++;reset();activeItem=item;selectedTitle.textContent=item.title;
+    generateButton.disabled=false;generateButton.textContent="ساخت متن با Gemini";
+    notice.textContent="محتوا انتخاب شد؛ برای ساخت پیش‌نویس روی دکمه Gemini بزن.";
+    list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));
+    if(button)button.classList.add("active");
+  }
+  async function generateSelectedItem(){
+    if(!activeItem)return;
+    const item=activeItem,version=++requestVersion;
+    currentDraft=null;output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;
+    generateButton.disabled=true;generateButton.textContent="در حال ساخت…";
+    notice.textContent="در حال ساخت متن با Gemini…";
     try{const r=await fetch("/admin/api/social/draft",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({kind:item.kind,url:item.url,format:format.value,platform:platform.value,post_count:Number(postCount.value),include_link:includeLink.checked})});
       const d=await r.json();if(!r.ok)throw new Error(d.error||"متن ساخته نشد.");if(version!==requestVersion)return;
       currentDraft=d.draft;generateButton.disabled=false;generateButton.textContent="بازسازی متن با Gemini";
@@ -545,7 +555,6 @@ export function socialDashboard() {
         copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":platform.value==="instagram"?" نویسه از ۲۲۰۰":" نویسه از ۵۰۰");
       }
       copyButton.disabled=false;openButton.disabled=false;updateCounters();
-      list.querySelectorAll(".social-item").forEach(n=>n.classList.remove("active"));if(button)button.classList.add("active");
     }catch(e){if(version===requestVersion){notice.textContent="خطا در ساخت متن: "+e.message;generateButton.disabled=false;generateButton.textContent="تلاش دوباره با Gemini";}}
   }
   async function load(){
@@ -559,9 +568,9 @@ export function socialDashboard() {
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
   output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
-  function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
+  function regenerate(){generateSelectedItem()}
   function markDirty(){if(!activeItem)return;requestVersion++;currentDraft=null;output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;generateButton.disabled=false;generateButton.textContent="ساخت با تنظیمات جدید";notice.textContent="تنظیمات تغییر کرده است؛ برای تولید نسخه جدید روی «ساخت با تنظیمات جدید» بزن.";}
-  generateButton.addEventListener("click",regenerate);
+  generateButton.addEventListener("click",generateSelectedItem);
   format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();markDirty()});
   function updatePlatformLabels(){
     const seriesOption=format.querySelector('option[value="series"]');if(seriesOption)seriesOption.disabled=platform.value==="instagram";
