@@ -217,6 +217,56 @@ test("publishing remains disabled unless explicitly enabled", async () => {
   assert.equal(fetched, false);
 });
 
+test("daily weekly and monthly admin report commands return combined analytics", async () => {
+  const calls = [];
+  const DB = {
+    prepare(sql) {
+      let values = [];
+      const query = {
+        bind(...args) { values = args; return query; },
+        async first() {
+          if (sql.includes("COUNT(*) AS total_views")) return { total_views: 42, unique_visitors: 18, pages_count: 7 };
+          if (sql.includes("COUNT(DISTINCT visitor_hash) AS total")) return { total: 6 };
+          if (sql.includes("SUM(CASE WHEN event_type='ad_impression'")) return { impressions: 9, clicks: 2 };
+          if (sql.includes("COUNT(*) AS total FROM comments")) return { total: 1 };
+          if (sql.includes("COUNT(*) AS total FROM contact_requests")) return { total: 2 };
+          if (sql.includes("COALESCE(SUM(CAST(json_extract")) return { total: 1200 };
+          if (sql.includes("COUNT(*) AS total")) return { total: 3, average_results: 1.5 };
+          return { total: 0 };
+        },
+        async all() { return { results: [] }; }
+      };
+      return query;
+    }
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const env = {
+    DB, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_CHAT_ID: "12345",
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret", COMMENTS_ACTION_SECRET: "test-action-secret"
+  };
+  try {
+    for (const [index, command, label] of [[1, "/daily", "۲۴ ساعت اخیر"], [2, "/weekly", "۷ روز اخیر"], [3, "/monthly", "۳۰ روز اخیر"]]) {
+      const response = await worker.fetch(
+        new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/telegram/webhook", {
+          method: "POST",
+          headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": "webhook-secret" },
+          body: JSON.stringify({ update_id: 9100 + index, message: { text: command, chat: { id: 12345 }, from: { id: 12345 } } })
+        }),
+        env
+      );
+      assert.equal(response.status, 200);
+    }
+    assert.equal(calls.length, 3);
+    assert.ok(calls.every(call => call.payload.text.includes("بازدید صفحه: ۴۲")));
+    assert.ok(calls[0].payload.text.includes("۲۴ ساعت اخیر"));
+    assert.ok(calls[1].payload.text.includes("۷ روز اخیر"));
+    assert.ok(calls[2].payload.text.includes("۳۰ روز اخیر"));
+    assert.ok(calls.every(call => call.payload.text.includes("کلیک تبلیغ: ۲")));
+  } finally { globalThis.fetch = async () => new Response("not found", { status: 404 }); }
+});
 test("webhook setup endpoint returns JSON 401 without an admin session", async () => {
   const response = await worker.fetch(
     new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/admin/api/telegram-webhook/setup"),
