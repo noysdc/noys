@@ -319,8 +319,8 @@ export function socialDashboard() {
     finally{refreshButton.disabled=false}
   }
   async function copyValue(value){try{await navigator.clipboard.writeText(value);notice.textContent="کپی شد؛ می‌توانی در "+(platform.value==="x"?"X":"Threads")+" منتشرش کنی."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن را از کادر انتخاب و کپی کن."}}
-  copyButton.addEventListener("click",()=>{if(!currentDraft)return;const value=Array.isArray(currentDraft.posts)?currentDraft.posts.map(p=>p.text).join("\n\n──────────\n\n"):currentDraft.text;copyValue(value)});
-  output.addEventListener("input",updateCounters);\n  output.addEventListener("click",event=>{const button=event.target.closest("[data-copy-index]");if(!button||!currentDraft?.posts)return;const post=currentDraft.posts[Number(button.dataset.copyIndex)];if(post)copyValue(post.text)});
+  copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
+  output.addEventListener("input",updateCounters);\n  output.addEventListener("click",event=>{const button=event.target.closest("[data-copy-index]");if(!button||!currentDraft?.posts)return;const area=button.closest(".social-series-post")?.querySelector("textarea");if(area)copyValue(area.value)});
   openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
