@@ -288,7 +288,8 @@ export function distributionDashboard() {
    if(item.status==="approved")add("کپی شد","copied");
    if(["approved","copied","scheduled"].includes(item.status))add("منتشر شد","published");
    if(item.status==="published"){const metrics=document.createElement("button");metrics.type="button";metrics.className="btn";metrics.textContent="ثبت آمار";metrics.addEventListener("click",()=>recordMetrics(item));group.appendChild(metrics)}
-   if(item.status!=="published")add("زمان‌بندی","scheduled");
+   if(["approved","copied","scheduled"].includes(item.status))add("زمان‌بندی","scheduled");
+   if(item.status==="failed")add("بازگردانی به انتظار","pending");
    const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="حذف";remove.addEventListener("click",()=>deleteItem(item));group.appendChild(remove);
    actions.appendChild(group);row.appendChild(actions);body.appendChild(row);
   }
