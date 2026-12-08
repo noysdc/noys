@@ -107,7 +107,7 @@ export function buildXPost(item, options = {}) {
   const includeLink = options.includeLink === true || options.include_link === true;
   const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مشاهده پرونده:" };
   const linkLine = (labels[item.kind] || "مشاهده در نویز:") + " " + url;
-  const descriptionLimit = Math.max(0, 280 - xWeightedLength(title) - (includeLink ? xWeightedLength("\n\n" + linkLine) : 0) - 2);
+  const descriptionLimit = Math.max(0, 280 - xWeightedLength(title) - (includeLink ? xWeightedLength("\n\n" + linkLine) : 0) - 3);
   const description = truncateWeighted(plain(item.description, 1200), descriptionLimit);
   const text = [title, description, includeLink ? linkLine : ""].filter(Boolean).join("\n\n");
   return { text, character_count: xWeightedLength(text), limit: 280, count_type: "weighted" };
@@ -373,7 +373,7 @@ export function socialDashboard() {
     finally{refreshButton.disabled=false}
   }
   async function copyValue(value,index=null){try{await navigator.clipboard.writeText(value);notice.textContent=(index===null?"متن کپی شد.":"پست شماره "+number(index+1)+" کپی شد.")+" آماده انتقال به "+(platform.value==="x"?"X":platform.value==="instagram"?"Instagram":"Threads")+" است."}catch(_){notice.textContent="کپی خودکار در دسترس نیست؛ متن همین کادر را انتخاب و کپی کن."}}
-  copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\n\n──────────\n\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
+  copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
   output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
   function regenerate(){if(activeItem){const item=activeItem;const button=[...list.querySelectorAll(".social-item")].find(n=>n.classList.contains("active"));if(button)selectItem(item,button)}}
