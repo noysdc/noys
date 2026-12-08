@@ -568,7 +568,6 @@ export function socialDashboard() {
   copyButton.addEventListener("click",()=>{if(!currentDraft)return;const areas=[...output.querySelectorAll("textarea")];const value=areas.length>1?areas.map(area=>area.value).join("\\n\\n──────────\\n\\n"):(areas[0]?.value??currentDraft.text);copyValue(value)});
   output.addEventListener("input",updateCounters);\n  openButton.addEventListener("click",()=>window.open(platform.value==="x"?"https://x.com/":platform.value==="instagram"?"https://www.instagram.com/":"https://www.threads.com/","_blank","noopener,noreferrer"));
   kind.addEventListener("change",()=>{requestVersion++;reset();render()});
-  function regenerate(){generateSelectedItem()}
   function markDirty(){if(!activeItem)return;requestVersion++;currentDraft=null;output.replaceChildren();copyButton.disabled=true;openButton.disabled=true;generateButton.disabled=false;generateButton.textContent="ساخت با تنظیمات جدید";notice.textContent="تنظیمات تغییر کرده است؛ برای تولید نسخه جدید روی «ساخت با تنظیمات جدید» بزن.";}
   generateButton.addEventListener("click",generateSelectedItem);
   format.addEventListener("change",()=>{postCount.disabled=format.value!=="series";updatePlatformLabels();markDirty()});
