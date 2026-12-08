@@ -43,9 +43,8 @@ function weightedPlainLength(value) {
     if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(segment)) { total += 2; continue; }
     for (const char of Array.from(segment)) {
       const cp = char.codePointAt(0);
-      total += (cp >= 0x2e80 && cp <= 0x9fff) || (cp >= 0xf900 && cp <= 0xfaff) ||
-        (cp >= 0xfe30 && cp <= 0xfe4f) || (cp >= 0xff01 && cp <= 0xff60) ||
-        (cp >= 0xffe0 && cp <= 0xffe6) ? 2 : 1;
+      total += cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) ||
+        (cp >= 0x2010 && cp <= 0x201f) || (cp >= 0x2032 && cp <= 0x2037) ? 1 : 2;
     }
   }
   return total;
@@ -272,7 +271,7 @@ export function socialDashboard() {
     const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("en",{granularity:"grapheme"}):null;
     const parts=segmenter?[...segmenter.segment(String(value||""))].map(x=>x.segment):Array.from(String(value||""));let n=0;
     for(const part of parts){if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(part)){n+=2;continue}
-      for(const ch of Array.from(part)){const cp=ch.codePointAt(0);n+=(cp>=0x2e80&&cp<=0x9fff)||(cp>=0xf900&&cp<=0xfaff)||(cp>=0xfe30&&cp<=0xfe4f)||(cp>=0xff01&&cp<=0xff60)||(cp>=0xffe0&&cp<=0xffe6)?2:1}}
+      for(const ch of Array.from(part)){const cp=ch.codePointAt(0);n+=cp<=0x10ff||(cp>=0x2000&&cp<=0x200d)||(cp>=0x2010&&cp<=0x201f)||(cp>=0x2032&&cp<=0x2037)?1:2}}
     return n;
   }
   function updateCounters(){
