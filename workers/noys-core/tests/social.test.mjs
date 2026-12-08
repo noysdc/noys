@@ -33,7 +33,7 @@ test("Threads posts omit links by default and include them only when requested",
 });
 
 test("builds Threads series with 450–490 characters per post", () => {
-  const description=Array.from({length:20},(_,i)=>"بخش "+(i+1)+" از روایت درباره یک ماجرای واقعی و جزئیات مهم آن که در این بخش با اطلاعات مستند و زمینه تاریخی توضیح داده می‌شود.").join(" ");
+  const description=Array.from({length:19},(_,i)=>"بخش "+(i+1)+" از روایت درباره یک ماجرای واقعی و جزئیات مهم آن که در این بخش با اطلاعات مستند و زمینه تاریخی توضیح داده می‌شود.").join(" ");
   const item={kind:"series",title:"پرونده یک ماجرای واقعی",description,url:"https://noysdc.ir/cases/story/"};
   const draft=buildSocialThread(item,{postCount:5});
   assert.equal(draft.post_count,5);
@@ -84,7 +84,7 @@ test("content and draft APIs read the public generated index", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => {
     if(url==="https://noysdc.ir/social-content.json")return new Response(JSON.stringify({articles:[{title:"مقاله",description:"توضیح",url:"https://noysdc.ir/story/"}],podcasts:[],series:[]}),{status:200});
-    if(url==="https://noysdc.ir/story/")return new Response('<article><div class="post-markdown-body">'+("متن کامل مقاله با جزئیات مستند و روایت پیوسته. ".repeat(48))+'</div><div class="page-footer"></div></article>',{status:200});
+    if(url==="https://noysdc.ir/story/")return new Response('<article><div class="post-markdown-body">'+("متن کامل مقاله با جزئیات مستند و روایت پیوسته. ".repeat(46))+'</div><div class="page-footer"></div></article>',{status:200});
     throw new Error("unexpected fetch: "+url);
   };
   try {
