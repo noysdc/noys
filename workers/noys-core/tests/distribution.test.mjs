@@ -108,6 +108,7 @@ test("distribution dashboard keeps manual publishing explicit and exposes all fo
   assert.match(page.content, /value="x">X/);
   assert.match(page.content, /Substack/);
   assert.match(page.content, /تلگرام/);
+  assert.match(page.content, /خبرنامه/);
   assert.match(page.content, /زمان‌بندی در این صف یادآوری است، نه انتشار خودکار/);
   assert.match(page.script, /admin\/api\/distribution\/queue/);
 });
