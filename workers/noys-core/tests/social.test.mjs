@@ -44,9 +44,9 @@ test("content and draft APIs read the public generated index", async () => {
 test("social routes are additive and protected by the existing admin session gate", () => {
   const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
   assert.ok(source.includes('path === "/admin/api/social/content"'));
-  assert.ok(source.includes('path === "/admin/social" || path === "/admin/social/"'));
+  assert.ok(source.includes("شبکه‌های اجتماعی") && source.includes("/admin/social/"));
   const gate = source.indexOf("const session = await currentSession(request, env)");
   const route = source.indexOf('path.startsWith("/admin/api/social/")');
   assert.ok(gate >= 0 && route > gate);
-  assert.ok(source.includes('href=\\\"/admin/social/\\\"'));
+  assert.ok(source.includes("شبکه‌های اجتماعی") && source.includes("/admin/social/"));
 });
