@@ -229,6 +229,34 @@ async function insertDraft(env,item,now,automatic,episodes=[]){
  .bind(item.title,buildSubstackBrief(item).subtitle,generatedHtml(item,episodes),cover||null,item.url,item.title,automatic?1:0,now,now).run();
  return env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=?").bind(item.url).first();
 }
+
+async function loadSubstackSources(){
+ const response=await fetch(ORIGIN+"/social-content.json",{headers:{"accept":"application/json","user-agent":"NOYS-Substack-Source-Picker/1.0"},redirect:"error",cache:"no-store"});
+ if(!response.ok)throw new Error("فهرست محتوای نویز در دسترس نیست (HTTP "+response.status+").");
+ const raw=await response.json();
+ const clean=(items,kind)=>Array.isArray(items)?items.slice(0,500).map(item=>{
+  const url=urlSafe(item&&item.url,true),title=String(item&&item.title||"").trim().slice(0,240);
+  if(!url||!title)return null;
+  return {kind,title,url,description:text(item.description||"").slice(0,1200),image:urlSafe(item.image,true),article_count:Math.max(0,Number(item.article_count||0))};
+ }).filter(Boolean):[];
+ const series=clean(raw.series,"series").map((item,index)=>{
+  const original=raw.series[index]||{};
+  item.articles=clean(original.articles,"article").slice(0,80);
+  return item;
+ });
+ return {articles:clean(raw.articles,"article"),podcasts:clean(raw.podcasts,"podcast"),series};
+}
+function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
+ if(kind==="article"&&articleItem)return generatedHtml(articleItem,[]);
+ const description=item.description?("<p>"+esc(item.description)+"</p>"):"";
+ if(kind==="podcast")return "<h2>"+esc(item.title)+"</h2>"+description+
+  '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>'+
+  '<p>این اپیزود بخشی از روایت‌های صوتی نویز است. برای دنبال‌کردن اپیزودهای دیگر، به <a href="'+esc(ORIGIN+"/podcast/")+'">صفحه پادکست نویز</a> سر بزن.</p>';
+ const links=seriesArticles.map(article=>'<li><a href="'+esc(article.url)+'">'+esc(article.title)+'</a></li>').join("");
+ return "<h2>"+esc(item.title)+"</h2>"+description+
+  (links?'<h3>مقالات این پرونده</h3><ul>'+links+"</ul>":"")+
+  '<p><a href="'+esc(item.url)+'">مشاهده پرونده در وب‌سایت نویز</a></p>';
+}
 export async function createSubstackAutoDraft(env,options={}){
  if(!env||!env.DB)return{skipped:"database_unavailable"};
  const now=Number(options.now||Math.floor(Date.now()/1000));
@@ -240,6 +268,10 @@ export async function createSubstackAutoDraft(env,options={}){
  return{skipped:"no_new_article"};
 }
 export async function handleSubstackApi(request,env,path){
+ if(request.method==="GET"&&path==="/admin/api/substack/content"){
+  try{return json({sources:await loadSubstackSources()})}
+  catch(e){return json({error:"دریافت فهرست محتوا ناموفق بود: "+String(e.message||e).slice(0,180)},503)}
+ }
  if(request.method==="GET"&&path==="/admin/api/substack/drafts"){
   try{const r=await env.DB.prepare("SELECT id,title,subtitle,body_html,source_url,cover_image,status,auto_generated,scheduled_for,published_url,created_at,updated_at FROM substack_drafts ORDER BY updated_at DESC LIMIT 60").all();const drafts=r.results||[];for(const draft of drafts.filter(x=>!x.cover_image&&x.source_url).slice(0,10)){const cover=await articleCover(draft.source_url);if(cover){await env.DB.prepare("UPDATE substack_drafts SET cover_image=? WHERE id=? AND cover_image IS NULL").bind(cover,draft.id).run();draft.cover_image=cover}}return json({drafts})}
   catch(_){return json({error:"جدول پیش‌نویس‌های Substack آماده نیست؛ migration جدید باید اجرا شود."},503)}
@@ -251,6 +283,29 @@ export async function handleSubstackApi(request,env,path){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  const origin=request.headers.get("origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"درخواست نامعتبر است."},403);
  let body;try{body=await request.json()}catch(_){return json({error:"بدنه درخواست معتبر نیست."},400)}
+ if(path==="/admin/api/substack/create-from-source"){
+  const kind=String(body.kind||""),url=urlSafe(body.url,true),collection={article:"articles",podcast:"podcasts",series:"series"}[kind];
+  if(!collection||!url)return json({error:"نوع محتوا یا لینک انتخاب‌شده معتبر نیست."},400);
+  try{
+   const sources=await loadSubstackSources(),item=sources[collection].find(x=>x.url===url);
+   if(!item)return json({error:"محتوای انتخاب‌شده در فهرست فعلی نویز پیدا نشد."},404);
+   const existing=await env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=? LIMIT 1").bind(url).first();
+   if(existing)return json({ok:true,existing:true,draft:existing});
+   let articleItem=null,seriesArticles=item.articles||[];
+   if(kind==="article"){
+    const site=await siteContent();
+    articleItem=site.articles.find(x=>x.url===url)||null;
+   }
+   const now=Math.floor(Date.now()/1000),cover=item.image||await articleCover(url);
+   const bodyHtml=cleanHtml(substackSourceHtml(item,kind,articleItem,seriesArticles));
+   const subtitle=kind==="article"&&articleItem?buildSubstackBrief(articleItem).subtitle:
+    (item.description?String(item.description).slice(0,180):"روایتی از پرونده‌های نویز");
+   await env.DB.prepare("INSERT INTO substack_drafts (title,subtitle,body_html,cover_image,source_url,source_title,status,auto_generated,created_at,updated_at) VALUES(?,?,?,?,?,?,'draft',0,?,?)")
+    .bind(item.title,subtitle,bodyHtml,cover||null,url,item.title,now,now).run();
+   const draft=await env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=? LIMIT 1").bind(url).first();
+   return json({ok:true,existing:false,draft});
+  }catch(e){return json({error:"ساخت پیش‌نویس ناموفق بود: "+String(e.message||e).slice(0,180)},400)}
+ }
  if(path==="/admin/api/substack/generate"){
   try{const site=await siteContent();for(const item of site.articles){const old=await env.DB.prepare("SELECT * FROM substack_drafts WHERE source_url=? LIMIT 1").bind(item.url).first();if(old)continue;return json({ok:true,draft:await insertDraft(env,item,Math.floor(Date.now()/1000),false,site.podcastEpisodes)})}
    return json({error:"مقاله تازه‌ای برای ساخت پیش‌نویس پیدا نشد؛ مطالب قبلی تکرار نمی‌شوند."},409)}
