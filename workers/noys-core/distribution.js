@@ -1,3 +1,4 @@
+import { buildSocialPost, buildInstagramCaption } from "./social.js";
 const ORIGIN = "https://noysdc.ir";
 const PLATFORMS = new Set(["telegram", "threads", "x", "instagram", "substack", "newsletter"]);
 const KINDS = { article: "articles", podcast: "podcasts", series: "series" };
@@ -37,6 +38,49 @@ async function loadContent() {
     podcasts: clean(raw.podcasts, "podcast"),
     series: clean(raw.series, "series")
   };
+}
+const AUTO_DESTINATIONS = ["telegram", "threads", "instagram", "newsletter"];
+function distributionDraft(item, platform) {
+  if (platform === "threads") return buildSocialPost(item).text;
+  if (platform === "instagram") return buildInstagramCaption(item).text;
+  if (platform === "newsletter") return ["موضوع: " + item.title, item.description, "ادامه مطلب: " + item.url].filter(Boolean).join("\\n\\n");
+  return [item.title, item.description, "ادامه در نویز: " + item.url].filter(Boolean).join("\\n\\n");
+}
+export async function discoverNewDistributionContent(env) {
+  if (!env || !env.DB) return { skipped: "database_unavailable" };
+  const content = await loadContent();
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_state(id,initialized,updated_at) VALUES(1,0,?)").bind(now).run();
+  const state = await env.DB.prepare("SELECT initialized FROM distribution_discovery_state WHERE id=1").first();
+  if (!state || Number(state.initialized) !== 1) {
+    let baseline = 0;
+    for (const [kind, items] of Object.entries(content)) {
+      for (const item of items) {
+        await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,0)")
+          .bind(item.url, item.kind, now).run();
+        baseline++;
+      }
+    }
+    await env.DB.prepare("UPDATE distribution_discovery_state SET initialized=1,updated_at=? WHERE id=1").bind(now).run();
+    return { initialized: true, baseline_items: baseline, queued_items: 0 };
+  }
+  let discovered = 0, queued = 0;
+  for (const items of Object.values(content)) {
+    for (const item of items) {
+      const seen = await env.DB.prepare("SELECT source_url FROM distribution_discovery_items WHERE source_url=?").bind(item.url).first();
+      if (seen) continue;
+      for (const platform of AUTO_DESTINATIONS) {
+        await env.DB.prepare("INSERT OR IGNORE INTO distribution_queue(source_kind,source_url,source_title,platform,status,content_text,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?,?)")
+          .bind(item.kind, item.url, item.title, platform, distributionDraft(item, platform), now, now).run();
+        queued++;
+      }
+      await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,1)")
+        .bind(item.url, item.kind, now).run();
+      discovered++;
+    }
+  }
+  await env.DB.prepare("UPDATE distribution_discovery_state SET updated_at=? WHERE id=1").bind(now).run();
+  return { initialized: true, discovered_items: discovered, queued_items: queued };
 }
 async function selectedSource(kind, url) {
   const collection = KINDS[kind];
