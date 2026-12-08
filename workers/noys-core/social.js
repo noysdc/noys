@@ -1,5 +1,14 @@
 const ORIGIN = "https://noysdc.ir";
 const INDEX_URL = ORIGIN + "/social-content.json";
+// Free-tier text models, ordered to favor high-throughput Flash-Lite first.
+// The list is intentionally centralized so the fallback pool is easy to maintain.
+const GEMINI_SOCIAL_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash"
+];
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
@@ -277,11 +286,13 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   const apiKey = String(env && env.GEMINI_API_KEY || "").trim();
   if (!apiKey) throw new Error("متن‌سازی هوشمند هنوز به Gemini متصل نشده است. پس از ثبت Secret با نام GEMINI_API_KEY در Cloudflare، این بخش فعال می‌شود.");
   const configuredModel = String(env && env.GEMINI_MODEL || "").trim();
-  // Gemini 2.5 Flash is no longer a safe default for new API projects.
-  // Keep custom model selection, but move legacy 2.5 configuration to the
-  // supported low-cost Flash-Lite model.
-  let model = !configuredModel || configuredModel === "gemini-2.5-flash"
-    ? "gemini-3.5-flash-lite" : configuredModel;
+  // Retired Gemini 2.5 Flash is deliberately excluded. A custom configured
+  // model is tried first, followed by the maintained free-tier fallback pool.
+  const models = [...new Set([
+    configuredModel && configuredModel !== "gemini-2.5-flash" ? configuredModel : "",
+    ...GEMINI_SOCIAL_MODELS
+  ].filter(Boolean))];
+  let model = models[0];
   const count = requestedPostCount(options);
   let source = "";
   let sourceLabel = "خلاصه فهرست سایت";
@@ -370,21 +381,33 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
       body: JSON.stringify(requestBody)
     });
   }
-  let response;
-  try {
-    response = await requestModel(model);
-    // A 404 commonly means the configured model is retired or unavailable
-    // for this API key. Retry once with Google's current low-cost Flash-Lite.
-    if (response.status === 404 && model !== "gemini-3.5-flash-lite") {
-      model = "gemini-3.5-flash-lite";
-      response = await requestModel(model);
+  let response = null;
+  const failures = [];
+  for (const candidate of models) {
+    model = candidate;
+    try {
+      response = await requestModel(candidate);
+    } catch (_) {
+      throw new Error("ارتباط با Gemini برقرار نشد؛ دسترسی شبکه یا تنظیمات Worker را بررسی کنید.");
     }
-  } catch (_) { throw new Error("ارتباط با Gemini برقرار نشد؛ دسترسی شبکه یا تنظیمات Worker را بررسی کنید."); }
-  if (!response.ok) {
-    if (response.status === 404) throw new Error("مدل Gemini انتخاب‌شده در دسترس نیست؛ مدل GEMINI_MODEL را به gemini-3.5-flash-lite تغییر دهید.");
-    if (response.status === 429) throw new Error("سهمیه یا محدودیت درخواست Gemini فعال شده است؛ کمی بعد دوباره تلاش کنید.");
-    if (response.status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت؛ دسترسی API و مدل انتخاب‌شده را بررسی کنید.");
-    throw new Error("تولید متن با Gemini ناموفق بود (HTTP " + response.status + ").");
+    if (response.ok) break;
+    const status = response.status;
+    failures.push({ model: candidate, status });
+    // A model-specific quota or availability/service failure should not stop
+    // generation while another free model may still have capacity.
+    if ([404, 429, 500, 502, 503, 504].includes(status)) {
+      response = null;
+      continue;
+    }
+    if (status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت؛ دسترسی API و محدودیت‌های کلید را بررسی کنید.");
+    throw new Error("تولید متن با Gemini ناموفق بود (HTTP " + status + ").");
+  }
+  if (!response) {
+    const allRateLimited = failures.length > 0 && failures.every(item => item.status === 429);
+    const allUnavailable = failures.length > 0 && failures.every(item => item.status === 404);
+    if (allRateLimited) throw new Error("سهمیه روزانه یا محدودیت همه مدل‌های رایگان Gemini فعلاً پر شده است؛ پس از بازنشانی سهمیه دوباره تلاش کنید.");
+    if (allUnavailable) throw new Error("هیچ‌یک از مدل‌های Gemini در دسترس این کلید نیستند؛ فهرست مدل‌ها و دسترسی API را بررسی کنید.");
+    throw new Error("همه مدل‌های جایگزین Gemini موقتاً ناموفق بودند؛ بعداً دوباره تلاش کنید. مدل‌های امتحان‌شده: " + failures.map(item => item.model + " (" + item.status + ")").join("، "));
   }
   const payload = await response.json();
   const raw = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts
@@ -429,7 +452,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
 
 export async function handleSocialApi(request, path, env = {}) {
   if (path === "/admin/api/social/content" && request.method === "GET") {
-    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || "gemini-3.5-flash-lite"), content: await loadContent() }); }
+    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || GEMINI_SOCIAL_MODELS[0]), fallback_models: GEMINI_SOCIAL_MODELS, content: await loadContent() }); }
     catch (e) { return json({ error: String(e?.message || "دریافت فهرست محتوا ناموفق بود.").slice(0, 240) }, 503); }
   }
   if (path === "/admin/api/social/draft" && request.method === "POST") {
