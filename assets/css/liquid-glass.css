@@ -1104,3 +1104,54 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
     line-height: 1 !important;
   }
 }
+
+
+/* Smaller mobile footer social icons — final size correction. */
+@media (max-width: 640px) {
+  footer.nf .nf-contact ul.nf-links {
+    gap: 4px !important;
+    column-gap: 4px !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li {
+    flex: 0 1 28px !important;
+    width: 28px !important;
+    min-width: 0 !important;
+    max-width: 28px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a {
+    width: 28px !important;
+    min-width: 0 !important;
+    max-width: 28px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a > i,
+  footer.nf .nf-contact ul.nf-links > li > a > .fa {
+    font-size: .88rem !important;
+  }
+}
+@media (max-width: 380px) {
+  footer.nf .nf-contact ul.nf-links {
+    gap: 3px !important;
+    column-gap: 3px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li,
+  footer.nf .nf-contact ul.nf-links > li > a {
+    flex-basis: 26px !important;
+    width: 26px !important;
+    max-width: 26px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a > i,
+  footer.nf .nf-contact ul.nf-links > li > a > .fa {
+    font-size: .82rem !important;
+  }
+}
