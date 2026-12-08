@@ -99,11 +99,11 @@ test("parses full Atom HTML and summary without flattening the article", () => {
   const [item] = parseNoysFeed(xml);
   assert.equal(item.title, "پرونده آزمایشی");
   assert.equal(item.summary, "یک خلاصه کوتاه.");
-  assert.match(item.contentHtml, /<h2>زیرعنوان روایی<\\/h2>/);
+  assert.match(item.contentHtml, /<h2>زیرعنوان روایی<\/h2>/);
   const brief = buildSubstackBrief(item);
   assert.equal(brief.subtitle, "زیرعنوان روایی");
-  assert.match(brief.bodyHtml, /<p>پاراگراف اول با <strong>تأکید<\\/strong><\\/p>/);
-  assert.match(brief.bodyHtml, /<h2>بخش بعدی<\\/h2>/);
+  assert.match(brief.bodyHtml, /<p>پاراگراف اول با <strong>تأکید<\/strong><\/p>/);
+  assert.match(brief.bodyHtml, /<h2>بخش بعدی<\/h2>/);
 });
 
 test("generated Substack draft uses structured teaser and retains the canonical article link", () => {
@@ -114,10 +114,10 @@ test("generated Substack draft uses structured teaser and retains the canonical 
     contentHtml: "<h1>پرونده آزمایشی</h1><h2>زیرعنوان</h2><p>پاراگراف اول.</p><ul><li>نکته یک</li><li>نکته دو</li></ul>"
   };
   const html = generatedHtml(item);
-  assert.match(html, /<h2>پرونده آزمایشی<\\/h2>/);
-  assert.match(html, /<h2>زیرعنوان<\\/h2>/);
-  assert.match(html, /<p>پاراگراف اول\\.<\\/p>/);
-  assert.match(html, /<ul><li>نکته یک<\\/li><li>نکته دو<\\/li><\\/ul>/);
-  assert.match(html, /href="https:\\/\\/noysdc\\.ir\\/test-story\\/"/);
+  assert.match(html, /<h2>پرونده آزمایشی<\/h2>/);
+  assert.match(html, /<h2>زیرعنوان<\/h2>/);
+  assert.match(html, /<p>پاراگراف اول\.<\/p>/);
+  assert.match(html, /<ul><li>نکته یک<\/li><li>نکته دو<\/li><\/ul>/);
+  assert.match(html, /href="https:\/\/noysdc\.ir\/test-story\/"/);
   assert.doesNotMatch(html, /<br>/);
 });
