@@ -254,7 +254,7 @@ export function distributionDashboard() {
  </div>
 </section>
 <section class="section card">
- <div class="section-head"><h2>صف یکپارچه توزیع</h2><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div>
+ <div class="section-head"><div><h2>صف یکپارچه توزیع</h2><span class="sub">برای مشاهده برنامه زمانی همه مقصدها، تقویم انتشار را باز کن.</span></div><div class="dist-actions"><a class="btn" href="/admin/calendar/">تقویم انتشار</a><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div></div>
  <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>زمان</th><th>لینک انتشار</th><th>آمار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
 </section>
 <section class="section card">
