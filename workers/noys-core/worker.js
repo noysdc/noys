@@ -1,6 +1,6 @@
 import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
 import { handleSocialApi, socialDashboard } from "./social.js";
-import { handleDistributionApi, distributionDashboard } from "./distribution.js";
+import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "./distribution.js";
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -2298,7 +2298,10 @@ export default {
       if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
       else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
     }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
-    const task = Promise.all([telegramTask, substackTask]);
+    const distributionTask = discoverNewDistributionContent(env).then(result => {
+      if (result && (result.discovered_items || result.baseline_items)) console.info("NOYS distribution discovery", JSON.stringify(result));
+    }).catch(error => console.error("NOYS scheduled distribution discovery failed", String(error)));
+    const task = Promise.all([telegramTask, substackTask, distributionTask]);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
     else await task;
   },
