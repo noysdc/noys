@@ -22,7 +22,7 @@ function plain(value, max = 6000) {
 async function loadContent() {
   const response = await fetch(ORIGIN + "/social-content.json", {
     headers: { accept: "application/json", "user-agent": "NOYS-Distribution-Queue/1.0" },
-    redirect: "error",
+    redirect: "manual",
     cache: "no-store"
   });
   if (!response.ok) throw new Error("فهرست محتوای سایت در دسترس نیست (HTTP " + response.status + ").");

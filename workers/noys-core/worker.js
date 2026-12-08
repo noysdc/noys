@@ -952,7 +952,7 @@ async function adminTelegramQueue(request, env) {
       try {
         const response = await fetch(ORIGIN + "/feed.xml", {
           headers: { "accept": "application/atom+xml, application/xml, text/xml", "user-agent": "NOYS-Telegram-Queue-Preview/1.0" },
-          redirect: "error",
+          redirect: "manual",
           cache: "no-store"
         });
         if (!response.ok) throw new Error("فید سایت در دسترس نیست (HTTP " + response.status + ").");
