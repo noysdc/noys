@@ -187,32 +187,38 @@ export function buildSocialPost(item, options = {}) {
 }
 
 function splitThreadBodies(source, count, title, linkLine) {
-  const text=String(source||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
-  let chars=Array.from(text);const lead=title?title+"\n\n":"",suffix=linkLine?"\n\n"+linkLine:"";
-  const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
-  const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
-  if(chars.length<min.reduce((a,b)=>a+b,0))throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
-  const maxTotal=max.reduce((a,b)=>a+b,0);
-  if(chars.length>maxTotal){
-    let cut=maxTotal;const floor=Math.max(0,maxTotal-140);
-    for(let p=maxTotal;p>=floor;p--){if(/[.!؟?؛:]/u.test(chars[p-1])){cut=p;break;}}
-    if(cut===maxTotal){for(let p=maxTotal;p>=floor;p--){if(/\s/u.test(chars[p-1])){cut=p;break;}}}
-    chars=chars.slice(0,cut);
-  }
+  const text=String(source||"").replace(/[\\u200b\\ufeff\\u00a0]/g," ").replace(/\\s+/g," ").trim();
+  let chars=Array.from(text);
+  const lead=title?title+"\\n\\n":"",suffix=linkLine?"\\n\\n"+linkLine:"";
+  const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const separators=count-1,minTotal=min.reduce((a,b)=>a+b,0)+separators,maxTotal=max.reduce((a,b)=>a+b,0)+separators;
+  if(chars.length<minTotal)throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
+  if(chars.length>maxTotal){chars=chars.slice(0,maxTotal);while(chars.length&&/\\s/u.test(chars[chars.length-1]))chars.pop();}
   const bodies=[];let cursor=0;
   for(let i=0;i<count;i++){
-    const remaining=chars.length-cursor,fMin=min.slice(i+1).reduce((a,b)=>a+b,0),fMax=max.slice(i+1).reduce((a,b)=>a+b,0);
-    const low=Math.max(min[i],remaining-fMax),high=Math.min(max[i],remaining-fMin);
-    if(i===count-1){bodies.push(chars.slice(cursor).join("").trim());break;}
-    const overhead=Array.from(String(i+1)+"/"+count+"\n").length+(i===0?Array.from(lead).length:0);
+    const remaining=chars.length-cursor,futureSeparators=count-i-1;
+    const futureMin=min.slice(i+1).reduce((a,b)=>a+b,0)+futureSeparators;
+    const futureMax=max.slice(i+1).reduce((a,b)=>a+b,0)+futureSeparators;
+    const low=Math.max(min[i],remaining-futureMax),high=Math.min(max[i],remaining-futureMin);
+    if(i===count-1){bodies.push(chars.slice(cursor).join("").trimEnd());break;}
+    const overhead=Array.from(String(i+1)+"/"+count+"\\n").length+(i===0?Array.from(lead).length:0);
     const target=Math.max(low,Math.min(high,470-overhead)),choices=[];
-    for(let cut=low;cut<=high;cut++){const before=chars[cursor+cut-1],after=chars[cursor+cut];if(!after)continue;if(/\s/u.test(after))choices.push({cut,rank:0});}
-    choices.sort((a,b)=>a.rank-b.rank||Math.abs(a.cut-target)-Math.abs(b.cut-target));
-    let cut=choices[0]?.cut||target;while(cut>low&&/\s/u.test(chars[cursor+cut-1]))cut--;if(cut<low)cut=low;
-    bodies.push(chars.slice(cursor,cursor+cut).join("").trim());cursor+=cut;while(cursor<chars.length&&/\s/u.test(chars[cursor]))cursor++;
+    for(let cut=low;cut<=high;cut++)if(/\\s/u.test(chars[cursor+cut]||""))choices.push(cut);
+    choices.sort((x,y)=>Math.abs(x-target)-Math.abs(y-target));
+    const cut=choices[0]||target;
+    bodies.push(chars.slice(cursor,cursor+cut).join(""));
+    cursor+=cut;
+    if(/\\s/u.test(chars[cursor]||""))cursor++;
   }
   if(bodies.length!==count)throw new Error("ساخت تعداد درخواستی پست‌ها کامل نشد.");
-  return bodies.map((body,i)=>{const prefix=String(i+1)+"/"+count+"\n",text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:""),character_count=Array.from(text).length;if(character_count<450||character_count>490)throw new Error("طول پست "+(i+1)+" برابر "+character_count+" نویسه شد؛ منبع یا تعداد پست‌ها را بررسی کنید.");return {text,character_count,limit:500,target_min:450,target_max:490};});
+  return bodies.map((body,i)=>{
+    const prefix=String(i+1)+"/"+count+"\\n";
+    const text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:"");
+    const character_count=Array.from(text).length;
+    if(character_count<450||character_count>490)throw new Error("طول پست "+(i+1)+" برابر "+character_count+" نویسه شد؛ منبع یا تعداد پست‌ها را بررسی کنید.");
+    return {text,character_count,limit:500,target_min:450,target_max:490};
+  });
 }
 export function buildSocialThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
