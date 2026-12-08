@@ -64,7 +64,7 @@ permalink: /podcast/
             >
           </div>
 
-          <h3 class="podcast-card-title">{{ post.title }}</h3>
+          <h3 class="podcast-card-title" data-episode-url="{{ post.url | absolute_url | escape }}" data-episode-description="{{ post.description | default: post.excerpt | strip_html | strip_newlines | escape }}">{{ post.title }}</h3>
           <span class="podcast-card-date">{{ post.date | date: '%Y/%m/%d' }}</span>
 
           {% if post.podcast_audio and post.podcast_audio != "" %}
@@ -104,7 +104,7 @@ permalink: /podcast/
           >
         </div>
 
-        <h3 class="podcast-card-title">{{ ep.title }}</h3>
+        <h3 class="podcast-card-title"{% if ep.url %} data-episode-url="{{ ep.url | absolute_url | escape }}" data-episode-description="{{ ep.description | default: ep.title | strip_html | strip_newlines | escape }}"{% endif %}>{{ ep.title }}</h3>
         <span class="podcast-card-date">{{ ep.date }}</span>
 
         {% if ep.audio and ep.audio != "" %}
