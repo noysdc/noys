@@ -36,6 +36,17 @@ test("campaign records support scheduling, priority, caps, placement media, and 
   assert.ok(worker.includes("650000"));
 });
 
+test("campaign date validation accepts real dates and rejects malformed or impossible dates", () => {
+  const match = worker.match(/function validAdDate\\(v\\)\\{([\\s\\S]*?)\\}/);
+  assert.ok(match, "campaign date validator must exist");
+  const validAdDate = new Function("v", match[1]);
+  assert.equal(validAdDate("2026-12-08"), true);
+  assert.equal(validAdDate("2026-02-29"), false);
+  assert.equal(validAdDate("2026-99-88"), false);
+  assert.equal(validAdDate("08-12-2026"), false);
+  assert.equal(validAdDate(""), true);
+});
+
 test("current PersianPod campaign is imported without touching existing event analytics", () => {
   assert.ok(migration.includes("'persianpod-intro'"));
   assert.ok(migration.includes("INSERT OR IGNORE INTO ad_campaigns"));
