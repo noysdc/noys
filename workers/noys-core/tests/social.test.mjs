@@ -23,20 +23,26 @@ test("normalizes article, podcast and series lists and rejects external links", 
   assert.equal(data.series[0].article_count, 7);
 });
 
-test("builds one Threads post with a canonical NOYS link within 500 characters", () => {
-  const draft = buildSocialPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی.", url: "https://noysdc.ir/story/" });
+test("Threads posts omit links by default and include them only when requested", () => {
+  const item = { kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی.", url: "https://noysdc.ir/story/" };
+  const draft = buildSocialPost(item);
   assert.match(draft.text, /عنوان یک مقاله مستند/);
-  assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
+  assert.doesNotMatch(draft.text, /https:\/\//);
+  assert.match(buildSocialPost(item, { includeLink: true }).text, /https:\/\/noysdc\.ir\/story\//);
   assert.ok(draft.character_count <= 500);
 });
 
-test("builds a numbered multi-post Threads series with each post within 500 characters", () => {
-  const description = Array.from({ length: 16 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
-  const draft = buildSocialThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
-  assert.ok(draft.posts.length > 1);
+test("builds a selectable 2–20 post Threads series with independent post text and no default link", () => {
+  const description = Array.from({ length: 30 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const item = { kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" };
+  const draft = buildSocialThread(item, { postCount: 20 });
+  assert.equal(draft.post_count, 20);
   assert.ok(draft.posts.every(post => post.character_count <= 500));
-  assert.ok(draft.posts[0].text.startsWith("1/"));
-  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
+  assert.ok(draft.posts[0].text.startsWith("1/20"));
+  assert.ok(draft.posts.every(post => !post.text.includes("https://")));
+  const linked = buildSocialThread(item, { postCount: 19, includeLink: true });
+  assert.equal(linked.post_count, 19);
+  assert.ok(linked.posts.at(-1).text.includes("https://noysdc.ir/cases/story/"));
 });
 
 test("counts X links as 23 weighted units and emoji/CJK as two", () => {
@@ -46,21 +52,27 @@ test("counts X links as 23 weighted units and emoji/CJK as two", () => {
   assert.equal(xWeightedLength("中"), 2);
 });
 
-test("builds a free-tier X post within 280 weighted units", () => {
-  const draft = buildXPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی. ".repeat(12), url: "https://noysdc.ir/story/" });
-  assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
+test("X posts omit links by default and include them only when requested", () => {
+  const item = { kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی. ".repeat(12), url: "https://noysdc.ir/story/" };
+  const draft = buildXPost(item);
+  assert.doesNotMatch(draft.text, /https:\/\//);
+  assert.match(buildXPost(item, { includeLink: true }).text, /https:\/\/noysdc\.ir\/story\//);
   assert.ok(draft.character_count <= 280);
   assert.equal(draft.limit, 280);
   assert.equal(draft.count_type, "weighted");
 });
 
-test("builds a numbered X series with every post within 280 weighted units", () => {
-  const description = Array.from({ length: 24 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
-  const draft = buildXThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
-  assert.ok(draft.posts.length > 1);
+test("builds a selectable 20-post X series with weighted limits and optional link", () => {
+  const description = Array.from({ length: 30 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const item = { kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" };
+  const draft = buildXThread(item, { postCount: 20 });
+  assert.equal(draft.post_count, 20);
   assert.ok(draft.posts.every(post => post.character_count <= 280));
   assert.ok(draft.posts.every(post => post.count_type === "weighted"));
-  assert.ok(draft.posts.at(-1).text.includes("مطالعه پرونده: https://noysdc.ir/cases/story/"));
+  assert.ok(draft.posts.every(post => !post.text.includes("https://")));
+  const linked = buildXThread(item, { postCount: 19, includeLink: true });
+  assert.equal(linked.post_count, 19);
+  assert.ok(linked.posts.at(-1).text.includes("https://noysdc.ir/cases/story/"));
 });
 
 test("rejects content without a canonical NOYS URL", () => {
@@ -103,6 +115,11 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.match(page.content, /Threads · حداکثر ۵۰۰ نویسه/);
   assert.match(page.content, /X · حداکثر ۲۸۰ واحد وزنی/);
   assert.match(page.content, /Instagram · کپشن حداکثر ۲۲۰۰ نویسه/);
+  assert.match(page.content, /social-post-count/);
+  assert.match(page.content, /value="20"/);
+  assert.match(page.content, /social-include-link/);
+  assert.match(page.script, /copy\.addEventListener\("click",\(\)=>copyValue\(area\.value,index\)\)/);
+  assert.match(page.script, /کپی کل رشته/);
 });
 
 test("social routes are additive and protected by the existing admin session gate", () => {
