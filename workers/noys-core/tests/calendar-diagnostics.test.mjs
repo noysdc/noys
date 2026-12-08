@@ -30,3 +30,15 @@ test("calendar keeps archive-baseline and manual scheduling safeguards visible",
   assert.match(page.content, /\/admin\/queue\//);
   assert.match(page.content, /\/admin\/publishing\//);
 });
+
+test("publication calendar renders and groups dates using the Persian Solar Hijri calendar", () => {
+  const page = publicationCalendarDashboard((title, subtitle, content, script) => ({
+    title, subtitle, content, script
+  }));
+
+  assert.match(page.script, /u-ca-persian/);
+  assert.match(page.script, /function jalaliToEpoch/);
+  assert.match(page.script, /getJalaliParts/);
+  assert.match(page.script, /jalaliMonthDays/);
+  assert.doesNotMatch(page.script, /fa-IR-u-ca-gregory/);
+});
