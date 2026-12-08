@@ -1053,3 +1053,54 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
   footer.nf .nf-contact ul.nf-links > li > a > i,
   footer.nf .nf-contact ul.nf-links > li > a > .fa { font-size: 1.55rem !important; }
 }
+
+
+/* Final compact mobile footer row: all social icons visible without horizontal scrolling. */
+@media (max-width: 640px) {
+  footer.nf .nf-contact ul.nf-links {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: clamp(3px, 1vw, 5px) !important;
+    column-gap: clamp(3px, 1vw, 5px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px auto 16px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  footer.nf .nf-contact ul.nf-links > li {
+    display: block !important;
+    flex: 0 1 32px !important;
+    width: 32px !important;
+    min-width: 0 !important;
+    max-width: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  footer.nf .nf-contact ul.nf-links > li > a {
+    display: inline-flex !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+  }
+
+  footer.nf .nf-contact ul.nf-links > li > a > i,
+  footer.nf .nf-contact ul.nf-links > li > a > .fa {
+    font-size: clamp(.9rem, 4vw, 1.05rem) !important;
+    line-height: 1 !important;
+  }
+}
