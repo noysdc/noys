@@ -141,8 +141,8 @@ test("automatic Threads discovery uses a source-grounded Gemini draft when avail
     const thread = DB.rows.find(row => row.platform === "threads");
     assert.ok(thread);
     assert.match(thread.content_text, /یک تصمیم مشخص مسیر ماجرا را عوض می‌کند/);
-    assert.doesNotMatch(thread.content_text, /^مقاله تازه\\n\\nخلاصه کوتاه/);
-    assert.match(thread.content_text, /https:\\/\\/noysdc\\.ir\\/article\\/new\\//);
+    assert.doesNotMatch(thread.content_text, /^مقاله تازه/);
+    assert.ok(thread.content_text.includes("https://noysdc.ir/article/new/"));
   } finally { globalThis.fetch = originalFetch; }
 });
 
