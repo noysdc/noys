@@ -17,7 +17,7 @@ function normalizeItems(items, kind) {
   return items.slice(0, 500).map(item => {
     const url = ownUrl(item?.url), title = plain(item?.title, 220);
     if (!url || !title) return null;
-    return { id: kind + ":" + url, kind, title, description: plain(item?.description, 1200), url, image: String(item?.image || ""), date: plain(item?.date, 60), article_count: Math.max(0, Number(item?.article_count || 0)) };
+    return { id: kind + ":" + url, kind, title, description: plain(item?.description, 1200), url, image: String(item?.image || ""), date: plain(item?.date, 60), article_count: Math.max(0, Number(item?.article_count || 0)), articles: kind === "series" && Array.isArray(item?.articles) ? item.articles.slice(0, 30).map(article => ({ title: plain(article?.title, 220), description: plain(article?.description, 1200), url: ownUrl(article?.url) })).filter(article => article.title && article.url) : [] };
   }).filter(Boolean);
 }
 export function sanitizeSocialContent(input) {
@@ -282,7 +282,12 @@ export async function handleSocialApi(request, path) {
       if (!item) return json({ error: "محتوای انتخاب‌شده در فهرست فعلی سایت پیدا نشد." }, 404);
       const format = String(body?.format || "single");
       const platform = String(body?.platform || "threads");
-      if (format === "series" && platform === "threads") item.description = await loadArticleText(item.url);
+      if (format === "series" && platform === "threads") {
+        if (item.kind === "series" && item.articles?.length) {
+          const sources = await Promise.all(item.articles.slice(0, 20).map(article => loadArticleText(article.url).then(text => article.title + ". " + text)));
+          item.description = sources.join(" ");
+        } else item.description = await loadArticleText(item.url);
+      }
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
       if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
