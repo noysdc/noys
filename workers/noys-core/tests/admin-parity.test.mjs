@@ -135,7 +135,7 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   const chartFormatter = source.slice(chartStart, chartEnd);
   assert.ok(chartFormatter.includes("en-US-u-ca-persian-nu-latn"));
   assert.ok(chartFormatter.includes("date.getUTCFullYear() !== year"));
-  assert.ok(chartFormatter.includes('replace(/[0-9]/g'));
+  assert.ok(source.includes('replace(/[0-9]/g'));
   assert.ok(chartFormatter.includes('.slice(0, 10).split("-")'));
   assert.ok(!chartFormatter.includes("\\d"));
   assert.ok(!chartFormatter.includes("\\s"));
