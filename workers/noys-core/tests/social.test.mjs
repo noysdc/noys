@@ -32,17 +32,17 @@ test("Threads posts omit links by default and include them only when requested",
   assert.ok(draft.character_count <= 500);
 });
 
-test("builds Threads series with 450–490 characters per post", () => {
+test("builds Threads series with natural length and a 480-character ceiling", () => {
   const description=Array.from({length:19},(_,i)=>"بخش "+(i+1)+" از روایت درباره یک ماجرای واقعی و جزئیات مهم آن که در این بخش با اطلاعات مستند و زمینه تاریخی توضیح داده می‌شود.").join(" ");
   const item={kind:"series",title:"پرونده یک ماجرای واقعی",description,url:"https://noysdc.ir/cases/story/"};
   const draft=buildSocialThread(item,{postCount:5});
   assert.equal(draft.post_count,5);
-  assert.ok(draft.posts.every(post=>post.character_count>=450&&post.character_count<=490));
+  assert.ok(draft.posts.every(post=>post.character_count>=220&&post.character_count<=480));
   assert.ok(draft.posts[0].text.startsWith("1/5"));
   assert.ok(draft.posts.every(post=>!post.text.includes("https://")));
   const linked=buildSocialThread(item,{postCount:5,includeLink:true});
   assert.ok(linked.posts.at(-1).text.includes("https://noysdc.ir/cases/story/"));
-  assert.ok(linked.posts.every(post=>post.character_count>=450&&post.character_count<=490));
+  assert.ok(linked.posts.every(post=>post.character_count>=220&&post.character_count<=480));
   assert.throws(()=>buildSocialThread({...item,description:"متن کوتاه"},{postCount:5}),/کافی نیست/);
 });
 
@@ -104,7 +104,7 @@ test("content and AI draft APIs read full source and use the Gemini response", a
     assert.equal(series.format, "series");
     assert.equal(series.draft.generated_by, "gemini");
     assert.equal(series.draft.posts.length, 5);
-    assert.ok(series.draft.posts.every(post=>post.character_count>=450&&post.character_count<=490));
+    assert.ok(series.draft.posts.every(post=>post.character_count>=220&&post.character_count<=480));
     const podcastDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "podcast", url: "https://noysdc.ir/podcast/episode/", format: "single", platform: "threads" }) }), "/admin/api/social/draft", {GEMINI_API_KEY:"test-key"});
     assert.equal(podcastDraft.status, 200, JSON.stringify(await podcastDraft.clone().json()));
     assert.equal((await podcastDraft.json()).draft.generated_by, "gemini");
