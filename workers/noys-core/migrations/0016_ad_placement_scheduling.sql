@@ -35,17 +35,45 @@ CREATE INDEX IF NOT EXISTS idx_ad_placements_enabled
 
 -- Make every known position visible in existing campaigns. Existing rows
 -- retain their settings; newly introduced positions start disabled.
+-- Keep each INSERT independent to avoid D1 compound-SELECT limits.
 INSERT OR IGNORE INTO ad_campaign_placements(
  campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
 )
-SELECT c.campaign_id,p.placement_id,0,NULL,NULL,NULL,NULL,'',unixepoch()
-FROM ad_campaigns c
-CROSS JOIN (
- SELECT 'homepage-feed' AS placement_id
- UNION ALL SELECT 'article-middle'
- UNION ALL SELECT 'article-after'
- UNION ALL SELECT 'podcast-directory'
- UNION ALL SELECT 'podcast-page'
- UNION ALL SELECT 'case-page'
- UNION ALL SELECT 'footer-banner'
-) p;
+SELECT campaign_id,'homepage-feed',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'article-middle',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'article-after',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'podcast-directory',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'podcast-page',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'case-page',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
+
+INSERT OR IGNORE INTO ad_campaign_placements(
+ campaign_id,placement_id,enabled,start_date,end_date,image_url,asset_id,image_alt,updated_at
+)
+SELECT campaign_id,'footer-banner',0,NULL,NULL,NULL,NULL,'',unixepoch()
+FROM ad_campaigns;
