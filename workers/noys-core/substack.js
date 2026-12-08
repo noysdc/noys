@@ -250,6 +250,8 @@ async function loadSubstackSources(){
 function substackSourceHtml(item,kind,articleItem=null,seriesArticles=[]){
  if(kind==="article"&&articleItem)return generatedHtml(articleItem,[]);
  const description=item.description?("<p>"+esc(item.description)+"</p>"):"";
+ if(kind==="article")return "<h2>"+esc(item.title)+"</h2>"+description+
+  '<p><a href="'+esc(item.url)+'">خواندن نسخه کامل مقاله در وب‌سایت نویز</a></p>';
  if(kind==="podcast")return "<h2>"+esc(item.title)+"</h2>"+description+
   '<p><a href="'+esc(item.url)+'">شنیدن اپیزود در وب‌سایت نویز</a></p>'+
   '<p>این اپیزود بخشی از روایت‌های صوتی نویز است. برای دنبال‌کردن اپیزودهای دیگر، به <a href="'+esc(ORIGIN+"/podcast/")+'">صفحه پادکست نویز</a> سر بزن.</p>';
