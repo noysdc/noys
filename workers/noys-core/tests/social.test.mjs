@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildSocialPost, handleSocialApi, sanitizeSocialContent } from "../social.js";
+import { buildSocialPost, buildSocialThread, handleSocialApi, sanitizeSocialContent } from "../social.js";
 
 test("normalizes article, podcast and series lists and rejects external links", () => {
   const data = sanitizeSocialContent({
@@ -14,11 +14,20 @@ test("normalizes article, podcast and series lists and rejects external links", 
   assert.equal(data.series[0].article_count, 7);
 });
 
-test("builds one shared concise post with a canonical NOYS link within 280 characters", () => {
+test("builds one Threads post with a canonical NOYS link within 500 characters", () => {
   const draft = buildSocialPost({ kind: "article", title: "عنوان یک مقاله مستند", description: "توضیحی درباره موضوع مقاله برای معرفی در شبکه‌های اجتماعی.", url: "https://noysdc.ir/story/" });
   assert.match(draft.text, /عنوان یک مقاله مستند/);
   assert.match(draft.text, /ادامه روایت: https:\/\/noysdc\.ir\/story\//);
-  assert.ok(draft.character_count <= 280);
+  assert.ok(draft.character_count <= 500);
+});
+
+test("builds a numbered multi-post Threads series with each post within 500 characters", () => {
+  const description = Array.from({ length: 16 }, (_, i) => "بخش " + (i + 1) + " از روایت درباره یک ماجرای واقعی و جزئیات مهم آن.").join(" ");
+  const draft = buildSocialThread({ kind: "series", title: "پرونده یک ماجرای واقعی", description, url: "https://noysdc.ir/cases/story/" });
+  assert.ok(draft.posts.length > 1);
+  assert.ok(draft.posts.every(post => post.character_count <= 500));
+  assert.match(draft.posts[0].text, /^1\\//);
+  assert.match(draft.posts.at(-1).text, /مطالعه پرونده: https:\\/\\/noysdc\\.ir\\/cases\\/story\\//);
 });
 
 test("rejects content without a canonical NOYS URL", () => {
@@ -35,9 +44,9 @@ test("content and draft APIs read the public generated index", async () => {
     const list = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/content"), "/admin/api/social/content");
     assert.equal(list.status, 200);
     assert.equal((await list.json()).content.articles.length, 1);
-    const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/" }) }), "/admin/api/social/draft");
+    const draft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "series" }) }), "/admin/api/social/draft");
     assert.equal(draft.status, 200);
-    assert.match((await draft.json()).draft.text, /ادامه روایت/);
+    const series = await draft.json();\n    assert.equal(series.format, "series");\n    assert.ok(Array.isArray(series.draft.posts));
   } finally { globalThis.fetch = originalFetch; }
 });
 
