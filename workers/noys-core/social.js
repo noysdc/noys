@@ -319,12 +319,14 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
   const structure = format === "series"
     ? "دقیقاً " + count + " پست در آرایه posts بساز. پست اول قلاب روایی روشن داشته باشد، پست‌های میانی هرکدام یک نکته یا مرحله مستقل را پیش ببرند و پست آخر جمع‌بندی معنادار داشته باشد. بین پست‌ها تکرار و مقدمه‌چینی نکن. هر پست در نقطه طبیعی روایت تمام شود. شماره‌گذاری را ننویس؛ سامانه اضافه می‌کند."
     : "فقط یک متن در آرایه posts بساز. جمله اول باید مشخص و کنجکاوی‌برانگیز باشد، نه کلیشه‌ای.";
+  const threadTargets = format === "series" && platform === "threads" ? Array.from({length:count},(_,index)=>{const prefixLength=Array.from((index+1)+"/"+count+"\\n").length;const suffixLength=index===count-1&&linkLine?Array.from("\\n\\n"+linkLine).length:0;return "پست "+(index+1)+": "+(450-prefixLength-suffixLength)+" تا "+(490-prefixLength-suffixLength)+" نویسه در بدنه";}).join("؛ ") : "";
   const prompt = [
     "محتوای زیر منبع اصلی و تنها مرجع factual است. متن فارسی طبیعی و خوش‌خوان برای مخاطب شبکه اجتماعی بنویس.",
     "لحن NOYS: فارسی گفتاریِ سنجیده، روایی و مستند؛ نه نثر کتابی، نه ترجمه‌زده، نه تیترهای کلیشه‌ای. از عبارت «تصور کن» استفاده نکن.",
     "هیچ نام، عدد، تاریخ، انگیزه، نقل‌قول یا جزئیاتی را که در منبع نیست اضافه نکن. اگر منبع چیزی را قطعی نمی‌داند، تو هم قطعی ننویس. اغراق، ادعای بی‌پشتوانه و تکرار ممنوع.",
     "متن را از نو برای شبکه اجتماعی بنویس؛ خلاصه‌برداری مکانیکی، بریدن پاراگراف‌ها یا چسباندن جمله‌های منبع قابل قبول نیست.",
     structure, limits,
+    threadTargets ? "محدوده دقیق طول بدنه هر پست، بدون شماره‌گذاری و بدون لینک: "+threadTargets+". این محدودیت را دقیق رعایت کن." : "",
     linkLine ? "لینک در انتهای آخرین پست افزوده می‌شود؛ آن را در متن تولیدی تکرار نکن." : "لینک مستقیم اضافه نکن.",
     "عنوان محتوا: " + item.title,
     "نوع محتوا: " + item.kind,
@@ -397,7 +399,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
 
 export async function handleSocialApi(request, path, env = {}) {
   if (path === "/admin/api/social/content" && request.method === "GET") {
-    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), content: await loadContent() }); }
+    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || "gemini-2.5-flash"), content: await loadContent() }); }
     catch (e) { return json({ error: String(e?.message || "دریافت فهرست محتوا ناموفق بود.").slice(0, 240) }, 503); }
   }
   if (path === "/admin/api/social/draft" && request.method === "POST") {
@@ -535,7 +537,7 @@ export function socialDashboard() {
   async function load(){
     refreshButton.disabled=true;notice.textContent="در حال دریافت فهرست از سایت NOYS…";
     try{const r=await fetch("/admin/api/social/content",{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"فهرست دریافت نشد.");
-      content=d.content;reset();render();const total=content.articles.length+content.podcasts.length+content.series.length;notice.textContent="فهرست به‌روز شد · "+number(total)+" مورد در سه دسته";
+      content=d.content;reset();render();const total=content.articles.length+content.podcasts.length+content.series.length;notice.textContent="فهرست به‌روز شد · "+number(total)+" مورد در سه دسته"+(d.ai_ready?" · متن‌سازی هوشمند فعال ("+d.model+")":" · برای متن‌سازی هوشمند باید Secret با نام GEMINI_API_KEY در Cloudflare ثبت شود");
     }catch(e){notice.textContent="خطا در دریافت فهرست: "+e.message;list.textContent="فهرست فعلاً در دسترس نیست. دوباره به‌روزرسانی را بزن."}
     finally{refreshButton.disabled=false}
   }
