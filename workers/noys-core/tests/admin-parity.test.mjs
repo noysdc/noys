@@ -141,7 +141,7 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   }).formatToParts(sampleDate);
   const sample = Object.fromEntries(sampleParts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
   assert.equal(sample.year + "/" + sample.month + "/" + sample.day, "1405/09/17");
-  assert.equal(("1405/09/17").replace(/\\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]), "۱۴۰۵/۰۹/۱۷");
+  assert.equal(("1405/09/17").replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]), "۱۴۰۵/۰۹/۱۷");
   assert.ok(chartFormatter.includes('year:"numeric"') && chartFormatter.includes('month:"2-digit"') && chartFormatter.includes('day:"2-digit"'));
   assert.ok(chartFormatter.includes("jalaliDigits"));
   assert.ok(chartFormatter.includes('return jalaliDigits(part("year") + "/" + part("month") + "/" + part("day"));'));
