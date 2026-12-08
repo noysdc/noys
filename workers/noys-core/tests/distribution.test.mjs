@@ -116,6 +116,34 @@ test("scheduled discovery baselines existing content and queues only future addi
     assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
   } finally { globalThis.fetch = originalFetch; }
 });
+test("automatic Threads discovery uses a source-grounded Gemini draft when available", async () => {
+  const originalFetch = globalThis.fetch;
+  const body = "جزئیات مستند این پرونده نشان می‌دهد تصمیمی که در ابتدا ساده به نظر می‌رسید، پیامدهای مهمی برای افراد درگیر داشت. ".repeat(8);
+  globalThis.fetch = async (url, options = {}) => {
+    if (url === "https://noysdc.ir/social-content.json") {
+      return new Response(JSON.stringify({ articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/" }], podcasts: [], series: [] }), { headers: { "content-type": "application/json" } });
+    }
+    if (url === "https://noysdc.ir/article/new/") {
+      return new Response('<article><div class="post-markdown-body">' + body + '</div></article>', { status: 200 });
+    }
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      const generated = "در متن اصلی، یک تصمیم مشخص مسیر ماجرا را عوض می‌کند. جزئیات مستند و پیامدهای همان تصمیم در ادامه روایت روشن می‌شود.";
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ posts: [generated] }) }] } }] }), { status: 200 });
+    }
+    throw new Error("unexpected fetch: " + url);
+  };
+  try {
+    const DB = mockDiscoveryDb();
+    await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
+    await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
+    const thread = DB.rows.find(row => row.platform === "threads");
+    assert.ok(thread);
+    assert.match(thread.content_text, /یک تصمیم مشخص مسیر ماجرا را عوض می‌کند/);
+    assert.doesNotMatch(thread.content_text, /^مقاله تازه\\n\\nخلاصه کوتاه/);
+    assert.match(thread.content_text, /https:\\/\\/noysdc\\.ir\\/article\\/new\\//);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("distribution source status reports the live catalogue and discovery state without mutating data", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
