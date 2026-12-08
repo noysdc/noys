@@ -179,7 +179,9 @@ test("automatic draft persistence stores the generated subtitle and structured b
     assert.equal(inserted[0], "پرونده زمان‌بندی");
     assert.equal(inserted[1], "زیرعنوان خودکار");
     assert.match(inserted[2], /<strong>قالب‌بندی‌شده<\/strong>/);
-    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/scheduled-story\/"/);\n    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/podcast\/"/);\n    assert.doesNotMatch(inserted[2], /castbox\\.fm/);
+    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/scheduled-story\/"/);
+    assert.match(inserted[2], /href="https:\/\/noysdc\.ir\/podcast\/"/);
+    assert.doesNotMatch(inserted[2], /castbox\.fm/);
     assert.equal(inserted[3], "https://noysdc.ir/assets/cover.webp");
   } finally { globalThis.fetch = originalFetch; }
 });
