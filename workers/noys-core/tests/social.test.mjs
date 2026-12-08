@@ -82,6 +82,9 @@ test("content and draft APIs read the public generated index", async () => {
     const series = await draft.json();
     assert.equal(series.format, "series");
     assert.ok(Array.isArray(series.draft.posts));
+    const instagramDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "instagram" }) }), "/admin/api/social/draft");
+    assert.equal(instagramDraft.status, 200);
+    assert.equal((await instagramDraft.json()).draft.limit, 2200);
     const xDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "x" }) }), "/admin/api/social/draft");
     assert.equal(xDraft.status, 200);
     const xResult = await xDraft.json();
@@ -99,6 +102,7 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.doesNotThrow(() => new Script(script));
   assert.match(page.content, /Threads · رایگان · حداکثر ۵۰۰ نویسه/);
   assert.match(page.content, /X · رایگان · حداکثر ۲۸۰ واحد وزنی/);
+  assert.match(page.content, /Instagram · کپشن حداکثر ۲۲۰۰ نویسه/);
 });
 
 test("social routes are additive and protected by the existing admin session gate", () => {
