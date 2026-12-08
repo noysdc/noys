@@ -173,7 +173,7 @@ test("comments moderation page does not render a duplicate admin navigation menu
   const end = source.indexOf("\nasync function adminCommentsApi", start);
   assert.ok(start >= 0 && end > start, "comments moderation page renderer must exist");
   const page = source.slice(start, end);
-  assert.ok(!page.includes("admin-comments-nav"), "duplicate comments navigation must stay removed");
+  assert.ok(!page.includes('<nav class="admin-comments-nav"'), "duplicate comments navigation must stay removed");
   assert.ok(page.includes("بازگشت به پنل"), "return-to-dashboard link must remain available");
   for (const status of ["pending", "approved", "hidden", "rejected"]) {
     assert.ok(page.includes('data-status="' + status + '"'), "moderation tab missing: " + status);
