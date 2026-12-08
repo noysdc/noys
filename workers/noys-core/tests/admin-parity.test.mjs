@@ -63,7 +63,7 @@ test("analytics dashboard provides three distinct data-driven chart views", () =
   const renderer = source.slice(start, end);
   assert.ok(renderer.includes('chartType === "donut"'));
   assert.ok(renderer.includes('chartType === "horizontal"'));
-  assert.ok(renderer.includes('chartType === "line"'));
+  assert.ok(source.includes("let chartType = 'line'"), "line chart must be the default view");
   assert.ok(renderer.includes("latestOverview?.sources"));
   assert.ok(renderer.includes("latestOverview?.top_pages"));
   assert.ok(renderer.includes("noys-chart-line"));
