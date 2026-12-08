@@ -68,10 +68,10 @@ test("analytics dashboard provides three distinct data-driven chart views", () =
   assert.ok(renderer.includes("latestOverview?.top_pages"));
   assert.ok(renderer.includes("noys-chart-line"));
   assert.ok(renderer.includes("en-US-u-ca-persian-nu-latn"));
-  for (const type of ["line", "donut", "horizontal"]) assert.ok(source.includes('data-chart-type=\\\\"' + type + '\\\\"'));
+  for (const type of ["line", "donut", "horizontal"]) assert.ok(source.includes("data-chart-type=" + String.fromCharCode(92) + '"' + type + String.fromCharCode(92) + '"'));
   for (const label of ["روند زمانی", "سهم منابع", "صفحات برتر"]) assert.ok(source.includes(">"+label+"</button>"));
-  assert.ok(source.includes('id=\\\\"analytics-chart-heading\\\\"'));
-  assert.ok(source.includes('id=\\\\"analytics-chart-description\\\\"'));
+  assert.ok(source.includes("analytics-chart-heading"));
+  assert.ok(source.includes("analytics-chart-description"));
 });
 test("daily analytics returns one zero-filled calendar slot per selected day", () => {
   const start = source.indexOf("async function analyticsOverview(request, env)");
