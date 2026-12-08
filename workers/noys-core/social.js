@@ -276,7 +276,12 @@ async function loadContent() {
 async function generateGeminiSocialDraft(item, options, platform, format, env) {
   const apiKey = String(env && env.GEMINI_API_KEY || "").trim();
   if (!apiKey) throw new Error("متن‌سازی هوشمند هنوز به Gemini متصل نشده است. پس از ثبت Secret با نام GEMINI_API_KEY در Cloudflare، این بخش فعال می‌شود.");
-  const model = String(env && env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const configuredModel = String(env && env.GEMINI_MODEL || "").trim();
+  // Gemini 2.5 Flash is no longer a safe default for new API projects.
+  // Keep custom model selection, but move legacy 2.5 configuration to the
+  // supported low-cost Flash-Lite model.
+  let model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.5-flash-lite" : configuredModel;
   const count = requestedPostCount(options);
   let source = "";
   let sourceLabel = "خلاصه فهرست سایت";
@@ -347,24 +352,36 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
     "منبع:\n" + source,
     "خروجی فقط JSON با کلید posts و آرایه‌ای از رشته‌ها باشد."
   ].join("\n\n");
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-  let response;
-  try {
-    response = await fetch(endpoint, {
+  const requestBody = {
+    systemInstruction: { parts: [{ text: "تو ویراستار ارشد شبکه‌های اجتماعی یک رسانه مستند فارسی هستی. دقت منبع، نثر طبیعی و ساختار روایی را بر جذابیت زرد مقدم بدان." }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.68, topP: 0.9, maxOutputTokens: format === "series" ? 8192 : 3072,
+      responseMimeType: "application/json",
+      responseSchema: { type: "OBJECT", properties: { posts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["posts"]
+      }
+    }
+  };
+  async function requestModel(modelId) {
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent";
+    return fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "تو ویراستار ارشد شبکه‌های اجتماعی یک رسانه مستند فارسی هستی. دقت منبع، نثر طبیعی و ساختار روایی را بر جذابیت زرد مقدم بدان." }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.68, topP: 0.9, maxOutputTokens: format === "series" ? 8192 : 3072,
-          responseMimeType: "application/json",
-          responseSchema: { type: "OBJECT", properties: { posts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["posts"] }
-        }
-      })
+      body: JSON.stringify(requestBody)
     });
+  }
+  let response;
+  try {
+    response = await requestModel(model);
+    // A 404 commonly means the configured model is retired or unavailable
+    // for this API key. Retry once with Google's current low-cost Flash-Lite.
+    if (response.status === 404 && model !== "gemini-3.5-flash-lite") {
+      model = "gemini-3.5-flash-lite";
+      response = await requestModel(model);
+    }
   } catch (_) { throw new Error("ارتباط با Gemini برقرار نشد؛ دسترسی شبکه یا تنظیمات Worker را بررسی کنید."); }
   if (!response.ok) {
+    if (response.status === 404) throw new Error("مدل Gemini انتخاب‌شده در دسترس نیست؛ مدل GEMINI_MODEL را به gemini-3.5-flash-lite تغییر دهید.");
     if (response.status === 429) throw new Error("سهمیه یا محدودیت درخواست Gemini فعال شده است؛ کمی بعد دوباره تلاش کنید.");
     if (response.status === 403) throw new Error("Gemini دسترسی این درخواست را نپذیرفت؛ دسترسی API و مدل انتخاب‌شده را بررسی کنید.");
     throw new Error("تولید متن با Gemini ناموفق بود (HTTP " + response.status + ").");
@@ -412,7 +429,7 @@ async function generateGeminiSocialDraft(item, options, platform, format, env) {
 
 export async function handleSocialApi(request, path, env = {}) {
   if (path === "/admin/api/social/content" && request.method === "GET") {
-    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || "gemini-2.5-flash"), content: await loadContent() }); }
+    try { return json({ ok: true, updated_at: Math.floor(Date.now() / 1000), ai_ready: !!(env && env.GEMINI_API_KEY), model: String(env && env.GEMINI_MODEL || "gemini-3.5-flash-lite"), content: await loadContent() }); }
     catch (e) { return json({ error: String(e?.message || "دریافت فهرست محتوا ناموفق بود.").slice(0, 240) }, 503); }
   }
   if (path === "/admin/api/social/draft" && request.method === "POST") {
