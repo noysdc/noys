@@ -51,11 +51,13 @@ test("publication calendar includes real article and podcast publication dates",
   assert.match(page.content, /مقاله و اپیزود منتشرشده/);
   assert.match(page.content, /calendar-published-rows/);
   assert.match(page.content, /آخرین انتشارهای ثبت‌شده/);
+  assert.match(page.content, /discovery-untracked/);
   assert.match(page.script, /\/admin\/api\/distribution\/content/);
   assert.match(page.script, /function buildEvents\(t,d,content\)/);
   assert.match(page.script, /published:true/);
   assert.match(page.script, /platform==="podcast"\?"پادکست":"سایت"/);
   assert.match(page.script, /function renderPublishedTable\(content\)/);
+  assert.doesNotMatch(page.script, /slice\(0,20\)/);
   assert.match(page.script, /Date\.parse\(String\(item\.date\|\|""\)\)/);
 });
 

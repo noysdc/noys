@@ -23,7 +23,7 @@ function mockDb() {
       let args = [];
       const query = {
         bind(...values) { args = values; return query; },
-        async all() { return { results: rows.slice() }; },
+        async all() { return { results: sql.includes("FROM distribution_discovery_items") ? [] : rows.slice() }; },
         async first() {
           if (sql.includes("WHERE source_url=? AND platform=?")) return rows.find(x => x.source_url === args[0] && x.platform === args[1]) || null;
           if (sql.includes("WHERE id=?")) return rows.find(x => x.id === args[0]) || null;
@@ -60,7 +60,7 @@ function mockDb() {
   };
 }
 function mockDiscoveryDb() {
-  const state = { initialized: 0 };
+  const state = { initialized: 0, updated_at: 1700000000 };
   const seen = new Map();
   const rows = [];
   return {
@@ -69,18 +69,20 @@ function mockDiscoveryDb() {
       let args = [];
       const query = {
         bind(...values) { args = values; return query; },
+        async all() { return { results: [...seen.values()] }; },
         async first() {
-          if (sql.includes("SELECT initialized FROM distribution_discovery_state")) return state;
+          if (sql.includes("SELECT initialized,updated_at FROM distribution_discovery_state")) return state;
+          if (sql.includes("MIN(first_seen_at)")) return { baseline_at: seen.size ? Math.min(...[...seen.values()].map(row => row.first_seen_at)) : state.updated_at };
           if (sql.includes("SELECT source_url FROM distribution_discovery_items")) return seen.has(args[0]) ? { source_url: args[0] } : null;
           return null;
         },
         async run() {
           if (sql.startsWith("INSERT OR IGNORE INTO distribution_discovery_state")) return { meta: { changes: 1 } };
           if (sql.startsWith("INSERT OR IGNORE INTO distribution_discovery_items")) {
-            if (!seen.has(args[0])) seen.set(args[0], { source_url: args[0], source_kind: args[1], first_seen_at: args[2] });
+            if (!seen.has(args[0])) seen.set(args[0], { source_url: args[0], source_kind: args[1], first_seen_at: args[2], auto_queued: args[3] });
             return { meta: { changes: 1 } };
           }
-          if (sql.startsWith("UPDATE distribution_discovery_state")) { state.initialized = 1; return { meta: { changes: 1 } }; }
+          if (sql.startsWith("UPDATE distribution_discovery_state")) { state.initialized = 1; state.updated_at = args[0]; return { meta: { changes: 1 } }; }
           if (sql.startsWith("INSERT OR IGNORE INTO distribution_queue")) {
             if (!rows.some(row => row.source_url === args[1] && row.platform === args[3])) {
               rows.push({ source_kind: args[0], source_url: args[1], source_title: args[2], platform: args[3], status: "pending", content_text: args[4] });
@@ -96,7 +98,7 @@ function mockDiscoveryDb() {
 }
 test("scheduled discovery baselines existing content and queues only future additions for manual approval", async () => {
   const originalFetch = globalThis.fetch;
-  let index = { articles: [{ title: "مقاله قدیمی", description: "قدیمی", url: "https://noysdc.ir/article/old/" }], podcasts: [], series: [] };
+  let index = { articles: [{ title: "مقاله قدیمی", description: "قدیمی", url: "https://noysdc.ir/article/old/", date: "2020-01-01" }], podcasts: [], series: [] };
   globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
   const DB = mockDiscoveryDb(), env = { DB };
   try {
@@ -104,10 +106,11 @@ test("scheduled discovery baselines existing content and queues only future addi
     assert.equal(baseline.initialized, true);
     assert.equal(baseline.baseline_items, 1);
     assert.equal(DB.rows.length, 0, "existing content must not be dumped into the queue");
-    index.articles.push({ title: "مقاله تازه", description: "تازه", url: "https://noysdc.ir/article/new/" });
+    index.articles.push({ title: "مقاله تازه", description: "تازه", url: "https://noysdc.ir/article/new/", date: new Date(Date.now() + 86400000).toISOString() });
     const next = await discoverNewDistributionContent(env);
     assert.equal(next.discovered_items, 1);
     assert.equal(next.queued_items, 4);
+    assert.equal(next.baseline_backfilled_items, 0);
     assert.deepEqual(DB.rows.map(row => row.platform).sort(), ["instagram", "newsletter", "telegram", "threads"]);
     assert.ok(DB.rows.every(row => row.status === "pending"));
     assert.ok(DB.rows.every(row => row.content_text.length > 0));
@@ -116,6 +119,22 @@ test("scheduled discovery baselines existing content and queues only future addi
     assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
   } finally { globalThis.fetch = originalFetch; }
 });
+test("late-arriving archive and undated content are backfilled without automatic queueing", async () => {
+  const originalFetch = globalThis.fetch;
+  let index = { articles: [{ title: "محتوای اولیه", description: "قدیمی", url: "https://noysdc.ir/article/initial/", date: "2020-01-01" }], podcasts: [], series: [] };
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  const DB = mockDiscoveryDb();
+  try {
+    await discoverNewDistributionContent({ DB });
+    index.articles.push({ title: "مقاله قدیمی جاافتاده", description: "آرشیو", url: "https://noysdc.ir/article/missed-old/", date: "2022-04-10" });
+    index.articles.push({ title: "محتوای بدون تاریخ", description: "نامشخص", url: "https://noysdc.ir/article/undated/" });
+    const result = await discoverNewDistributionContent({ DB });
+    assert.equal(result.baseline_backfilled_items, 2);
+    assert.equal(result.queued_items, 0);
+    assert.equal(DB.rows.length, 0, "old and undated entries must never be auto-queued");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("automatic Threads discovery uses a source-grounded Gemini draft when available", async () => {
   const originalFetch = globalThis.fetch;
   const body = "جزئیات مستند این پرونده نشان می‌دهد تصمیمی که در ابتدا ساده به نظر می‌رسید، پیامدهای مهمی برای افراد درگیر داشت. ".repeat(8);
@@ -136,7 +155,7 @@ test("automatic Threads discovery uses a source-grounded Gemini draft when avail
   try {
     const DB = mockDiscoveryDb();
     await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
-    index = { articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/" }], podcasts: [], series: [] };
+    index = { articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/", date: new Date(Date.now() + 86400000).toISOString() }], podcasts: [], series: [] };
     await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
     const thread = DB.rows.find(row => row.platform === "threads");
     assert.ok(thread);
@@ -157,6 +176,8 @@ test("distribution source status reports the live catalogue and discovery state 
     assert.deepEqual(data.catalogue, { articles: 1, podcasts: 1, series: 1, total: 3 });
     assert.equal(data.discovery.available, true);
     assert.equal(data.discovery.initialized, false);
+    assert.equal(data.discovery.untracked_items, 3);
+    assert.equal(data.discovery.missing_items.length, 3);
     assert.equal(DB.rows.length, 0, "status inspection must be read-only");
   } finally { globalThis.fetch = originalFetch; }
 });
