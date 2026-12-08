@@ -682,10 +682,10 @@ function dashboardWithAnalytics() {
     }).join("");
     const markers = coords.map(p => {
       const label = String(p.row?.day || p.row?.date || p.row?.label || "");
-      return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5" fill="#fff200" stroke="#171a23" stroke-width="2"><title>'+safe(label)+' · '+number(p.value)+' بازدید</title></circle>';
+      return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2.8" fill="#d7c541" stroke="#171a23" stroke-width="1.2"><title>'+safe(label)+' · '+number(p.value)+' بازدید</title></circle>';
     }).join("");
     const plot = coords.length > 1
-      ? '<defs><linearGradient id="noys-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#fff200" stop-opacity=".30"/><stop offset="100%" stop-color="#fff200" stop-opacity=".015"/></linearGradient></defs><path d="'+area+'" fill="url(#noys-chart-fill)"/><path d="'+line+'" fill="none" stroke="#c7b900" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      ? '<path d="'+line+'" fill="none" stroke="#b9aa35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
       : "";
     const empty = '<text x="470" y="112" fill="currentColor" opacity=".62" font-size="14" text-anchor="middle">هنوز داده‌ای در این بازه ثبت نشده است</text>';
     chart.setAttribute("viewBox","0 0 900 232");
