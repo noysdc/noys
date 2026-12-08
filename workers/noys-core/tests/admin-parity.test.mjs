@@ -93,7 +93,11 @@ test("main analytics dashboard defaults to 90 days and renders bars across the f
   const start = source.indexOf("function renderChart(items) {");
   const end = source.indexOf("async function load() {", start);
   const renderer = source.slice(start, end);
-  assert.ok(renderer.includes("plotWidth = 818;"));
+  assert.ok(renderer.includes("plotWidth = 800;"));
+  assert.ok(renderer.includes('viewBox","0 0 930 280'));
+  assert.ok(renderer.includes('y="254"'));
+  assert.ok(source.includes(".chart-card .chart{height:300px!important"));
+  assert.ok(source.includes(".chart-card .chart-modes button.active{background:#263d51!important"));
   assert.ok(renderer.includes('if (chartType === "bar")'));
 });
 
@@ -129,7 +133,15 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   const chartEnd = source.indexOf("const points =", chartStart);
   assert.ok(chartStart >= 0 && chartEnd > chartStart);
   const chartFormatter = source.slice(chartStart, chartEnd);
-  assert.ok(chartFormatter.includes("fa-IR-u-ca-persian-nu-arabext"));
+  assert.ok(chartFormatter.includes("en-US-u-ca-persian-nu-latn"));
+  assert.ok(chartFormatter.includes("date.getUTCFullYear() !== year"));
+  const sampleDate = new Date(Date.UTC(2026, 11, 8, 12));
+  const sampleParts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+    timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(sampleDate);
+  const sample = Object.fromEntries(sampleParts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+  assert.equal(sample.year + "/" + sample.month + "/" + sample.day, "1405/09/17");
+  assert.equal(("1405/09/17").replace(/\\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]), "۱۴۰۵/۰۹/۱۷");
   assert.ok(chartFormatter.includes('year:"numeric"') && chartFormatter.includes('month:"2-digit"') && chartFormatter.includes('day:"2-digit"'));
   assert.ok(chartFormatter.includes("jalaliDigits"));
   assert.ok(chartFormatter.includes('return jalaliDigits(part("year") + "/" + part("month") + "/" + part("day"));'));
