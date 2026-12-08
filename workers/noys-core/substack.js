@@ -109,7 +109,11 @@ export function buildSubstackBrief(item={}){
  if(subtitleHeading){const i=blocks.indexOf(subtitleHeading);if(i>=0)blocks.splice(i,1)}
  let editorial="";
  if(blocks[0]&&blocks[0].tag==="blockquote"&&/^یادداشت(?:\s|:|،)/.test(briefText(blocks[0]).trim())){
-  const note=blocks.shift();editorial=briefRender(note);
+  const note=blocks.shift(),noteText=briefText(note).replace(/\s+/g," ").trim();
+  if(noteText.length>600){
+   const boundary=[...noteText.slice(0,601).matchAll(/[.!؟?…](?:\s|$)/g)].pop();
+   editorial=boundary?"<blockquote><p>"+esc(noteText.slice(0,boundary.index+1))+"</p></blockquote>":briefRender(note);
+  }else editorial=briefRender(note);
   // The note is kept separately from the narrative budget.
  }
  const selected=[];let used=0,stopped=false;
