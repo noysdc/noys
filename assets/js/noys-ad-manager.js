@@ -16,6 +16,9 @@
     slot.dataset.campaignId = campaign.campaign_id;
     slot.classList.remove("noys-ad-placeholder");
     slot.classList.add("noys-ad--managed");
+    if (slot.dataset.adSlot === "article-after" || slot.dataset.adSlot === "footer-banner") slot.classList.add("noys-ad--leaderboard");
+    else if (slot.dataset.adSlot === "homepage-feed" || slot.dataset.adSlot === "podcast-directory") slot.classList.add("noys-ad--rectangle");
+    else slot.classList.add("noys-ad--article");
     var label = el("span", "noys-ad-label", campaign.label || "تبلیغ");
     var link = el("a", "noys-ad-link");
     var destination = new URL(campaign.target_url);
