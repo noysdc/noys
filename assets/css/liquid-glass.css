@@ -986,3 +986,70 @@ html[data-theme="dark"] .noys-floating-player audio::-webkit-media-controls-pane
     min-height: 40px !important;
   }
 }
+
+
+/* FINAL mobile override: footer social icons must be visibly larger
+   and grouped closely, without equal-width empty slots. */
+@media (max-width: 640px) {
+  footer.nf .nf-contact ul.nf-links {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 4px !important;
+    column-gap: 4px !important;
+    row-gap: 0 !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    margin: 14px auto 16px !important;
+    padding: 0 2px 4px !important;
+    list-style: none !important;
+    overflow-x: auto !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li {
+    display: block !important;
+    flex: 0 0 50px !important;
+    width: 50px !important;
+    min-width: 50px !important;
+    max-width: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a {
+    display: inline-flex !important;
+    box-sizing: border-box !important;
+    width: 50px !important;
+    min-width: 50px !important;
+    max-width: 50px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a > i,
+  footer.nf .nf-contact ul.nf-links > li > a > .fa {
+    display: inline-block !important;
+    font-size: 1.65rem !important;
+    line-height: 1 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+}
+@media (max-width: 380px) {
+  footer.nf .nf-contact ul.nf-links { gap: 3px !important; column-gap: 3px !important; }
+  footer.nf .nf-contact ul.nf-links > li,
+  footer.nf .nf-contact ul.nf-links > li > a {
+    flex-basis: 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+  }
+  footer.nf .nf-contact ul.nf-links > li > a > i,
+  footer.nf .nf-contact ul.nf-links > li > a > .fa { font-size: 1.55rem !important; }
+}
