@@ -145,7 +145,7 @@ export function parseNoysFeed(xml){
   const title=text(tag(e,"title")),id=text(tag(e,"id")),lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
   const link=urlSafe(decode(lm?lm[1]:id),true);if(!title||!link)continue;
   const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(x=>decode(x[1]).toLowerCase());if(cats.includes("podcast"))continue;
-  const c=decode(tag(e,"content")),summaryHtml=decode(tag(e,"summary")),summary=text(summaryHtml),body=text(c).length>=100?text(c):summary,im=(c+" "+summaryHtml).match(/<img\\b[^>]*\\bsrc=["']([^"']+)["']/i)||e.match(/<(?:media:thumbnail|media:content)\\b[^>]*\\burl=["']([^"']+)["']/i)||e.match(/<enclosure\\b[^>]*\\burl=["']([^"']+)["']/i);
+  const c=decode(tag(e,"content")),summaryHtml=decode(tag(e,"summary")),summary=text(summaryHtml),body=text(c).length>=100?text(c):summary,im=(c+" "+summaryHtml).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)||e.match(/<(?:media:thumbnail|media:content)\b[^>]*\burl=["']([^"']+)["']/i)||e.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i);
   out.push({title:title.slice(0,240),url:link,excerpt:body.slice(0,1800),summary,contentHtml:c,image:im?urlSafe(decode(im[1]),true):""});
  }return out;
 }
