@@ -17,7 +17,7 @@ function normalizeItems(items, kind) {
   return items.slice(0, 500).map(item => {
     const url = ownUrl(item?.url), title = plain(item?.title, 220);
     if (!url || !title) return null;
-    return { id: kind + ":" + url, kind, title, description: plain(item?.description, 1200), url, image: String(item?.image || ""), date: plain(item?.date, 60), article_count: Math.max(0, Number(item?.article_count || 0)) };
+    return { id: kind + ":" + url, kind, title, description: plain(item?.description, 1200), url, image: String(item?.image || ""), date: plain(item?.date, 60), article_count: Math.max(0, Number(item?.article_count || 0)), articles: kind === "series" && Array.isArray(item?.articles) ? item.articles.slice(0, 30).map(article => ({ title: plain(article?.title, 220), description: plain(article?.description, 1200), url: ownUrl(article?.url) })).filter(article => article.title && article.url) : [] };
   }).filter(Boolean);
 }
 export function sanitizeSocialContent(input) {
@@ -186,27 +186,48 @@ export function buildSocialPost(item, options = {}) {
   return { text, character_count: Array.from(text).length, limit: 500 };
 }
 
+function splitThreadBodies(source, count, title, linkLine) {
+  const text=String(source||"").replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
+  let chars=Array.from(text);
+  const lead=title?title+"\n\n":"",suffix=linkLine?"\n\n"+linkLine:"";
+  const min=Array.from({length:count},(_,i)=>450-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const max=Array.from({length:count},(_,i)=>490-Array.from(String(i+1)+"/"+count+"\n").length-(i===0?Array.from(lead).length:0)-(i===count-1?Array.from(suffix).length:0));
+  const separators=count-1,minTotal=min.reduce((a,b)=>a+b,0)+separators,maxTotal=max.reduce((a,b)=>a+b,0)+separators;
+  if(chars.length<minTotal)throw new Error("متن کامل منبع برای ساخت "+count+" پست ۴۵۰ تا ۴۹۰ نویسه‌ای کافی نیست؛ متن کامل مقاله را بررسی کنید.");
+  if(chars.length>maxTotal){chars=chars.slice(0,maxTotal);while(chars.length&&/\s/u.test(chars[chars.length-1]))chars.pop();}
+  const bodies=[];let cursor=0;
+  for(let i=0;i<count;i++){
+    const remaining=chars.length-cursor,futureSeparators=count-i-1;
+    const futureMin=min.slice(i+1).reduce((a,b)=>a+b,0)+futureSeparators;
+    const futureMax=max.slice(i+1).reduce((a,b)=>a+b,0)+futureSeparators;
+    const low=Math.max(min[i],remaining-futureMax),high=Math.min(max[i],remaining-futureMin);
+    if(i===count-1){bodies.push(chars.slice(cursor).join("").trimEnd());break;}
+    const overhead=Array.from(String(i+1)+"/"+count+"\n").length+(i===0?Array.from(lead).length:0);
+    const target=Math.max(low,Math.min(high,470-overhead)),choices=[];
+    for(let cut=low;cut<=high;cut++)if(/\s/u.test(chars[cursor+cut]||""))choices.push({cut,rank:/[.!؟?؛:]/u.test(chars[cursor+cut-1]||"")?0:1});
+    choices.sort((x,y)=>x.rank-y.rank||Math.abs(x.cut-target)-Math.abs(y.cut-target));
+    const cut=choices[0]?.cut||target;
+    bodies.push(chars.slice(cursor,cursor+cut).join(""));
+    cursor+=cut;
+    if(/\s/u.test(chars[cursor]||""))cursor++;
+  }
+  if(bodies.length!==count)throw new Error("ساخت تعداد درخواستی پست‌ها کامل نشد.");
+  return bodies.map((body,i)=>{
+    const prefix=String(i+1)+"/"+count+"\n";
+    const text=prefix+(i===0?lead:"")+body+(i===count-1?suffix:"");
+    const character_count=Array.from(text).length;
+    if(character_count<450||character_count>490)throw new Error("طول پست "+(i+1)+" برابر "+character_count+" نویسه شد؛ منبع یا تعداد پست‌ها را بررسی کنید.");
+    return {text,character_count,limit:500,target_min:450,target_max:490};
+  });
+}
 export function buildSocialThread(item, options = {}) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
-  const title = truncate(plain(item.title, 500), 115), url = ownUrl(item.url);
-  if (!title || !url) throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
-  const chunks = splitByCount(plain(item.description, 1200), requestedPostCount(options));
-  const bodies = chunks.length ? [title + "\n\n" + chunks[0], ...chunks.slice(1)] : [title];
-  if (options.includeLink === true || options.include_link === true) {
-    const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
-    const linkLine = (linkLabels[item.kind] || "ادامه در نویز:") + " " + url;
-    const last = bodies.length - 1;
-    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
-    const allowance = 500 - Array.from(lastPrefix).length - Array.from("\n\n" + linkLine).length;
-    bodies[last] = truncate(bodies[last], allowance) + "\n\n" + linkLine;
-  }
-  const total = bodies.length;
-  const posts = bodies.map((body, index) => {
-    const prefix = String(index + 1) + "/" + String(total) + "\n";
-    const text = prefix + truncate(body, 500 - Array.from(prefix).length);
-    return { text, character_count: Array.from(text).length, limit: 500 };
-  });
-  return { posts, post_count: posts.length, total_characters: posts.reduce((sum, post) => sum + post.character_count, 0), limit: 500 };
+  const title=truncate(plain(item.title,500),90),url=ownUrl(item.url);
+  if(!title||!url)throw new Error("عنوان یا لینک معتبر برای این محتوا پیدا نشد.");
+  const count=requestedPostCount(options),labels={article:"ادامه روایت:",podcast:"شنیدن اپیزود:",series:"مطالعه پرونده:"};
+  const linkLine=options.includeLink===true||options.include_link===true?(labels[item.kind]||"ادامه در نویز:")+" "+url:"";
+  const posts=splitThreadBodies(plain(item.description,30000),count,title,linkLine);
+  return {posts,post_count:posts.length,total_characters:posts.reduce((sum,post)=>sum+post.character_count,0),limit:500,target_min:450,target_max:490};
 }
 
 
@@ -225,6 +246,26 @@ export function buildInstagramCaption(item) {
   const text = [title, description, labels[item.kind] || labels.article, "لینک در بیو.", hashtags.join(" ")].filter(Boolean).join("\n\n");
   const safeText = truncate(text, 2200);
   return { text: safeText, character_count: Array.from(safeText).length, limit: 2200 };
+}
+function decodeArticleEntities(value) {
+  return String(value||"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+    .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
+}
+async function loadArticleText(url) {
+  const response=await fetch(url,{headers:{accept:"text/html","user-agent":"NOYS-Social-Panel/1.0"},redirect:"follow",cache:"no-store"});
+  if(!response.ok)throw new Error("دریافت متن کامل مقاله ناموفق بود (HTTP "+response.status+").");
+  const html=await response.text(),start=html.search(/<div[^>]+class=["'][^"']*post-markdown-body[^"']*["'][^>]*>/i);
+  if(start<0)throw new Error("متن اصلی مقاله در صفحه پیدا نشد؛ برای این محتوا رشته‌پست بلند قابل ساخت نیست.");
+  const openEnd=html.indexOf(">",start),tagPattern=/<\/?div\b[^>]*>/gi;
+  tagPattern.lastIndex=openEnd+1;
+  let depth=1,match,end=openEnd+1;
+  while((match=tagPattern.exec(html))){if(/^<\//.test(match[0]))depth--;else if(!/\/\s*>$/.test(match[0]))depth++;if(depth===0){end=match.index;break;}}
+  let body=html.slice(openEnd+1,end);
+  body=body.replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ")
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/blockquote)\b[^>]*>/gi," ").replace(/<[^>]+>/g," ");
+  const text=decodeArticleEntities(body).replace(/[\u200b\ufeff\u00a0]/g," ").replace(/\s+/g," ").trim();
+  if(Array.from(text).length<450)throw new Error("متن قابل استفاده مقاله کوتاه‌تر از حد لازم است.");
+  return text.slice(0,30000);
 }
 async function loadContent() {
   const r = await fetch(INDEX_URL, { headers: { accept: "application/json", "user-agent": "NOYS-Social-Panel/1.0" }, redirect: "follow", cache: "no-store" });
@@ -247,6 +288,12 @@ export async function handleSocialApi(request, path) {
       if (!item) return json({ error: "محتوای انتخاب‌شده در فهرست فعلی سایت پیدا نشد." }, 404);
       const format = String(body?.format || "single");
       const platform = String(body?.platform || "threads");
+      if (format === "series" && platform === "threads") {
+        if (item.kind === "series" && item.articles?.length) {
+          const sources = await Promise.all(item.articles.slice(0, 20).map(article => loadArticleText(article.url).then(text => article.title + ". " + text)));
+          item.description = sources.join(" ");
+        } else item.description = await loadArticleText(item.url);
+      }
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
       if (platform === "instagram" && format === "series") return json({ error: "برای Instagram فقط کپشن مستقل آماده می‌شود." }, 400);
@@ -335,11 +382,11 @@ export function socialDashboard() {
     return n;
   }
   function updateCounters(){
-    const max=platform.value==="x"?280:500;
+    const isThreadSeries=platform.value==="threads"&&format.value==="series";const min=isThreadSeries?450:0,max=platform.value==="x"?280:isThreadSeries?490:500;
     output.querySelectorAll("textarea").forEach(area=>{const counter=area.closest(".social-series-post")?.querySelector(".social-counter")||output.querySelector(".social-counter");
       if(!counter)return;const count=platform.value==="x"?countX(area.value):Array.from(area.value).length;
-      counter.textContent=number(count)+" / "+number(max)+(count>max?" · بیشتر از حد مجاز":"");
-      counter.classList.toggle("over",count>max);
+      counter.textContent=(min?number(min)+"–":"")+number(max)+(count>max?" · بیشتر از حد مجاز":(min&&count<min?" · کوتاه‌تر از حد هدف":""));
+      counter.classList.toggle("over",count>max||(min>0&&count<min));
     });
   }
   function reset(){activeItem=null;currentDraft=null;selectedTitle.textContent="هنوز محتوایی انتخاب نشده است.";output.replaceChildren();copyButton.disabled=true;openButton.disabled=true}
@@ -361,7 +408,7 @@ export function socialDashboard() {
       if(d.format==="series"){
         d.draft.posts.forEach((post,index)=>{const card=document.createElement("div");card.className="social-series-post";const head=document.createElement("div");head.className="social-series-head";const label=document.createElement("strong");label.textContent="بخش "+number(index+1)+" از "+number(d.draft.post_count);const counter=document.createElement("span");counter.className="social-counter";const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.dataset.copyIndex=String(index);copy.textContent="کپی همین پست";head.append(label,counter,copy);const area=document.createElement("textarea");area.className="social-copy";area.spellcheck=true;area.value=post.text;copy.addEventListener("click",()=>copyValue(area.value,index));card.append(head,area);output.appendChild(card)});
         copyButton.textContent="کپی کل رشته";
-        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"حداکثر ۵۰۰ نویسه برای هر پست");
+        notice.textContent="رشته آماده است · "+number(d.draft.post_count)+" پست مستقل و قابل ویرایش · "+(platform.value==="x"?"حداکثر ۲۸۰ واحد وزنی برای هر پست":"۴۵۰ تا ۴۹۰ نویسه برای هر پست");
       }else{
         const area=document.createElement("textarea");area.className="social-copy";area.id="social-copy";area.spellcheck=true;area.value=d.draft.text;const counter=document.createElement("div");counter.className="social-counter";output.append(area,counter);
         copyButton.textContent="کپی همین متن";notice.textContent="متن آماده شد · "+number(d.draft.character_count)+(platform.value==="x"?" واحد وزنی از ۲۸۰":" نویسه از ۵۰۰");
