@@ -124,7 +124,8 @@ export function buildXThread(item, options = {}) {
     const labels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
     const linkLine = (labels[item.kind] || "ادامه در نویز:") + " " + url;
     const last = bodies.length - 1;
-    const allowance = 280 - xWeightedLength("\n\n" + linkLine);
+    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
+    const allowance = 280 - xWeightedLength(lastPrefix) - xWeightedLength("\n\n" + linkLine);
     bodies[last] = truncateWeighted(bodies[last], allowance) + "\n\n" + linkLine;
   }
   const total = bodies.length;
@@ -191,7 +192,8 @@ export function buildSocialThread(item, options = {}) {
     const linkLabels = { article: "ادامه روایت:", podcast: "شنیدن اپیزود:", series: "مطالعه پرونده:" };
     const linkLine = (linkLabels[item.kind] || "ادامه در نویز:") + " " + url;
     const last = bodies.length - 1;
-    const allowance = 500 - Array.from("\n\n" + linkLine).length;
+    const lastPrefix = String(bodies.length) + "/" + String(bodies.length) + "\n";
+    const allowance = 500 - Array.from(lastPrefix).length - Array.from("\n\n" + linkLine).length;
     bodies[last] = truncate(bodies[last], allowance) + "\n\n" + linkLine;
   }
   const total = bodies.length;
@@ -301,7 +303,7 @@ export function socialDashboard() {
     </div>
     <label class="social-link-option"><input id="social-include-link" type="checkbox"> افزودن لینک نویز به متن</label>
     <div id="social-output"><textarea class="social-copy" id="social-copy" placeholder="بعد از انتخاب محتوا، متن اینجا ساخته می‌شود." spellcheck="true"></textarea></div>
-    <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن شبکه اجتماعی</button></div>
+    <div class="social-actions"><button class="btn primary" id="social-copy-button" type="button" disabled>کپی همین متن</button><button class="btn" id="social-open-button" type="button" disabled>بازکردن Threads</button></div>
     <p class="social-note">متن‌ها پیش‌نویس قابل ویرایش‌اند. در حالت سریالی، هر بخش جداگانه کپی می‌شود تا بتوانی آن‌ها را به‌ترتیب در شبکه انتخاب‌شده منتشر کنی. هیچ اتصال یا دسترسی API لازم نیست.</p>
   </section>
 </div>`;
