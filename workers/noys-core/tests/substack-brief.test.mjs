@@ -119,6 +119,7 @@ test("generated Substack draft uses structured teaser and retains the canonical 
   assert.match(html, /<p>پاراگراف اول\.<\/p>/);
   assert.match(html, /<ul><li>نکته یک<\/li><li>نکته دو<\/li><\/ul>/);
   assert.match(html, /href="https:\/\/noysdc\.ir\/test-story\/"/);
+  assert.match(html, /href="https:\/\/castbox\.fm\/ch\/7361321"/);
   assert.doesNotMatch(html, /<br>/);
 });
 
