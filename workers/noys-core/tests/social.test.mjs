@@ -100,8 +100,8 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.ok(start >= 0 && end > start);
   const script = page.script.slice(start + 8, end);
   assert.doesNotThrow(() => new Script(script));
-  assert.match(page.content, /Threads · رایگان · حداکثر ۵۰۰ نویسه/);
-  assert.match(page.content, /X · رایگان · حداکثر ۲۸۰ واحد وزنی/);
+  assert.match(page.content, /Threads · حداکثر ۵۰۰ نویسه/);
+  assert.match(page.content, /X · حداکثر ۲۸۰ واحد وزنی/);
   assert.match(page.content, /Instagram · کپشن حداکثر ۲۲۰۰ نویسه/);
 });
 
