@@ -185,6 +185,7 @@ export function buildSocialThread(item) {
 export function buildInstagramCaption(item) {
   if (!item || typeof item !== "object") throw new Error("محتوای انتخاب‌شده معتبر نیست.");
   const title = truncate(plain(item.title, 500), 180);
+  if (!ownUrl(item.url)) throw new Error("لینک معتبر برای این محتوا پیدا نشد.");
   if (!title) throw new Error("عنوان معتبر برای این محتوا پیدا نشد.");
   const description = truncate(plain(item.description, 1800), 1500);
   const labels = {
@@ -220,7 +221,7 @@ export async function handleSocialApi(request, path) {
       const platform = String(body?.platform || "threads");
       if (!["threads", "x", "instagram"].includes(platform)) return json({ error: "شبکه اجتماعی انتخاب‌شده معتبر نیست." }, 400);
       if (format !== "single" && format !== "series") return json({ error: "قالب انتشار معتبر نیست." }, 400);
-      const builder = platform === "x"
+      const draftBuilder = platform === "instagram" ? buildInstagramCaption : platform === "x"
         ? (format === "series" ? buildXThread : buildXPost)
         : (format === "series" ? buildSocialThread : buildSocialPost);
       return json({ ok: true, format, platform, draft: draftBuilder(item), item });
