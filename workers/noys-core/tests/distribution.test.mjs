@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { handleDistributionApi, distributionDashboard } from "../distribution.js";
+import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "../distribution.js";
 
 const contentIndex = {
   articles: [{ title: "مقاله آزمایشی", description: "شرح مقاله", url: "https://noysdc.ir/article/test/" }],
@@ -59,6 +59,63 @@ function mockDb() {
     }
   };
 }
+function mockDiscoveryDb() {
+  const state = { initialized: 0 };
+  const seen = new Map();
+  const rows = [];
+  return {
+    rows,
+    prepare(sql) {
+      let args = [];
+      const query = {
+        bind(...values) { args = values; return query; },
+        async first() {
+          if (sql.includes("SELECT initialized FROM distribution_discovery_state")) return state;
+          if (sql.includes("SELECT source_url FROM distribution_discovery_items")) return seen.has(args[0]) ? { source_url: args[0] } : null;
+          return null;
+        },
+        async run() {
+          if (sql.startsWith("INSERT OR IGNORE INTO distribution_discovery_state")) return { meta: { changes: 1 } };
+          if (sql.startsWith("INSERT OR IGNORE INTO distribution_discovery_items")) {
+            if (!seen.has(args[0])) seen.set(args[0], { source_url: args[0], source_kind: args[1], first_seen_at: args[2] });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith("UPDATE distribution_discovery_state")) { state.initialized = 1; return { meta: { changes: 1 } }; }
+          if (sql.startsWith("INSERT OR IGNORE INTO distribution_queue")) {
+            if (!rows.some(row => row.source_url === args[1] && row.platform === args[3])) {
+              rows.push({ source_kind: args[0], source_url: args[1], source_title: args[2], platform: args[3], status: "pending", content_text: args[4] });
+            }
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
+        }
+      };
+      return query;
+    }
+  };
+}
+test("scheduled discovery baselines existing content and queues only future additions for manual approval", async () => {
+  const originalFetch = globalThis.fetch;
+  let index = { articles: [{ title: "مقاله قدیمی", description: "قدیمی", url: "https://noysdc.ir/article/old/" }], podcasts: [], series: [] };
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  const DB = mockDiscoveryDb(), env = { DB };
+  try {
+    const baseline = await discoverNewDistributionContent(env);
+    assert.equal(baseline.initialized, true);
+    assert.equal(baseline.baseline_items, 1);
+    assert.equal(DB.rows.length, 0, "existing content must not be dumped into the queue");
+    index.articles.push({ title: "مقاله تازه", description: "تازه", url: "https://noysdc.ir/article/new/" });
+    const next = await discoverNewDistributionContent(env);
+    assert.equal(next.discovered_items, 1);
+    assert.equal(next.queued_items, 4);
+    assert.deepEqual(DB.rows.map(row => row.platform).sort(), ["instagram", "newsletter", "telegram", "threads"]);
+    assert.ok(DB.rows.every(row => row.status === "pending"));
+    assert.ok(DB.rows.every(row => row.content_text.length > 0));
+    const repeated = await discoverNewDistributionContent(env);
+    assert.equal(repeated.discovered_items, 0);
+    assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
+  } finally { globalThis.fetch = originalFetch; }
+});
 test("distribution content endpoint reads only published NOYS sources", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
@@ -75,7 +132,7 @@ test("distribution queue validates platform and source before saving", async () 
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
   const env = { DB: mockDb() };
   try {
-    const bad = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "instagram" }), env, "/admin/api/distribution/queue");
+    const bad = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "myspace" }), env, "/admin/api/distribution/queue");
     assert.equal(bad.status, 400);
     const missing = await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/missing/", platform: "threads" }), env, "/admin/api/distribution/queue");
     assert.equal(missing.status, 404);
@@ -93,6 +150,9 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
   const DB = mockDb(), env = { DB };
   try {
     await handleDistributionApi(request("/admin/api/distribution/queue", "POST", { kind: "article", url: "https://noysdc.ir/article/test/", platform: "x", content_text: "post" }), env, "/admin/api/distribution/queue");
+    const skippedApproval = await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "published", published_url: "https://x.com/noys/status/1" }), env, "/admin/api/distribution/update");
+    assert.equal(skippedApproval.status, 409, "pending content must not jump directly to published");
+    await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "approved" }), env, "/admin/api/distribution/update");
     const response = await handleDistributionApi(request("/admin/api/distribution/update", "POST", { id: 1, status: "published", published_url: "https://x.com/noys/status/1", metrics: { views: 10, clicks: -1 } }), env, "/admin/api/distribution/update");
     const data = await response.json();
     assert.equal(response.status, 200);
@@ -102,13 +162,14 @@ test("distribution queue updates status, schedule and HTTPS publication link", a
     assert.equal(JSON.parse(data.item.metrics_json).clicks, undefined);
   } finally { globalThis.fetch = originalFetch; }
 });
-test("distribution dashboard keeps manual publishing explicit and exposes all five destinations", () => {
+test("distribution dashboard keeps manual publishing explicit and exposes all six destinations", () => {
   const page = distributionDashboard();
   assert.match(page.content, /Threads/);
+  assert.match(page.content, /value="instagram"/);
   assert.match(page.content, /value="x">X/);
   assert.match(page.content, /Substack/);
   assert.match(page.content, /تلگرام/);
   assert.match(page.content, /خبرنامه/);
-  assert.match(page.content, /زمان‌بندی در این صف یادآوری است، نه انتشار خودکار/);
+  assert.match(page.content, /محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد/);
   assert.match(page.script, /admin\/api\/distribution\/queue/);
 });

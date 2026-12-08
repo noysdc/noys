@@ -1,0 +1,51 @@
+{% comment %}
+  NOYS - پیشنهاد اپیزود مرتبط در صفحه مقاله
+  تطبیق بر اساس تگ‌های اختصاصی مشترک؛ تگ‌های عمومی نادیده گرفته می‌شوند.
+  هیچ اپیزودی بدون حداقل یک تطبیق موضوعی نمایش داده نمی‌شود.
+{% endcomment %}
+{% assign noys_episode_generic_tags = "نویز,NOYS,PODCAST,پادکست,مستند_روایی,کسب_و_کار_سایه,کتاب,معرفی_کتاب,پادکست_نویز,NOYS_PODCAST" | split: "," %}
+{% assign noys_episode_scores = "" | split: "" %}
+{% for ep in site.posts %}
+  {% if ep.categories contains "podcast" %}
+    {% assign noys_episode_score = 0 %}
+    {% for tag in page.tags %}
+      {% unless noys_episode_generic_tags contains tag %}
+        {% if ep.tags contains tag %}
+          {% assign noys_episode_score = noys_episode_score | plus: 3 %}
+        {% endif %}
+      {% endunless %}
+    {% endfor %}
+    {% for category in page.categories %}
+      {% unless category == "podcast" %}
+        {% if ep.categories contains category %}
+          {% assign noys_episode_score = noys_episode_score | plus: 1 %}
+        {% endif %}
+      {% endunless %}
+    {% endfor %}
+    {% if noys_episode_score > 0 %}
+      {% capture noys_episode_key %}{{ noys_episode_score | plus: 1000 }}{{ ep.date | date: "%Y%m%d" }}|{{ forloop.index0 }}{% endcapture %}
+      {% assign noys_episode_scores = noys_episode_scores | push: noys_episode_key %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{% assign noys_episode_scores = noys_episode_scores | sort | reverse %}
+{% assign noys_episode_count = 0 %}
+{% if noys_episode_scores.size > 0 %}
+<section class="noys-related noys-related-podcast" aria-labelledby="noys-related-podcast-title">
+  <h3 id="noys-related-podcast-title" class="noys-related-title">اپیزود مرتبط</h3>
+  <div class="noys-related-grid">
+    {% for key in noys_episode_scores %}
+      {% if noys_episode_count >= 2 %}{% break %}{% endif %}
+      {% assign noys_episode_index = key | split: "|" | last | plus: 0 %}
+      {% assign noys_episode = site.posts[noys_episode_index] %}
+      <a class="noys-related-card" href="{{ noys_episode.url | relative_url }}">
+        {% if noys_episode.img %}
+          <img src="{{ noys_episode.img | prepend: '/assets/img/' | relative_url }}" alt="" loading="lazy" width="320" height="180">
+        {% endif %}
+        <span class="noys-related-card-title">{{ noys_episode.title }}</span>
+      </a>
+      {% assign noys_episode_count = noys_episode_count | plus: 1 %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

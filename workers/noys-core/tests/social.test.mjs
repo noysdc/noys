@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Script } from "node:vm";
-import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, xWeightedLength, handleSocialApi, sanitizeSocialContent, socialDashboard } from "../social.js";
+import { buildSocialPost, buildSocialThread, buildXPost, buildXThread, buildInstagramCaption, xWeightedLength, handleSocialApi, sanitizeSocialContent, socialDashboard } from "../social.js";
 
+test("builds an Instagram caption with a non-clickable bio CTA and safe character limit", () => {
+  const draft = buildInstagramCaption({ kind: "article", title: "روایت یک بازار پنهان", description: "شرح مستند و دقیق این روایت", url: "https://noysdc.ir/story/" });
+  assert.match(draft.text, /لینک در بیو/);
+  assert.match(draft.text, /#NOYS/);
+  assert.doesNotMatch(draft.text, /https:\/\//);
+  assert.ok(draft.character_count <= 2200);
+  assert.equal(draft.limit, 2200);
+});
 test("normalizes article, podcast and series lists and rejects external links", () => {
   const data = sanitizeSocialContent({
     articles: [{ title: "مقاله معتبر", url: "https://noysdc.ir/story/" }, { title: "لینک بیرونی", url: "https://example.com/" }],
@@ -74,6 +82,9 @@ test("content and draft APIs read the public generated index", async () => {
     const series = await draft.json();
     assert.equal(series.format, "series");
     assert.ok(Array.isArray(series.draft.posts));
+    const instagramDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "instagram" }) }), "/admin/api/social/draft");
+    assert.equal(instagramDraft.status, 200);
+    assert.equal((await instagramDraft.json()).draft.limit, 2200);
     const xDraft = await handleSocialApi(new Request("https://noysdc.ir/admin/api/social/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "article", url: "https://noysdc.ir/story/", format: "single", platform: "x" }) }), "/admin/api/social/draft");
     assert.equal(xDraft.status, 200);
     const xResult = await xDraft.json();
@@ -89,8 +100,9 @@ test("social dashboard script parses and exposes platform-specific limits", () =
   assert.ok(start >= 0 && end > start);
   const script = page.script.slice(start + 8, end);
   assert.doesNotThrow(() => new Script(script));
-  assert.match(page.content, /Threads · رایگان · حداکثر ۵۰۰ نویسه/);
-  assert.match(page.content, /X · رایگان · حداکثر ۲۸۰ واحد وزنی/);
+  assert.match(page.content, /Threads · حداکثر ۵۰۰ نویسه/);
+  assert.match(page.content, /X · حداکثر ۲۸۰ واحد وزنی/);
+  assert.match(page.content, /Instagram · کپشن حداکثر ۲۲۰۰ نویسه/);
 });
 
 test("social routes are additive and protected by the existing admin session gate", () => {

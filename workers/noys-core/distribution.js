@@ -1,5 +1,6 @@
+import { buildSocialPost, buildInstagramCaption } from "./social.js";
 const ORIGIN = "https://noysdc.ir";
-const PLATFORMS = new Set(["telegram", "threads", "x", "substack", "newsletter"]);
+const PLATFORMS = new Set(["telegram", "threads", "x", "instagram", "substack", "newsletter"]);
 const KINDS = { article: "articles", podcast: "podcasts", series: "series" };
 const STATUSES = new Set(["pending", "approved", "copied", "scheduled", "published", "failed"]);
 
@@ -37,6 +38,49 @@ async function loadContent() {
     podcasts: clean(raw.podcasts, "podcast"),
     series: clean(raw.series, "series")
   };
+}
+const AUTO_DESTINATIONS = ["telegram", "threads", "instagram", "newsletter"];
+function distributionDraft(item, platform) {
+  if (platform === "threads") return buildSocialPost(item).text;
+  if (platform === "instagram") return buildInstagramCaption(item).text;
+  if (platform === "newsletter") return ["موضوع: " + item.title, item.description, "ادامه مطلب: " + item.url].filter(Boolean).join("\n\n");
+  return [item.title, item.description, "ادامه در نویز: " + item.url].filter(Boolean).join("\n\n");
+}
+export async function discoverNewDistributionContent(env) {
+  if (!env || !env.DB) return { skipped: "database_unavailable" };
+  const content = await loadContent();
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_state(id,initialized,updated_at) VALUES(1,0,?)").bind(now).run();
+  const state = await env.DB.prepare("SELECT initialized FROM distribution_discovery_state WHERE id=1").first();
+  if (!state || Number(state.initialized) !== 1) {
+    let baseline = 0;
+    for (const [kind, items] of Object.entries(content)) {
+      for (const item of items) {
+        await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,0)")
+          .bind(item.url, item.kind, now).run();
+        baseline++;
+      }
+    }
+    await env.DB.prepare("UPDATE distribution_discovery_state SET initialized=1,updated_at=? WHERE id=1").bind(now).run();
+    return { initialized: true, baseline_items: baseline, queued_items: 0 };
+  }
+  let discovered = 0, queued = 0;
+  for (const items of Object.values(content)) {
+    for (const item of items) {
+      const seen = await env.DB.prepare("SELECT source_url FROM distribution_discovery_items WHERE source_url=?").bind(item.url).first();
+      if (seen) continue;
+      for (const platform of AUTO_DESTINATIONS) {
+        await env.DB.prepare("INSERT OR IGNORE INTO distribution_queue(source_kind,source_url,source_title,platform,status,content_text,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?,?)")
+          .bind(item.kind, item.url, item.title, platform, distributionDraft(item, platform), now, now).run();
+        queued++;
+      }
+      await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,1)")
+        .bind(item.url, item.kind, now).run();
+      discovered++;
+    }
+  }
+  await env.DB.prepare("UPDATE distribution_discovery_state SET updated_at=? WHERE id=1").bind(now).run();
+  return { initialized: true, discovered_items: discovered, queued_items: queued };
 }
 async function selectedSource(kind, url) {
   const collection = KINDS[kind];
@@ -113,6 +157,11 @@ export async function handleDistributionApi(request, env, path) {
     const metrics = body.metrics === undefined ? null : metricsJson(body.metrics);
     const now = Math.floor(Date.now() / 1000);
     try {
+      const current = await env.DB.prepare("SELECT status,published_url FROM distribution_queue WHERE id=?").bind(id).first();
+      if (!current) return json({ error: "موردی با این شناسه پیدا نشد." }, 404);
+      const transitions = { pending: ["pending", "approved", "failed"], approved: ["approved", "copied", "scheduled", "published", "failed"], copied: ["copied", "scheduled", "published", "failed"], scheduled: ["scheduled", "approved", "published", "failed"], published: ["published"], failed: ["failed", "pending"] };
+      if (!(transitions[current.status] || []).includes(status)) return json({ error: "این تغییر وضعیت مجاز نیست؛ ابتدا مرحله تأیید را انجام بده." }, 409);
+      if (status === "published" && !publishedUrl && !current.published_url) return json({ error: "برای ثبت انتشار، لینک واقعی پست منتشرشده لازم است." }, 400);
       const result = await env.DB.prepare("UPDATE distribution_queue SET status=?,scheduled_at=?,published_url=COALESCE(?,published_url),metrics_json=COALESCE(?,metrics_json),updated_at=? WHERE id=?")
         .bind(status, scheduledAt, publishedUrl, metrics, now, id).run();
       if (!Number(result && result.meta && result.meta.changes || 0)) return json({ error: "موردی با این شناسه پیدا نشد." }, 404);
@@ -171,7 +220,7 @@ export function distributionDashboard() {
   <div class="dist-work">
    <div class="muted" id="dist-selected">ابتدا یک محتوای منتشرشده انتخاب کن.</div>
    <label for="dist-platform">مقصد</label>
-   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
+   <select id="dist-platform"><option value="telegram">تلگرام · آماده‌سازی دستی / ارسال از پنل تلگرام</option><option value="threads">Threads · کپی دستی</option><option value="x">X · کپی دستی</option><option value="instagram">Instagram · کپشن و هشتگ · کپی دستی</option><option value="substack">Substack · ساخت پیش‌نویس دستی</option><option value="newsletter">خبرنامه · کپی دستی</option></select>
    <label for="dist-text">متن آماده یا یادداشت انتشار</label>
    <textarea id="dist-text" placeholder="پس از انتخاب محتوا، متن خروجی را بساز یا ویرایش کن."></textarea>
    <label for="dist-schedule">زمان پیشنهادی انتشار (اختیاری)</label>
@@ -182,7 +231,7 @@ export function distributionDashboard() {
     <button class="btn" id="dist-copy" type="button" disabled>کپی متن</button>
     <button class="btn primary" id="dist-save" type="button" disabled>ذخیره در صف توزیع</button>
    </div>
-   <div class="dist-status" id="dist-work-status" role="status">انتشار شبکه‌های اجتماعی همچنان دستی است؛ زمان‌بندی در این صف یادآوری است، نه انتشار خودکار.</div>
+   <div class="dist-status" id="dist-work-status" role="status">محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد؛ انتشار شبکه‌های اجتماعی همچنان دستی است و زمان‌بندی فقط یادآور است.</div>
   </div>
  </div>
 </section>
@@ -197,7 +246,7 @@ export function distributionDashboard() {
   const script = `<script>
 (() => {
  const $=id=>document.getElementById(id), number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
- const labels={telegram:"تلگرام",threads:"Threads",x:"X",substack:"Substack",newsletter:"خبرنامه"};
+ const labels={telegram:"تلگرام",threads:"Threads",x:"X",instagram:"Instagram",substack:"Substack",newsletter:"خبرنامه"};
  const statuses={pending:"در انتظار تأیید",approved:"تأییدشده",copied:"کپی‌شده",scheduled:"زمان‌بندی‌شده",published:"منتشرشده",failed:"ناموفق"};
  let content={articles:[],podcasts:[],series:[]}, selected=null, items=[];
  const req=async(path,options={})=>{const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.headers||{}),...(options.body?{"content-type":"application/json"}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||"درخواست ناموفق بود");return data};
@@ -214,11 +263,11 @@ export function distributionDashboard() {
   if(!selected)return;
   const platform=$("dist-platform").value,button=$("dist-generate");button.disabled=true;$("dist-work-status").textContent="در حال تولید متن…";
   try{
-   if(platform==="threads"||platform==="x"){
+   if(platform==="threads"||platform==="x"||platform==="instagram"){
     const data=await req("/admin/api/social/draft",{method:"POST",body:JSON.stringify({kind:selected.kind,url:selected.url,format:"single",platform})});
     $("dist-text").value=data.draft.text||"";
    }else if(platform==="telegram"){
-    $("dist-text").value=[selected.title,selected.description,"ادامه در نویز: "+selected.url].filter(Boolean).join("\\n\\n");
+    $("dist-text").value=[selected.title,selected.description,"ادامه در نویز: "+selected.url].filter(Boolean).join("\n\n");
    }else if(platform==="newsletter"){
     $("dist-text").value="موضوع: "+selected.title+"\\n\\n"+(selected.description||"")+"\\n\\nادامه مطلب: "+selected.url;
    }else{
@@ -283,7 +332,8 @@ export function distributionDashboard() {
    if(item.status==="approved")add("کپی شد","copied");
    if(["approved","copied","scheduled"].includes(item.status))add("منتشر شد","published");
    if(item.status==="published"){const metrics=document.createElement("button");metrics.type="button";metrics.className="btn";metrics.textContent="ثبت آمار";metrics.addEventListener("click",()=>recordMetrics(item));group.appendChild(metrics)}
-   if(item.status!=="published")add("زمان‌بندی","scheduled");
+   if(["approved","copied","scheduled"].includes(item.status))add("زمان‌بندی","scheduled");
+   if(item.status==="failed")add("بازگردانی به انتظار","pending");
    const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="حذف";remove.addEventListener("click",()=>deleteItem(item));group.appendChild(remove);
    actions.appendChild(group);row.appendChild(actions);body.appendChild(row);
   }
