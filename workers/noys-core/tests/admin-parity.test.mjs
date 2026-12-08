@@ -64,7 +64,11 @@ test("analytics dashboard offers Persian YouTube-style chart modes with NOYS col
   assert.ok(renderer.includes("chartType === 'bar'"));
   assert.ok(renderer.includes("chartType === 'area'"));
   assert.ok(renderer.includes("<rect x="));
-  assert.ok(renderer.includes('stroke="#fff200"'));
+  assert.ok(renderer.includes('const blue = "#3ea6ff", cyan = "#00c6d7"'));
+  assert.ok(renderer.includes('stop-color="'+blue+'"'));
+  assert.ok(renderer.includes("chartType === \"area\""));
+  assert.ok(renderer.includes("noys-chart-area"));
+  assert.ok(renderer.includes("noys-chart-bars"));
   assert.ok(renderer.includes("<title>"));
   assert.ok(source.includes(String.raw`data-chart-type=\"bar\"`));
   assert.ok(source.includes(String.raw`data-chart-type=\"line\"`));
@@ -125,8 +129,10 @@ test("analytics chart dates and monthly ad exports use Jalali dates without chan
   const chartEnd = source.indexOf("const points =", chartStart);
   assert.ok(chartStart >= 0 && chartEnd > chartStart);
   const chartFormatter = source.slice(chartStart, chartEnd);
-  assert.ok(chartFormatter.includes("fa-IR-u-ca-persian"));
-  assert.ok(chartFormatter.includes('day:"numeric"') && chartFormatter.includes('month:"short"'));
+  assert.ok(chartFormatter.includes("fa-IR-u-ca-persian-nu-arabext"));
+  assert.ok(chartFormatter.includes('year:"numeric"') && chartFormatter.includes('month:"2-digit"') && chartFormatter.includes('day:"2-digit"'));
+  assert.ok(chartFormatter.includes("jalaliDigits"));
+  assert.ok(chartFormatter.includes('return jalaliDigits(part("year") + "/" + part("month") + "/" + part("day"));'));
   const monthStart = source.indexOf("function jalaliDateToUtcDate");
   const monthEnd = source.indexOf("async function analyticsAdsMonthlyReport", monthStart);
   assert.ok(monthStart >= 0 && monthEnd > monthStart);
