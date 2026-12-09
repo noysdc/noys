@@ -2599,18 +2599,19 @@ async function runTelegramPublisher(env, options = {}) {
         summary.deferred++; result.deferred++;
         continue;
       }
-      if (!manual && row.status === "failed") {
+      if (!manual && (row.status === "failed" || row.status === "sending")) {
         const attempts = Number(row.attempts || 0);
         if (attempts >= TELEGRAM_MAX_ATTEMPTS) {
           summary.retry_exhausted++; result.retry_exhausted++;
           continue;
         }
         if (now - Number(row.updated_at || 0) < telegramRetryDelaySeconds(attempts)) {
-          summary.deferred++; result.deferred++;
+          if (row.status === "sending") result.in_progress++;
+          else { summary.deferred++; result.deferred++; }
           continue;
         }
       }
-      if (row.status === "sending" && Number(row.updated_at || 0) > now - 900) {
+      if (manual && row.status === "sending" && Number(row.updated_at || 0) > now - 900) {
         result.in_progress++;
         continue;
       }
