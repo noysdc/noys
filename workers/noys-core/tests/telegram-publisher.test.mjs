@@ -68,6 +68,20 @@ test("feed parser extracts title, teaser, canonical link and cover", () => {
   assert.equal(item.url, articleUrl);
   assert.equal(item.image, "https://noysdc.ir/assets/story.webp");
 });
+test("duplicate RSS entries for the same canonical URL are collapsed before queueing", () => {
+  const { parseTelegramFeed } = loadPublisher(async () => {});
+  const entry = atom.match(/<entry>[\\s\\S]*?<\\/entry>/)[0];
+  const duplicatedFeed = atom.replace("</feed>", entry + "</feed>");
+  const items = parseTelegramFeed(duplicatedFeed);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].url, articleUrl);
+});
+test("backlog migration promotes only unsent article baselines, never sent or podcast rows", () => {
+  const migration = readFileSync(new URL("../migrations/0017_telegram_article_backlog.sql", import.meta.url), "utf8");
+  assert.match(migration, /SET status = 'pending'/);
+  assert.match(migration, /WHERE status = 'baseline' AND entry_kind = 'article'/);
+  assert.doesNotMatch(migration, /status = 'sent'/);
+});
 test("channel and group copy differ and each has one link", () => {
   const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
   const [item] = parseTelegramFeed(atom);
