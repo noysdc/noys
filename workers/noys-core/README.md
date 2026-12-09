@@ -39,8 +39,11 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 14. `migrations/0014_distribution_discovery.sql`
 15. `migrations/0015_ad_campaign_manager.sql`
 16. `migrations/0016_ad_placement_scheduling.sql`
+17. `migrations/0017_telegram_article_backlog.sql`
 
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
+
+**Important — migration 0017 changes publishing state.** It promotes every unsent article row in `telegram_publications` from `baseline` to `pending`; already-sent rows and podcast baseline rows are left unchanged. The migration itself does not contact Telegram, but a later Cron run can publish those pending articles when `TELEGRAM_AUTO_PUBLISH=true`. Review the queue and the intended backlog before applying it. Do not treat this migration as a routine schema-only update.
 
 
 ## Comments and contact requests
@@ -140,6 +143,22 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `POST /api/v1/comments`: submit a moderated comment; CORS is restricted to `https://noysdc.ir`
 - `POST /api/v1/comments/action`: confirm a signed, time-limited Telegram approve/reject action or submit a signed public reply to an approved comment
 - `POST /api/v1/contact`: submit one of the five public contact request types; CORS is restricted to `https://noysdc.ir`
+- `GET /admin/telegram-queue/`: authenticated Telegram publication queue dashboard
+- `GET /admin/api/telegram/queue`: authenticated queue counts and publication records by destination and status
+- `GET /admin/manifest.webmanifest`: install manifest scoped to the private admin application
+- `GET /admin/pwa-sw.js`: network-only service worker scoped to `/admin/`; it does not cache private dashboard responses
+
+## Admin PWA
+
+The admin interface can be installed as a home-screen app after the Worker version containing the PWA routes is deployed.
+
+- The manifest starts and remains scoped to `/admin/`; it does not change the public NOYS website.
+- The service worker is network-only. It does not cache authenticated pages, API responses, or other private dashboard data.
+- The manifest and install icons are served before the login gate so the browser can read installation metadata; the admin pages and APIs remain protected by the normal session checks.
+- iPhone/iPad: open the admin login page in Safari, choose Share, then Add to Home Screen.
+- Android: open the admin login page in Chrome, open the browser menu, then choose Install app or Add to Home screen (the wording depends on the browser version).
+
+The PWA is a shortcut/installable shell for the existing web panel, not an offline dashboard. A network connection and normal admin sign-in are still required.
 
 ## Private Telegram admin commands
 
@@ -165,5 +184,23 @@ The setup endpoint also registers the command menu with Telegram. If command-men
 - Scheduled reports are not yet implemented. Comment and contact-request notifications are sent to Telegram when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured.
 - Google Search Console property access for `sc-domain:noysdc.ir` is confirmed through the connected Search Console reporting account. Search performance can be queried; sitemap/index coverage still requires a separate status review.
 
+## Tests
+
+Run the Worker checks from the repository root with Node.js 22:
+
+```bash
+node --check workers/noys-core/worker.js
+node --check assets/js/noys-ad-manager.js
+npm install --prefix /tmp/noys-substack-test-deps --no-save --package-lock=false --ignore-scripts jsdom
+JSDOM_PATH=/tmp/noys-substack-test-deps/node_modules/jsdom/lib/api.js node --test workers/noys-core/tests/*.test.mjs
+```
+
+The test workflow runs these checks for relevant Worker changes. A successful syntax check is not a substitute for exercising authenticated flows against a staging D1 database and test Telegram destinations.
+
 ## Deployment and security
-Test on the `workers.dev` address. Do not attach a production custom-domain route until staging and security tests pass. Keep secrets in Cloudflare Worker Secrets only.
+
+- Production uses the `noysdc-ir-core` Worker, the dedicated `noys-core-db` D1 database, and the 15-minute Cron Trigger defined in `wrangler.jsonc`.
+- The repository's manual production deployment workflow verifies Cloudflare identity and D1 visibility, applies every pending migration, and then deploys the Worker. **Review all unapplied migrations before running it**, especially migration 0017 because it releases unsent article backlog rows into the Telegram queue.
+- Do not run the production deployment workflow merely to test a code change. Test syntax and unit tests first; use an isolated staging database and test destinations for integration checks.
+- Keep secrets in Cloudflare Worker Secrets only. Never put secret values in GitHub, source files, or plaintext Worker variables.
+- The admin PWA is network-only and does not make private dashboard data available offline.
