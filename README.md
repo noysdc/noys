@@ -114,14 +114,16 @@ NOYS یک رسانهٔ اطلاع‌رسانی، مستندسازی و روای�
 
 ## دربارهٔ این مخزن
 
-این مخزن کد و فایل‌های لازم برای وب‌سایت رسمی NOYS را نگه‌داری می‌کند. سایت با **Jekyll** ساخته شده و برای انتشار از **GitHub Pages** استفاده می‌کند.
+این مخزن کد و فایل‌های لازم برای وب‌سایت رسمی NOYS و سرویس‌های پشتیبان آن را نگه‌داری می‌کند. بخش عمومی سایت با **Jekyll** ساخته شده و از **GitHub Pages** منتشر می‌شود؛ پنل مدیریت، APIها و آمار زنده روی **Cloudflare Workers** اجرا می‌شوند و داده‌های عملیاتی را در **Cloudflare D1** نگه‌داری می‌کنند.
 
 ### فناوری‌ها
 
 - Jekyll و Liquid برای ساخت صفحات و قالب‌ها
 - Markdown و فایل‌های دادهٔ YAML برای مدیریت محتوا و تنظیمات
 - HTML، CSS و JavaScript برای رابط کاربری و تعاملات
-- GitHub Pages برای میزبانی و انتشار
+- GitHub Pages برای میزبانی و انتشار بخش عمومی سایت
+- Cloudflare Workers برای APIها، پنل مدیریت و وظایف زمان‌بندی‌شده
+- Cloudflare D1 برای داده‌های پنل، آمار، صف انتشار و مدیریت دیدگاه‌ها
 - RSS برای توزیع مطالب و محتوای صوتی
 
 ### ساختار کلی
@@ -134,6 +136,7 @@ NOYS یک رسانهٔ اطلاع‌رسانی، مستندسازی و روای�
 - `series/` — صفحات و مجموعه‌های پرونده‌ای
 - `index.html` — صفحهٔ اصلی
 - `podcast.html` — صفحهٔ اپیزودهای پادکست
+- `workers/noys-core/` — کد Worker، تنظیمات Wrangler، مهاجرت‌های D1 و تست‌های پنل و API
 
 ### اجرای محلی
 
@@ -156,7 +159,7 @@ bundle exec jekyll serve
 
 # NOYS — Real Stories from Around the World
 
-**NOYS** is an independent Persian-language documentary storytelling publication and podcast created by **Younes Shojaei**. It explores real events, people, organizations, and systems that often remain outside the public spotlight — particularly the hidden structures behind money, power, crime, conflict, and the global economy.
+**NOYS** is an independent Persian-language documentary storytelling publication and podcast created by **Younes Shojaei**. Its public website is built with Jekyll and published through GitHub Pages; its private administration panel, APIs, and live operational data are powered by Cloudflare Workers and a dedicated Cloudflare D1 database. NOYS explores real events, people, organizations, and systems that often remain outside the public spotlight — particularly the hidden structures behind money, power, crime, conflict, and the global economy.
 
 NOYS covers a broad range of subjects, including:
 
@@ -228,5 +231,7 @@ All published material is intended for general public access and information. It
 **Contact:** [noysdc.media@gmail.com](mailto:noysdc.media@gmail.com)
 
 **Creator and narrator:** Younes Shojaei
+
+**Technical architecture:** Jekyll + GitHub Pages (public website), Cloudflare Workers + D1 (private admin and APIs). See [workers/noys-core/README.md](workers/noys-core/README.md) for backend operations.
 
 *NOYS — Real stories from around the world.*
