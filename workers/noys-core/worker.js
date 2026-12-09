@@ -2410,7 +2410,7 @@ function parseTelegramFeed(xml){
   const excerpt=telegramFeedClip(sourceText,680);
   const im=content.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
   if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))image=u.href}catch(_){}
-  const key=id||url;if(seen.has(key))continue;seen.add(key);
+  const key=id||url;if(seen.has(url))continue;seen.add(url);
   parsed.push({key,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
  }
  return parsed;
@@ -2559,7 +2559,7 @@ async function runTelegramPublisher(env, options = {}) {
         continue;
       }
       if (row.status === "baseline") {
-        if (selectedItem && item.key === selectedItem.key) {
+        if (item.kind === "article" || (selectedItem && item.key === selectedItem.key)) {
           await env.DB.prepare("UPDATE telegram_publications SET status='pending',updated_at=? WHERE destination_id=? AND entry_key=? AND status='baseline'")
             .bind(now, destination.id, item.key).run();
           row.status = "pending";
