@@ -154,7 +154,12 @@ function commentsFailure(error, origin, operation) {
     origin === ORIGIN ? { "access-control-allow-origin": ORIGIN, "vary": "Origin" } : {});
 }
 function html(body, status = 200) {
-  return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src https://noysdc.ir data:; font-src https://noysdc.ir; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+  const pwaHead = '<link rel="manifest" href="/admin/manifest.webmanifest"><meta name="theme-color" content="#101112"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NOYS Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="/admin/pwa/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/admin/pwa/icon-192.png">';
+  const pwaScript = '<script>(()=>{if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/admin/pwa-sw.js",{scope:"/admin/"}).catch(()=>{}));}})();</script>';
+  const page = typeof body === "string" && body.includes("</head>")
+    ? body.replace("</head>", pwaHead + "</head>").replace("</body>", pwaScript + "</body>")
+    : body;
+  return new Response(page, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "same-origin", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; img-src https://noysdc.ir data: 'self'; font-src https://noysdc.ir; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
 }
 function redirect(path, status = 303) {
   return new Response(null, { status, headers: { location: path, "cache-control": "no-store" } });
@@ -2683,6 +2688,50 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // Public PWA shell metadata and icons. These routes contain no admin data.
+    if (path === "/admin/manifest.webmanifest" && request.method === "GET") {
+      const manifest = {
+        id: "/admin/",
+        name: "NOYS Admin",
+        short_name: "NOYS",
+        description: "پنل مدیریت NOYS",
+        lang: "fa",
+        dir: "rtl",
+        start_url: "/admin/",
+        scope: "/admin/",
+        display: "standalone",
+        display_override: ["standalone", "minimal-ui"],
+        orientation: "any",
+        background_color: "#101112",
+        theme_color: "#101112",
+        icons: [
+          { src: "/admin/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/admin/pwa/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/admin/pwa/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+        ]
+      };
+      return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
+    }
+    if (path === "/admin/pwa-sw.js" && request.method === "GET") {
+      const workerScript = 'self.addEventListener("install",event=>{self.skipWaiting();});self.addEventListener("activate",event=>{event.waitUntil(self.clients.claim());});self.addEventListener("fetch",event=>{if(event.request.method==="GET"){event.respondWith(fetch(event.request));}});';
+      return new Response(workerScript, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/admin/", "x-content-type-options": "nosniff" } });
+    }
+    if (path.startsWith("/admin/pwa/") && request.method === "GET") {
+      const iconFiles = {
+        "apple-touch-icon.png": "apple-touch-icon.png",
+        "icon-192.png": "icon-192.png",
+        "icon-512.png": "icon-512.png",
+        "icon-maskable-512.png": "icon-maskable-512.png"
+      };
+      const iconName = path.slice("/admin/pwa/".length);
+      const assetName = iconFiles[iconName];
+      if (!assetName) return new Response("Not found", { status: 404 });
+      const asset = await fetch("https://noysdc.ir/assets/img/pwa/" + assetName);
+      if (!asset.ok) return new Response("Icon unavailable", { status: 502 });
+      return new Response(asset.body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=2592000", "x-content-type-options": "nosniff" } });
+    }
+
     const commentsResponse = await handleCommentsRequest(request, env);
     if (commentsResponse) return commentsResponse;
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
