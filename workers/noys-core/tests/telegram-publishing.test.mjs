@@ -168,7 +168,7 @@ test("automatic articles are limited to one per 24 hours while new episodes publ
   assert.ok([...db.rows.values()].filter(row => row.entry_url === oldEpisode).every(row => row.status === "baseline"));
   xml = feed([entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
-  assert.equal(calls.length, 5, "the new episode is sent immediately while article cadence remains limited");
+  assert.equal(calls.length, 2, "the new article remains queued until the next 24-hour slot");
   xml = feed([entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"), entry(secondArticle, "مقاله دوم", "article", "خلاصه"), entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 5, "the new episode bypasses the article interval and gets one group poll");
