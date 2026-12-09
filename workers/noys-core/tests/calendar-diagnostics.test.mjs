@@ -18,6 +18,8 @@ test("publication calendar includes read-only discovery diagnostics", () => {
   assert.match(page.script, /function renderDiscovery/);
   assert.match(page.script, /آخرین اجرای موفق کشف/);
   assert.match(page.script, /بیش از ۳۰ دقیقه قبل/);
+  assert.match(page.script, /Number\(d\.untracked_items\|\|0\)>0/);
+  assert.doesNotMatch(page.script, /Number\(c\.total\|\|0\)>tracked/);
 });
 
 test("calendar keeps archive-baseline and manual scheduling safeguards visible", () => {
