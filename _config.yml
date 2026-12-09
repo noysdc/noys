@@ -79,6 +79,8 @@ collections:
 feed:
   path: feed.xml
   excerpt_only: false
+  # The Telegram publisher scans up to 500 entries; keep the feed window aligned.
+  posts_limit: 500
 
 exclude:
   - "node_modules"
