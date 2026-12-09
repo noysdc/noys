@@ -119,7 +119,7 @@ test("baseline, channel/group publishing and deduplication", async () => {
     DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true",
     TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890"
   };
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-08T14:30:00Z");
   assert.equal(calls.length, 0, "first run must seed a baseline, not publish old backlog");
   assert.equal(db.rows.size, 4, "each entry must be recorded separately for each destination");
   assert.ok([...db.rows.values()].filter(row => row.entry_kind === "article").every(row => row.status === "pending"));
@@ -130,7 +130,7 @@ test("baseline, channel/group publishing and deduplication", async () => {
     entry("https://noysdc.ir/old/", "قدیمی", "magazine", "خلاصه"),
     entry("https://noysdc.ir/old-pod/", "قدیمی پادکست", "podcast", "خلاصه")
   ]);
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-08T14:30:00Z");
   assert.equal(calls.length, 3, "new episode must produce two announcements and one group poll");
   const posts = calls.filter(call => call.method === "sendPhoto");
   const polls = calls.filter(call => call.method === "sendPoll");
@@ -141,7 +141,7 @@ test("baseline, channel/group publishing and deduplication", async () => {
   assert.ok(posts.every(call => !("audio" in call.payload) && !("document" in call.payload)));
   assert.equal(polls[0].payload.chat_id, "-1001234567890");
 
-  await runScheduled(env);
+  await runScheduledAt(env, "2026-12-08T14:30:00Z");
   assert.equal(calls.length, 3, "a repeated feed check must not duplicate the episode or its poll");
   assert.equal([...db.rows.values()].filter(row => row.status === "sent").length, 2);
 });
