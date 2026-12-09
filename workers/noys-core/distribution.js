@@ -62,6 +62,14 @@ async function distributionDraft(item, platform, env) {
   if (platform === "newsletter") return ["موضوع: " + item.title, item.description, "ادامه مطلب: " + item.url].filter(Boolean).join("\n\n");
   return [item.title, item.description, "ادامه در نویز: " + item.url].filter(Boolean).join("\n\n");
 }
+function isPublishedAfterDiscoveryBaseline(value, baselineAt) {
+  const raw = String(value || "").trim();
+  if (!raw) return false;
+  const publishedAt = Date.parse(raw);
+  // Date-only values resolve to midnight. They cannot prove that a same-day item
+  // was published after the baseline, so the conservative archive safeguard wins.
+  return Number.isFinite(publishedAt) && publishedAt > Number(baselineAt || 0) * 1000;
+}
 export async function discoverNewDistributionContent(env) {
   if (!env || !env.DB) return { skipped: "database_unavailable" };
   const content = await loadContent();
@@ -87,10 +95,9 @@ export async function discoverNewDistributionContent(env) {
     for (const item of items) {
       const seen = await env.DB.prepare("SELECT source_url FROM distribution_discovery_items WHERE source_url=?").bind(item.url).first();
       if (seen) continue;
-      const publishedAt = Date.parse(String(item.date || ""));
-      // Late-arriving archive entries must never be mistaken for newly published content.
-      // Undated or pre-baseline items are recorded as read-only baseline entries.
-      if (!Number.isFinite(publishedAt) || publishedAt <= baselineAt * 1000) {
+      // Only an explicit publication timestamp later than the first-seen baseline
+      // can enter the queue. Date-only, undated and older items stay read-only archive.
+      if (!isPublishedAfterDiscoveryBaseline(item.date, baselineAt)) {
         await env.DB.prepare("INSERT OR IGNORE INTO distribution_discovery_items(source_url,source_kind,first_seen_at,auto_queued) VALUES(?,?,?,0)")
           .bind(item.url, item.kind, now).run();
         baselineBackfilled++;
