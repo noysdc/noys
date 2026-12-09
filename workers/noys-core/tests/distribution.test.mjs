@@ -109,14 +109,14 @@ test("scheduled discovery baselines existing content and queues only future addi
     index.articles.push({ title: "مقاله تازه", description: "تازه", url: "https://noysdc.ir/article/new/", date: new Date(Date.now() + 86400000).toISOString() });
     const next = await discoverNewDistributionContent(env);
     assert.equal(next.discovered_items, 1);
-    assert.equal(next.queued_items, 4);
+    assert.equal(next.queued_items, 1);
     assert.equal(next.baseline_backfilled_items, 0);
-    assert.deepEqual(DB.rows.map(row => row.platform).sort(), ["instagram", "newsletter", "telegram", "threads"]);
+    assert.deepEqual(DB.rows.map(row => row.platform), ["telegram"]);
     assert.ok(DB.rows.every(row => row.status === "pending"));
     assert.ok(DB.rows.every(row => row.content_text.length > 0));
     const repeated = await discoverNewDistributionContent(env);
     assert.equal(repeated.discovered_items, 0);
-    assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
+    assert.equal(DB.rows.length, 1, "the same source must not be queued twice");
   } finally { globalThis.fetch = originalFetch; }
 });
 test("same-day content needs an explicit time after baseline; date-only entries remain protected archive", async () => {
@@ -135,7 +135,7 @@ test("same-day content needs an explicit time after baseline; date-only entries 
     );
     const result = await discoverNewDistributionContent({ DB });
     assert.equal(result.discovered_items, 1, "a same-day timestamp after the baseline must be discovered");
-    assert.equal(result.queued_items, 4);
+    assert.equal(result.queued_items, 1);
     assert.equal(result.baseline_backfilled_items, 1, "a date-only same-day entry cannot safely be distinguished from the archive");
     assert.ok(DB.rows.every(row => row.source_url === "https://noysdc.ir/article/same-day-new/"));
   } finally {
@@ -160,36 +160,25 @@ test("late-arriving archive and undated content are backfilled without automatic
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("automatic Threads discovery uses a source-grounded Gemini draft when available", async () => {
+test("automatic discovery never creates manual social or newsletter rows", async () => {
   const originalFetch = globalThis.fetch;
-  const body = "جزئیات مستند این پرونده نشان می‌دهد تصمیمی که در ابتدا ساده به نظر می‌رسید، پیامدهای مهمی برای افراد درگیر داشت. ".repeat(8);
-  let index = { articles: [{ title: "مقاله قدیمی", description: "قدیمی", url: "https://noysdc.ir/article/old/" }], podcasts: [], series: [] };
-  globalThis.fetch = async (url, options = {}) => {
-    if (url === "https://noysdc.ir/social-content.json") {
-      return new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
-    }
-    if (url === "https://noysdc.ir/article/new/") {
-      return new Response('<article><div class="post-markdown-body">' + body + '</div></article>', { status: 200 });
-    }
-    if (String(url).includes("generativelanguage.googleapis.com")) {
-      const generated = "در متن اصلی، یک تصمیم مشخص مسیر ماجرا را عوض می‌کند. جزئیات مستند و پیامدهای همان تصمیم در ادامه روایت روشن می‌شود.";
-      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ posts: [generated] }) }] } }] }), { status: 200 });
-    }
-    throw new Error("unexpected fetch: " + url);
-  };
+  const originalNow = Date.now;
+  const baselineMs = Date.parse("2026-12-09T08:00:00.000Z");
+  Date.now = () => baselineMs;
+  let index = { articles: [{ title: "مقاله مبنا", description: "قدیمی", url: "https://noysdc.ir/article/baseline/" }], podcasts: [], series: [] };
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  const DB = mockDiscoveryDb();
   try {
-    const DB = mockDiscoveryDb();
-    await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
-    index = { articles: [{ title: "مقاله تازه", description: "خلاصه کوتاه", url: "https://noysdc.ir/article/new/", date: new Date(Date.now() + 86400000).toISOString() }], podcasts: [], series: [] };
-    await discoverNewDistributionContent({ DB, GEMINI_API_KEY: "test-key" });
-    const thread = DB.rows.find(row => row.platform === "threads");
-    assert.ok(thread);
-    assert.match(thread.content_text, /یک تصمیم مشخص مسیر ماجرا را عوض می‌کند/);
-    assert.doesNotMatch(thread.content_text, /^مقاله تازه/);
-    assert.ok(thread.content_text.includes("https://noysdc.ir/article/new/"));
-  } finally { globalThis.fetch = originalFetch; }
+    await discoverNewDistributionContent({ DB });
+    index.articles.push({ title: "مقاله تازه", description: "تازه", url: "https://noysdc.ir/article/new/", date: new Date(baselineMs + 3600000).toISOString() });
+    const result = await discoverNewDistributionContent({ DB });
+    assert.equal(result.queued_items, 1);
+    assert.deepEqual(DB.rows.map(row => row.platform), ["telegram"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Date.now = originalNow;
+  }
 });
-
 test("distribution source status reports the live catalogue and discovery state without mutating data", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(contentIndex), { headers: { "content-type": "application/json" } });
