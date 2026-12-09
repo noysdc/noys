@@ -299,7 +299,7 @@ export function distributionDashboard() {
  const $=id=>document.getElementById(id), number=v=>new Intl.NumberFormat("fa-IR").format(Number(v||0));
  const labels={telegram:"تلگرام",threads:"Threads",x:"X",instagram:"Instagram",substack:"Substack",newsletter:"خبرنامه"};
  const statuses={pending:"در انتظار تأیید",approved:"تأییدشده",copied:"کپی‌شده",scheduled:"زمان‌بندی‌شده",published:"منتشرشده",failed:"ناموفق"};
- let content={articles:[],podcasts:[],series:[]}, selected=null, items=[];
+ let content={articles:[],podcasts:[],series:[]}, selected=null, items=[], telegramUpcoming=[];
  const req=async(path,options={})=>{const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{...(options.headers||{}),...(options.body?{"content-type":"application/json"}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||"درخواست ناموفق بود");return data};
  function renderSources(){
   const kind=$("dist-kind").value,q=$("dist-search").value.trim().toLocaleLowerCase("fa"),list=$("dist-sources");
@@ -375,7 +375,7 @@ export function distributionDashboard() {
   const body=$("dist-rows");body.replaceChildren();
   const counts={pending:0,scheduled:0,published:0};for(const item of items){if(item.status==="pending")counts.pending++;if(["pending","approved","copied","scheduled"].includes(item.status)&&Number(item.scheduled_at)>0)counts.scheduled++;if(item.status==="published")counts.published++}
   $("dist-total").textContent=number(items.length);$("dist-pending").textContent=number(counts.pending);$("dist-scheduled").textContent=number(counts.scheduled);$("dist-published").textContent=number(counts.published);
-  if(!items.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع هنوز خالی است.";row.appendChild(cell);body.appendChild(row);return}
+  if(!items.length&&!telegramUpcoming.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع و پیش‌بینی خودکار تلگرام هنوز موردی برای نمایش ندارند.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
    const row=document.createElement("tr");
    const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"medium",timeStyle:"short"}):"—",item.published_url||"—"];
@@ -394,6 +394,18 @@ export function distributionDashboard() {
    const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="حذف";remove.addEventListener("click",()=>deleteItem(item));group.appendChild(remove);
    actions.appendChild(group);row.appendChild(actions);body.appendChild(row);
   }
+  for(const item of telegramUpcoming){
+   const row=document.createElement("tr");
+   const titleCell=document.createElement("td");
+   if(item.url){const a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.title||item.url;titleCell.appendChild(a)}else titleCell.textContent=item.title||"مقاله تازه";
+   row.appendChild(titleCell);
+   const destination=document.createElement("td");destination.textContent="تلگرام · "+(item.destination_type==="channel"?"کانال":"گروه")+" · خودکار";row.appendChild(destination);
+   const status=document.createElement("td");status.textContent=Number(item.scheduled_at)>0?"پیش‌بینی‌شده · غیرقطعی":"در حال بررسی";row.appendChild(status);
+   const date=document.createElement("td");date.textContent=Number(item.scheduled_at)>0?new Date(Number(item.scheduled_at)*1000).toLocaleString("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"medium",timeStyle:"short"}):"زمان هنوز قابل پیش‌بینی نیست";row.appendChild(date);
+   for(const value of ["—","—"]){const td=document.createElement("td");td.textContent=value;row.appendChild(td)}
+   const actions=document.createElement("td"),link=document.createElement("a");link.className="btn";link.href="/admin/calendar/";link.textContent="مشاهده در تقویم";actions.appendChild(link);row.appendChild(actions);
+   body.appendChild(row);
+  }
  }
  async function loadStatus(){
   const box=$("dist-source-status");
@@ -407,7 +419,7 @@ export function distributionDashboard() {
  }
  async function loadQueue(){try{const data=await req("/admin/api/distribution/queue");items=data.items||[];renderQueue();$("dist-notice").textContent="صف توزیع به‌روزرسانی شد · "+number(items.length)+" مورد · "+new Date().toLocaleTimeString("fa-IR")}catch(error){$("dist-notice").textContent="خطا در دریافت صف توزیع: "+error.message}}
  async function loadTelegram(){
-  try{const data=await req("/admin/api/telegram/queue"),body=$("dist-telegram");body.replaceChildren();const rows=(data.items||[]).slice(0,12);
+  try{const data=await req("/admin/api/telegram/queue"),body=$("dist-telegram");telegramUpcoming=data.upcoming||[];renderQueue();body.replaceChildren();const rows=(data.items||[]).slice(0,12);
    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="هنوز سابقه‌ای برای تلگرام ثبت نشده است.";tr.appendChild(td);body.appendChild(tr);return}
    for(const item of rows){const tr=document.createElement("tr");[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,item.status,item.updated_at?new Date(item.updated_at*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.appendChild(td)});body.appendChild(tr)}
   }catch(error){$("dist-telegram").textContent="دریافت سوابق تلگرام ممکن نشد: "+error.message}
