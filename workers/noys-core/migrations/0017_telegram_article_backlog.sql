@@ -1,6 +1,6 @@
--- NOYS Core D1 — release the existing article archive into the Telegram cadence.
--- Only unsent article baseline rows are promoted. Already-sent entries stay sent;
--- podcast baseline rows stay protected from bulk publication.
-UPDATE telegram_publications
-SET status = 'pending', updated_at = unixepoch()
-WHERE status = 'baseline' AND entry_kind = 'article';
+-- NOYS Core D1 — intentionally retained as a no-op for migration history.
+-- The first-run publisher records the existing feed as baseline instead of
+-- releasing the article archive into the automatic Telegram queue.
+-- New feed entries are queued normally; an owner can still publish one selected
+-- archive entry manually from the authenticated publishing panel.
+SELECT 1;
