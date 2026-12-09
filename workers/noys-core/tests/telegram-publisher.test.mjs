@@ -70,7 +70,7 @@ test("feed parser extracts title, teaser, canonical link and cover", () => {
 });
 test("duplicate RSS entries for the same canonical URL are collapsed before queueing", () => {
   const { parseTelegramFeed } = loadPublisher(async () => {});
-  const entry = atom.match(/<entry>[\\s\\S]*?<\\/entry>/)[0];
+  const entry = atom.slice(atom.indexOf("<entry>"), atom.indexOf("</entry>") + 8);
   const duplicatedFeed = atom.replace("</feed>", entry + "</feed>");
   const items = parseTelegramFeed(duplicatedFeed);
   assert.equal(items.length, 1);
