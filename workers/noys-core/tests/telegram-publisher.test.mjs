@@ -11,7 +11,7 @@ assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
-  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll })",
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, TELEGRAM_MAX_ATTEMPTS })",
     { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
@@ -76,11 +76,10 @@ test("duplicate RSS entries for the same canonical URL are collapsed before queu
   assert.equal(items.length, 1);
   assert.equal(items[0].url, articleUrl);
 });
-test("backlog migration promotes only unsent article baselines, never sent or podcast rows", () => {
+test("backlog migration is intentionally a no-op and cannot release old articles", () => {
   const migration = readFileSync(new URL("../migrations/0017_telegram_article_backlog.sql", import.meta.url), "utf8");
-  assert.match(migration, /SET status = 'pending'/);
-  assert.match(migration, /WHERE status = 'baseline' AND entry_kind = 'article'/);
-  assert.doesNotMatch(migration, /status = 'sent'/);
+  assert.match(migration, /SELECT 1;/);
+  assert.doesNotMatch(migration, /UPDATE telegram_publications/);
 });
 test("channel and group copy differ and each has one link", () => {
   const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
@@ -145,4 +144,45 @@ test("real Telegram error is preserved when both photo and text delivery fail", 
     { title: "عنوان", excerpt: "متن معرفی", url: articleUrl, image: "https://noysdc.ir/cover.webp", kind: "article" }),
     /bot was kicked from the group/);
   assert.equal(call, 2);
+});
+
+test("feed parser handles more than the former 40-entry cap", () => {
+  const { parseTelegramFeed } = loadPublisher(async () => {});
+  const entries = Array.from({ length: 45 }, (_, i) => {
+    const url = `https://noysdc.ir/archive-${i}/`;
+    return `<entry><title>مطلب ${i}</title><id>${url}</id><link rel="alternate" href="${url}"/><category term="article"/><summary>خلاصه</summary></entry>`;
+  }).join("");
+  assert.equal(parseTelegramFeed(`<feed>${entries}</feed>`).length, 45);
+});
+test("automatic first-run baseline never queues the old article archive", () => {
+  assert.match(worker, /const status = selected \? "pending" : "baseline";/);
+  assert.match(worker, /if \(manual && selectedItem && item\.key === selectedItem\.key\)/);
+  assert.doesNotMatch(worker, /selected \|\| item\.kind === "article" \? "pending" : "baseline"/);
+});
+test("Telegram retries use exponential backoff and a five-attempt automatic ceiling", () => {
+  const { telegramRetryDelaySeconds, TELEGRAM_MAX_ATTEMPTS } = loadPublisher(async () => {});
+  assert.equal(TELEGRAM_MAX_ATTEMPTS, 5);
+  assert.deepEqual([1, 2, 3, 4, 5].map(telegramRetryDelaySeconds), [900, 1800, 3600, 7200, 14400]);
+});
+test("Telegram publication claim is atomic and reports a lost race", async () => {
+  const calls = [];
+  const db = changes => ({
+    prepare(sql) {
+      calls.push(sql);
+      return { bind(...args) { calls.push(args); return { run: async () => ({ meta: { changes } }) }; } };
+    }
+  });
+  const { claimTelegramPublication } = loadPublisher(async () => {});
+  assert.equal(await claimTelegramPublication(db(1), "-1001", "entry-a", 1000, false), true);
+  assert.equal(await claimTelegramPublication(db(0), "-1001", "entry-a", 1000, false), false);
+  assert.match(calls[0], /UPDATE telegram_publications/);
+  assert.match(calls[0], /status IN \('pending','failed'\)/);
+  assert.match(calls[0], /updated_at<=\?/);
+  assert.match(calls[0], /status='sent'/);
+});
+test("D1 backup passphrase is read only from a GitHub Actions secret", () => {
+  const workflow = readFileSync(new URL("../../../.github/workflows/backup-noys-core-d1.yml", import.meta.url), "utf8");
+  assert.match(workflow, /secrets\.NOYS_D1_BACKUP_PASSPHRASE/);
+  assert.doesNotMatch(workflow, /backup_passphrase:/);
+  assert.match(workflow, /NOYS_D1_BACKUP_PASSPHRASE is not configured/);
 });
