@@ -4,6 +4,7 @@ title: "پرونده قاچاق تراشه‌های انویدیا به چین؛
 description: "وزارت دادگستری آمریکا در ۸ دسامبر ۲۰۲۶ اتهام‌های تازه‌ای درباره انتقال سرورهای مجهز به GPUهای انویدیا به چین اعلام کرد. در این گزارش نقش شاو، دو مدیر سوپرمیکرو، مگاسپید، شرکت‌های واسطه و روش پنهان کردن مقصد نهایی سرورها را توضیح می‌دهیم."
 date: 2026-12-09
 slug: nvidia-chip-smuggling-megaspeed
+img: magazine/noys-nvidia/noys-nvidia-chip-smuggling-megaspeed-cover.webp
 categories:
   - قاچاق
   - فناوری
