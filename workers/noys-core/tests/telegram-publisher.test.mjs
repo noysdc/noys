@@ -163,6 +163,7 @@ test("Telegram retries use exponential backoff and a five-attempt automatic ceil
   const { telegramRetryDelaySeconds, TELEGRAM_MAX_ATTEMPTS } = loadPublisher(async () => {});
   assert.equal(TELEGRAM_MAX_ATTEMPTS, 5);
   assert.deepEqual([1, 2, 3, 4, 5].map(telegramRetryDelaySeconds), [900, 1800, 3600, 7200, 14400]);
+  assert.match(worker, /row\.status === "failed" \|\| row\.status === "sending"/);
 });
 test("Telegram publication claim is atomic and reports a lost race", async () => {
   const calls = [];
