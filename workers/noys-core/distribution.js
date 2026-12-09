@@ -419,10 +419,11 @@ export function distributionDashboard() {
  }
  async function loadQueue(){try{const data=await req("/admin/api/distribution/queue");items=data.items||[];renderQueue();$("dist-notice").textContent="صف توزیع به‌روزرسانی شد · "+number(items.length)+" مورد · "+new Date().toLocaleTimeString("fa-IR")}catch(error){$("dist-notice").textContent="خطا در دریافت صف توزیع: "+error.message}}
  async function loadTelegram(){
+  telegramUpcoming=[];
   try{const data=await req("/admin/api/telegram/queue"),body=$("dist-telegram");telegramUpcoming=data.upcoming||[];renderQueue();body.replaceChildren();const rows=(data.items||[]).slice(0,12);
    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="هنوز سابقه‌ای برای تلگرام ثبت نشده است.";tr.appendChild(td);body.appendChild(tr);return}
    for(const item of rows){const tr=document.createElement("tr");[item.destination_type==="channel"?"کانال":"گروه",item.entry_title||item.entry_url,item.status,item.updated_at?new Date(item.updated_at*1000).toLocaleString("fa-IR"):"—",item.last_error||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.appendChild(td)});body.appendChild(tr)}
-  }catch(error){$("dist-telegram").textContent="دریافت سوابق تلگرام ممکن نشد: "+error.message}
+  }catch(error){telegramUpcoming=[];renderQueue();$("dist-telegram").textContent="دریافت سوابق تلگرام ممکن نشد: "+error.message}
  }
  async function loadContent(){try{const data=await req("/admin/api/distribution/content");content=data.content||content;renderSources();$("dist-source-status").textContent="فهرست محتوای منتشرشده بارگذاری شد · "+number(content.articles.length)+" مقاله · "+number(content.podcasts.length)+" اپیزود · "+number(content.series.length)+" پرونده"}catch(error){$("dist-source-status").textContent="خطا در دریافت محتوای منتشرشده: "+error.message}}
  $("dist-kind").addEventListener("change",()=>{selected=null;$("dist-selected").textContent="ابتدا یک محتوا انتخاب کن.";$("dist-generate").disabled=true;$("dist-substack").disabled=true;$("dist-save").disabled=true;renderSources()});
