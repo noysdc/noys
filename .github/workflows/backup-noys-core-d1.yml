@@ -1,0 +1,68 @@
+name: Manual NOYS Core D1 Backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: "Confirm a full export of the production NOYS database"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noys-core-d1-manual-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: ${{ inputs.confirm_backup == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for Wrangler
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Verify Cloudflare account access
+        run: wrangler whoami
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Export the complete production D1 database
+        shell: bash
+        run: |
+          set -euo pipefail
+          BACKUP_FILE="noys-core-db-$(date -u +%Y%m%dT%H%M%SZ).sql"
+          echo "BACKUP_FILE=$BACKUP_FILE" >> "$GITHUB_ENV"
+          wrangler d1 export noys-core-db \
+            --remote \
+            --config workers/noys-core/wrangler.jsonc \
+            --output="./$BACKUP_FILE" \
+            --skip-confirmation
+          test -s "$BACKUP_FILE"
+          grep -q "CREATE TABLE" "$BACKUP_FILE"
+          echo "### NOYS Core database export" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Database: `noys-core-db` (production)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Export: full schema and data" >> "$GITHUB_STEP_SUMMARY"
+          echo "- File: `$BACKUP_FILE`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- The SQL dump is uploaded as a private workflow artifact, not committed to the repository." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SQL backup as a downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: noys-core-db-backup-${{ github.run_number }}
+          path: ${{ env.BACKUP_FILE }}
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
