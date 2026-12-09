@@ -39,7 +39,7 @@ async function loadContent() {
     series: clean(raw.series, "series")
   };
 }
-const AUTO_DESTINATIONS = ["telegram", "threads", "instagram", "newsletter"];
+const AUTO_DESTINATIONS = ["telegram"];
 async function distributionDraft(item, platform, env) {
   if (platform === "threads") {
     try {
