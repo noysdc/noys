@@ -119,6 +119,31 @@ test("scheduled discovery baselines existing content and queues only future addi
     assert.equal(DB.rows.length, 4, "the same source must not be queued twice");
   } finally { globalThis.fetch = originalFetch; }
 });
+test("same-day content needs an explicit time after baseline; date-only entries remain protected archive", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  const baselineMs = Date.parse("2026-12-09T08:00:00.000Z");
+  Date.now = () => baselineMs;
+  let index = { articles: [{ title: "مقاله مبنا", description: "قدیمی", url: "https://noysdc.ir/article/baseline/" }], podcasts: [], series: [] };
+  globalThis.fetch = async () => new Response(JSON.stringify(index), { headers: { "content-type": "application/json" } });
+  const DB = mockDiscoveryDb();
+  try {
+    await discoverNewDistributionContent({ DB });
+    index.articles.push(
+      { title: "مقاله تازه همان روز", description: "تازه", url: "https://noysdc.ir/article/same-day-new/", date: new Date(baselineMs + 60 * 60 * 1000).toISOString() },
+      { title: "آرشیو همان روز بدون ساعت", description: "آرشیو", url: "https://noysdc.ir/article/same-day-archive/", date: "2026-12-09" }
+    );
+    const result = await discoverNewDistributionContent({ DB });
+    assert.equal(result.discovered_items, 1, "a same-day timestamp after the baseline must be discovered");
+    assert.equal(result.queued_items, 4);
+    assert.equal(result.baseline_backfilled_items, 1, "a date-only same-day entry cannot safely be distinguished from the archive");
+    assert.ok(DB.rows.every(row => row.source_url === "https://noysdc.ir/article/same-day-new/"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    Date.now = originalNow;
+  }
+});
+
 test("late-arriving archive and undated content are backfilled without automatic queueing", async () => {
   const originalFetch = globalThis.fetch;
   let index = { articles: [{ title: "محتوای اولیه", description: "قدیمی", url: "https://noysdc.ir/article/initial/", date: "2020-01-01" }], podcasts: [], series: [] };
