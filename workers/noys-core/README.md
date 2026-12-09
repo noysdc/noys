@@ -41,9 +41,11 @@ Apply migrations in order, only to the dedicated NOYS D1 database:
 16. `migrations/0016_ad_placement_scheduling.sql`
 17. `migrations/0017_telegram_article_backlog.sql`
 
+Migration 0017 is intentionally a no-op retained for migration-history compatibility. It does not promote old article baselines or enqueue the archive. Existing feed entries are recorded as baseline on a destination's first initialization; only entries discovered later are queued automatically. An owner can still publish a selected older entry manually.
+
 Apply migration 0003 before deploying the updated Worker. It adds only a hashed-IP rate-limit table and does not alter or delete existing analytics records.
 
-**Important — migration 0017 changes publishing state.** It promotes every unsent article row in `telegram_publications` from `baseline` to `pending`; already-sent rows and podcast baseline rows are left unchanged. The migration itself does not contact Telegram, but a later Cron run can publish those pending articles when `TELEGRAM_AUTO_PUBLISH=true`. Review the queue and the intended backlog before applying it. Do not treat this migration as a routine schema-only update.
+**Migration 0017 is intentionally a no-op.** It is retained only to preserve the ordered migration history. It does not change publication statuses or release old articles into the queue. The Worker also preserves the first-run baseline: existing feed entries are not auto-published; only later discoveries enter the automatic queue. If an earlier version of migration 0017 was already applied to a production database, inspect its pending article rows before enabling automatic publishing; changing the migration file does not reverse an already-applied migration.
 
 
 ## Comments and contact requests
@@ -69,13 +71,13 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 
 - Set TELEGRAM_AUTO_PUBLISH to true to enable scheduled publishing; it is off unless explicitly enabled.
 - Set TELEGRAM_CHANNEL_ID and/or TELEGRAM_GROUP_ID to destination IDs. The bot needs channel administrator/post permission and permission to send messages in the group.
-- A 15-minute Cron Trigger checks the public Jekyll Atom feed at https://noysdc.ir/feed.xml so new podcast episodes are detected promptly. This is a feed check, not a 15-minute article posting schedule. Automatic articles are limited to one per 24 hours per destination; deferred articles remain queued. New podcast episodes bypass the article interval and are announced on the next feed check.
+- A 15-minute Cron Trigger checks the public Jekyll Atom feed at https://noysdc.ir/feed.xml so new podcast episodes are detected promptly. The feed and parser each support up to 500 entries. This is a feed check, not a 15-minute article posting schedule. Automatic articles are limited to one per 24 hours per destination; deferred articles remain queued. New podcast episodes bypass the article interval and are announced on the next feed check.
 - Manual publishing is available independently of the Cron schedule and does not require TELEGRAM_AUTO_PUBLISH=true. In the authenticated admin panel, open /admin/publishing/ and submit one canonical article URL; in the private bot, send /publish https://noysdc.ir/article/. Both paths publish only that selected feed entry to configured destinations and use the same D1 deduplication records, so already-sent articles are not sent again.
-- The first successful poll for each destination records current entries as a baseline without sending them. Only entries discovered later are published, preventing an old-post dump when the feature is first enabled.
+- The first successful poll for each destination records every current feed entry as a baseline without sending it, including articles. Only entries discovered on later polls are queued automatically. An owner can still manually publish one selected older article or episode. This prevents the archive from being released into the channel when publishing is first enabled.
 - New entries are published oldest-first. A unique destination/feed-entry key prevents repeats. Status, retry attempts and bounded errors are stored in telegram_publications.
 - Announcements include title, an excerpt, optional cover image and canonical NOYS page link. Group announcements include a discussion prompt. Episode announcements never upload audio files; they contain only the announcement and episode-page link. A one-question poll is automatically posted to the group for each new episode.
 - Audio files are never uploaded to Telegram; podcast announcements link to the episode page.
-- Failed sends are retried on a later run. If Telegram accepted a message but the Worker stopped before D1 recorded success, a retry may cause one duplicate because Telegram does not offer an idempotency key for sendMessage/sendPhoto.
+- Failed sends receive exponential retry delays (15, 30, 60, 120 and 240 minutes) and a maximum of five automatic attempts. After the fifth failure the item remains failed for owner review; a manual publish can retry it. A conditional D1 update atomically claims each pending item so overlapping Cron/manual runs cannot both claim the same row. Completion updates are guarded by the claim timestamp. If Telegram accepted a message but the Worker stopped before D1 recorded success, a retry after the 15-minute stale-claim window may still cause one duplicate because Telegram does not offer an idempotency key for sendMessage/sendPhoto.
 - Group moderation blocks links from everyone except the account configured in TELEGRAM_ADMIN_USER_ID and deletes duplicate messages repeated by the same user within 10 minutes. The bot must be an administrator with Delete Messages permission in the group. If TELEGRAM_ADMIN_USER_ID is unset, links from all users are blocked, including the owner.
 - The private admin bot supports `/poll question | option one | option two` for an on-demand group poll. `/publish <url> force` resends a previously published article or episode to both destinations; the authenticated publishing page retains per-destination resend controls.
 - The private admin bot also supports `/daily`, `/weekly` and `/monthly` for combined site, podcast, advertising, pending-comments and contact-request summaries. These are on-demand reports covering the last 24 hours, 7 days and 30 days respectively; unavailable metrics are labelled rather than inferred.
@@ -147,6 +149,10 @@ Apply migration 0003 before deploying the updated Worker. It adds only a hashed-
 - `GET /admin/api/telegram/queue`: authenticated queue counts and publication records by destination and status
 - `GET /admin/manifest.webmanifest`: install manifest scoped to the private admin application
 - `GET /admin/pwa-sw.js`: network-only service worker scoped to `/admin/`; it does not cache private dashboard responses
+
+## Database backup
+
+The manual production backup workflow reads its encryption passphrase from the GitHub Actions secret `NOYS_D1_BACKUP_PASSPHRASE`, never from a workflow-dispatch input. Before using the workflow, configure that repository secret with a strong passphrase of at least 16 characters and store it safely for restoration. The uploaded artifact contains only the encrypted SQL export; access to a public-repository artifact should still be treated as public, so the encryption passphrase must never be shared or committed.
 
 ## Admin PWA
 
