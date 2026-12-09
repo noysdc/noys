@@ -8,10 +8,6 @@ on:
         required: true
         type: boolean
         default: false
-      backup_passphrase:
-        description: "Encryption password (use at least 16 characters; save it safely to decrypt the backup)"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -46,11 +42,15 @@ jobs:
       - name: Export and encrypt the complete production D1 database
         shell: bash
         env:
-          BACKUP_PASSPHRASE: ${{ inputs.backup_passphrase }}
+          BACKUP_PASSPHRASE: ${{ secrets.NOYS_D1_BACKUP_PASSPHRASE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          if [[ -z "$BACKUP_PASSPHRASE" ]]; then
+            echo "::error::GitHub Actions secret NOYS_D1_BACKUP_PASSPHRASE is not configured."
+            exit 1
+          fi
           echo "::add-mask::$BACKUP_PASSPHRASE"
           if [[ ${#BACKUP_PASSPHRASE} -lt 16 ]]; then
             echo "::error::The backup password must be at least 16 characters."
