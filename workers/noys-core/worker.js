@@ -2394,7 +2394,7 @@ function telegramFeedClip(value,max=680){
  return part.slice(0,space>0?space:max).trim()+"…";
 }
 function parseTelegramFeed(xml){
- const parsed=[],entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[];
+ const parsed=[],seen=new Set(),entries=String(xml||"").match(/<entry\b[\s\S]*?<\/entry>/gi)||[];
  for(const e of entries.slice(0,40)){
   const title=telegramFeedPlainText(telegramFeedTag(e,"title")),id=telegramFeedPlainText(telegramFeedTag(e,"id"));
   const lm=e.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i)||e.match(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/i);
@@ -2410,7 +2410,8 @@ function parseTelegramFeed(xml){
   const excerpt=telegramFeedClip(sourceText,680);
   const im=content.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
   if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))image=u.href}catch(_){}
-  parsed.push({key:id||url,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
+  const key=id||url;if(seen.has(key))continue;seen.add(key);
+  parsed.push({key,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
  }
  return parsed;
 }
@@ -2511,12 +2512,12 @@ async function runTelegramPublisher(env, options = {}) {
     if (!Number(count?.total || 0)) {
       for (const item of feed) {
         const selected = !!(selectedItem && item.key === selectedItem.key);
-        const status = selected ? "pending" : "baseline";
+        const status = selected || item.kind === "article" ? "pending" : "baseline";
         await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)")
           .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
-        if (!selected) { summary.baseline++; result.baseline++; }
+        if (status === "baseline") { summary.baseline++; result.baseline++; }
       }
-      if (!selectedItem) { result.status = "baseline"; continue; }
+      // Existing articles are deliberately queued on first initialization; podcasts remain baseline until explicitly selected.
     }
 
     let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first())?.latest || 0);
