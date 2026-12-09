@@ -35,7 +35,7 @@ future: true
 # این اسم توی Schema هر پست به گوگل اعلام میشه و مستقیم به
 # رتبه گرفتن روی «پادکست یونس شجاعی» کمک می‌کنه.
 author: "یونس شجاعی"
-author-img: template/noys-avatar.png
+author-img: template/noys-avatar01.png
 about-author: "روایت‌هایی درباره پرونده‌های واقعی،<br>کسب‌وکارهای سایه، بازارهای سیاه<br>و داستان‌هایی که ارزش دوباره شنیدن دارند."
 social-facebook:
 social-github:
