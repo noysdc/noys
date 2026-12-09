@@ -251,4 +251,7 @@ test("distribution dashboard merges Telegram automatic forecasts into the unifie
   assert.match(page.script, /مشاهده در تقویم/);
   assert.match(page.script, /telegramUpcoming=\[\];renderQueue\(\)/);
   assert.match(page.script, /سوابق ارسال تلگرام/);
+  assert.match(page.content, /زمان ارسال \/ آخرین تغییر/);
+  assert.match(page.script, /slice\(0,100\)/);
+  assert.match(page.script, /item\.sent_at\|\|item\.updated_at/);
 });
