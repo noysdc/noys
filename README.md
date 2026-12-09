@@ -91,6 +91,25 @@ NOYS یک رسانهٔ اطلاع‌رسانی، مستندسازی و روای�
 
 - **ایمیل:** [noysdc.media@gmail.com](mailto:noysdc.media@gmail.com)
 
+## پنل مدیریت و سرویس‌های پشتیبان
+
+پنل خصوصی NOYS در نشانی [desk.noysdc.ir/admin/](https://desk.noysdc.ir/admin/) قرار دارد و با کد ورود مدیر محافظت می‌شود. این پنل بخشی از سرویس Cloudflare Worker مستقل پروژه است؛ اطلاعات عملیاتی آن در دیتابیس اختصاصی Cloudflare D1 نگه‌داری می‌شود.
+
+امکانات اصلی پنل و سرویس پشتیبان:
+
+- **نمای کلی و آمار:** بازدیدها، کاربران یکتا، مسیرهای پربازدید و منابع ورودی.
+- **آمار پادکست:** شروع پخش، شنوندهٔ یکتا، زمان شنیدن فعال و نقاط پیشرفت پخش.
+- **تبلیغات:** مدیریت کمپین‌ها و جایگاه‌ها، بازهٔ زمانی هر جایگاه، نمایش، کلیک، نرخ کلیک و گزارش خروجی.
+- **مدیریت محتوا و منابع:** گزارش عملکرد مقاله‌ها و مسیرهای ورودی.
+- **انتشار تلگرام:** صف انتشار خودکار، وضعیت ارسال‌ها و امکان انتشار دستی یک مقاله یا اپیزود؛ انتشار دستی به اجرای زمان‌بندی وابسته نیست.
+- **نظارت بر تعاملات:** بررسی و تأیید یا رد دیدگاه‌ها، پاسخ به دیدگاه تأییدشده و مدیریت درخواست‌های تماس.
+- **پیش‌نویس شبکه‌های اجتماعی:** تولید پیش‌نویس فارسی با Gemini برای بازبینی و انتشار دستی؛ این بخش به‌صورت خودکار در شبکه‌ها پست نمی‌گذارد.
+- **مدیریت Substack و توزیع محتوا:** ساخت پیش‌نویس‌ها و آماده‌سازی محتوای قابل بازبینی.
+- **گزارش تلگرام مدیر:** فرمان‌های خصوصی برای آمار، صف، سلامت سرویس و مدیریت دیدگاه‌ها و درخواست‌ها.
+
+آمار سایت به‌صورت حداقلی و با شناسه‌های هش‌شده ثبت می‌شود؛ متن عبارت‌های جست‌وجو، IP خام، User-Agent و نشانی کامل ارجاع ذخیره نمی‌شوند. جزئیات فنی، مسیرهای API، متغیرها، مهاجرت‌های D1، تست‌ها و روش استقرار در [راهنمای NOYS Core Worker](workers/noys-core/README.md) آمده است.
+
+
 ---
 
 ## دربارهٔ این مخزن
@@ -137,7 +156,7 @@ bundle exec jekyll serve
 
 # NOYS — Real Stories from Around the World
 
-**NOYS** is an independent Persian-language documentary storytelling publication and podcast created by **unes**. It explores real events, people, organizations, and systems that often remain outside the public spotlight — particularly the hidden structures behind money, power, crime, conflict, and the global economy.
+**NOYS** is an independent Persian-language documentary storytelling publication and podcast created by **Younes Shojaei**. It explores real events, people, organizations, and systems that often remain outside the public spotlight — particularly the hidden structures behind money, power, crime, conflict, and the global economy.
 
 NOYS covers a broad range of subjects, including:
 
@@ -162,6 +181,24 @@ The NOYS website brings its content together in several formats and sections:
 - **Story map:** A geographic view that connects stories with the countries and regions they concern.
 
 Some audio-visual productions may use cinematic sound design, visual reconstruction, or 3D imagery to help communicate the setting and context of a story. Such visual elements are illustrative tools; they are not presented as documentary evidence or as a replacement for original sources.
+
+## Private Administration and Operations
+
+The private NOYS administration panel is available at [desk.noysdc.ir/admin/](https://desk.noysdc.ir/admin/) and is protected by an administrator sign-in code. It is backed by a separate Cloudflare Worker and a dedicated Cloudflare D1 database.
+
+The panel and its supporting services provide:
+
+- **Overview analytics:** page views, unique visitors, popular paths, and traffic sources.
+- **Podcast analytics:** playback starts, unique listeners, active listening time, and listening progress milestones.
+- **Advertising management:** campaign and placement controls, placement schedules, impressions, clicks, CTR, and report exports.
+- **Content and source analytics:** performance summaries for published stories and acquisition channels.
+- **Telegram publishing:** an automatic publishing queue, delivery status, and manual publishing of a selected article or episode.
+- **Community management:** comment moderation, replies to approved comments, and a contact-request inbox.
+- **Social drafting:** Gemini-assisted Persian drafts for editorial review; social posts are not automatically published.
+- **Substack and distribution preparation:** creation of drafts and reviewable distribution items.
+- **Private Telegram administration:** on-demand reports, queue status, health checks, and moderation commands.
+
+Analytics are privacy-minimized: raw IP addresses, user-agent strings, full referrer URLs, and search phrases are not stored. See the [NOYS Core Worker operations guide](workers/noys-core/README.md) for the technical architecture, routes, database migrations, configuration, tests, and deployment procedure.
 
 ## Editorial Purpose and Disclaimer
 
@@ -190,6 +227,6 @@ All published material is intended for general public access and information. It
 
 **Contact:** [noysdc.media@gmail.com](mailto:noysdc.media@gmail.com)
 
-**Creator and narrator:** unes shojaei
+**Creator and narrator:** Younes Shojaei
 
 *NOYS — Real stories from around the world.*
