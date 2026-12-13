@@ -17,3 +17,21 @@
 #noys-chat-launcher:hover,#noys-chat-launcher[aria-expanded="true"]{border-color:var(--nh-accent,#fff200);background:var(--nh-accent,#fff200);color:var(--nh-on-accent,#222);box-shadow:none;}
 #noys-chat-panel{z-index:9991;inset-inline-end:max(10px,calc((100vw - 1100px)/2 + 16px));bottom:auto;height:min(570px,calc(100dvh - 140px));}
 @media(max-width:640px){#noys-chat-launcher{height:54px;padding:5px 2px;font-size:.68rem;gap:4px;}#noys-chat-panel{inset-inline:10px;width:auto;height:min(600px,calc(100dvh - 120px));}}
+
+
+/* Chat navigation item: use the same visual language and geometry as nav links. */
+.nh .nh-nav #noys-chat-launcher{
+  flex:1;min-width:0;height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 8px;margin:0;border-radius:999px;border:1px solid var(--nh-border);
+  background:var(--nh-field);color:var(--nh-text);font-family:inherit;font-size:inherit;font-weight:700;line-height:inherit;white-space:nowrap;
+  cursor:pointer;box-shadow:none;transition:border-color .2s,background .2s;
+}
+.nh .nh-nav #noys-chat-launcher i{font-size:1rem;line-height:1;opacity:.82}
+.nh .nh-nav #noys-chat-launcher:hover,.nh .nh-nav #noys-chat-launcher[aria-expanded="true"]{
+  border-color:var(--nh-accent);background:var(--nh-field);color:var(--nh-text);box-shadow:none;
+}
+@media(max-width:640px){
+  .nh .nh-nav #noys-chat-launcher{height:54px;min-width:0;flex:1;flex-direction:column;gap:4px;padding:5px 2px;font-size:.72rem;line-height:1.2}
+  .nh .nh-nav #noys-chat-launcher i{font-size:1rem}
+  .nh .nh-nav #noys-chat-launcher span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
