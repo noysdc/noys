@@ -1,29 +1,68 @@
-name: Manual NOYS Core D1 Backup
+name: NOYS Core D1 Backup
 
 on:
   workflow_dispatch:
     inputs:
+      backup_type:
+        description: "Choose which backup to create"
+        required: true
+        type: choice
+        options:
+          - monthly
+          - yearly
+        default: monthly
       confirm_backup:
         description: "Confirm a full export of the production NOYS database"
         required: true
         type: boolean
         default: false
+  schedule:
+    - cron: "0 4 1 * *"
+    - cron: "0 4 31 12 *"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: noys-core-d1-manual-backup
+  group: noys-core-d1-backup
   cancel-in-progress: false
 
 jobs:
   backup:
-    if: ${{ inputs.confirm_backup == true }}
+    if: ${{ github.event_name == 'schedule' || inputs.confirm_backup == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine backup type and destination
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_BACKUP_TYPE: ${{ inputs.backup_type }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            case "$EVENT_SCHEDULE" in
+              "0 4 1 * *") KIND="monthly" ;;
+              "0 4 31 12 *") KIND="yearly" ;;
+              *) echo "::error::Unknown backup schedule."; exit 1 ;;
+            esac
+          else
+            KIND="$MANUAL_BACKUP_TYPE"
+          fi
+          case "$KIND" in
+            monthly) DEST_DIR="backups/monthly"; FILE_SUFFIX="$(date -u +%Y-%m)" ;;
+            yearly) DEST_DIR="backups/yearly"; FILE_SUFFIX="$(date -u +%Y)" ;;
+            *) echo "::error::Invalid backup type."; exit 1 ;;
+          esac
+          echo "BACKUP_KIND=$KIND" >> "$GITHUB_ENV"
+          echo "DEST_DIR=$DEST_DIR" >> "$GITHUB_ENV"
+          echo "FILE_SUFFIX=$FILE_SUFFIX" >> "$GITHUB_ENV"
 
       - name: Set up Node.js for Wrangler
         uses: actions/setup-node@v4
@@ -39,7 +78,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Export and encrypt the complete production D1 database
+      - name: Export, encrypt, and verify the complete production D1 database
         shell: bash
         env:
           BACKUP_PASSPHRASE: ${{ secrets.NOYS_D1_BACKUP_PASSPHRASE }}
@@ -57,42 +96,69 @@ jobs:
             exit 1
           fi
 
-          BACKUP_FILE="noys-core-db-$(date -u +%Y%m%dT%H%M%SZ).sql"
-          ENCRYPTED_FILE="$BACKUP_FILE.enc"
+          mkdir -p "$DEST_DIR"
+          SQL_FILE="$(mktemp --suffix=.sql)"
+          VERIFY_FILE="$(mktemp --suffix=.sql)"
+          trap 'rm -f "$SQL_FILE" "$VERIFY_FILE"' EXIT
 
           wrangler d1 export noys-core-db \
             --remote \
             --config workers/noys-core/wrangler.jsonc \
-            --output="./$BACKUP_FILE" \
+            --output="$SQL_FILE" \
             --skip-confirmation
 
-          test -s "$BACKUP_FILE"
-          grep -q "CREATE TABLE" "$BACKUP_FILE"
+          test -s "$SQL_FILE"
+          grep -q "CREATE TABLE" "$SQL_FILE"
 
+          ENCRYPTED_FILE="$DEST_DIR/noys-core-db-$BACKUP_KIND-$FILE_SUFFIX.sql.enc"
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
-            -in "$BACKUP_FILE" -out "$ENCRYPTED_FILE" \
+            -in "$SQL_FILE" -out "$ENCRYPTED_FILE" \
             -pass env:BACKUP_PASSPHRASE
 
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
-            -in "$ENCRYPTED_FILE" -out /tmp/noys-backup-verify.sql \
+            -in "$ENCRYPTED_FILE" -out "$VERIFY_FILE" \
             -pass env:BACKUP_PASSPHRASE
-          cmp -s "$BACKUP_FILE" /tmp/noys-backup-verify.sql
-
-          rm -f "$BACKUP_FILE" /tmp/noys-backup-verify.sql
-          echo "BACKUP_FILE_ENC=$ENCRYPTED_FILE" >> "$GITHUB_ENV"
+          cmp -s "$SQL_FILE" "$VERIFY_FILE"
+          test -s "$ENCRYPTED_FILE"
+          sha256sum "$ENCRYPTED_FILE" > "$ENCRYPTED_FILE.sha256"
 
           echo "### NOYS Core database backup" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Database: `noys-core-db` (production)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Export: full schema and data" >> "$GITHUB_STEP_SUMMARY"
-          echo "- File: `$ENCRYPTED_FILE` (AES-256 encrypted; password required)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- The unencrypted SQL file is removed before artifact upload." >> "$GITHUB_STEP_SUMMARY"
-          echo "- The encrypted artifact is not committed to the repository." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Type: $BACKUP_KIND" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Database: noys-core-db (production)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Destination: $ENCRYPTED_FILE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Full schema and data exported; encrypted file successfully decrypted and compared." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Plain SQL was kept only in the temporary runner workspace and removed at job end." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload encrypted backup artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: noys-core-db-backup-${{ github.run_number }}
-          path: ${{ env.BACKUP_FILE_ENC }}
-          if-no-files-found: error
-          retention-days: 90
-          compression-level: 6
+      - name: Retain only the three newest backups of this type
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BACKUP_KIND" == "monthly" ]]; then
+            PATTERN='noys-core-db-monthly-*.sql.enc'
+          else
+            PATTERN='noys-core-db-yearly-*.sql.enc'
+          fi
+
+          mapfile -t FILES < <(find "$DEST_DIR" -maxdepth 1 -type f -name "$PATTERN" -printf '%f\n' | sort)
+          COUNT=${#FILES[@]}
+          if (( COUNT > 3 )); then
+            for ((i=0; i<COUNT-3; i++)); do
+              OLD_FILE="$DEST_DIR/${FILES[$i]}"
+              rm -f "$OLD_FILE" "$OLD_FILE.sha256"
+              echo "- Removed older retained copy: $OLD_FILE" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
+
+      - name: Commit encrypted backup to this repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST_DIR"
+          if git diff --cached --quiet; then
+            echo "No backup file changes to commit."
+            exit 0
+          fi
+          git commit -m "backup: $BACKUP_KIND NOYS D1 snapshot $FILE_SUFFIX"
+          git push
