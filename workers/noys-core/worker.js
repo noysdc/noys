@@ -987,7 +987,7 @@ function adsDashboardWithAnalytics() {
 }
 
 
-const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف توزیع محتوا</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/backup/\"><span class=\"ico\">⇩</span><span>بکاپ دیتابیس</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a></nav>";
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف توزیع محتوا</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/backup/\"><span class=\"ico\">⇩</span><span>بکاپ دیتابیس</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a><a href=\"/admin/chat/\"><span class=\"ico\">☏</span><span>چت فوری</span></a></nav>";
 function adminSectionPage(title, subtitle, content, script) {
   const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
   let page = DASHBOARD_HTML
@@ -1709,7 +1709,7 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
-  const websiteChatDelete = data.match(/^wc_del:(\\d+)$/);
+  const websiteChatDelete = data.match(/^wc_del:(\d+)$/);
   if (websiteChatDelete) {
     if (!env.TELEGRAM_ADMIN_USER_ID || String(q.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID) || !env.DB) {
       await telegramAnswerCallback(env,q.id,"فقط مدیر اصلی می‌تواند این پیام را حذف کند.",true); return;
