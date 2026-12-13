@@ -122,7 +122,7 @@ test("baseline, channel/group publishing and deduplication", async () => {
   await runScheduledAt(env, "2026-12-08T14:30:00Z");
   assert.equal(calls.length, 0, "first run must seed a baseline, not publish old backlog");
   assert.equal(db.rows.size, 4, "each entry must be recorded separately for each destination");
-  assert.ok([...db.rows.values()].filter(row => row.entry_kind === "article").every(row => row.status === "pending"));
+  assert.ok([...db.rows.values()].filter(row => row.entry_kind === "article").every(row => row.status === "baseline"));
   assert.ok([...db.rows.values()].filter(row => row.entry_kind === "podcast").every(row => row.status === "baseline"));
 
   xml = feed([
@@ -163,8 +163,8 @@ test("automatic articles are limited to one per 24 hours while new episodes publ
   };
   const env = { DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true", TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890" };
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
-  assert.equal(calls.length, 2, "the existing article backlog is sent at the first eligible slot");
-  assert.ok([...db.rows.values()].filter(row => row.entry_url === oldArticle).every(row => row.status === "sent"));
+  assert.equal(calls.length, 0, "first run must not publish the existing article archive");
+  assert.ok([...db.rows.values()].filter(row => row.entry_url === oldArticle).every(row => row.status === "baseline"));
   assert.ok([...db.rows.values()].filter(row => row.entry_url === oldEpisode).every(row => row.status === "baseline"));
   xml = feed([entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
@@ -216,8 +216,8 @@ test("automatic articles wait for Tehran slots while podcast episodes remain imm
 
   await runScheduledAt(env, "2026-12-12T14:30:00Z"); // Saturday, 18:00 in Tehran.
   assert.equal(calls.length, 5, "the oldest queued archive article takes the first eligible slot");
-  assert.equal(calls.filter(call => JSON.stringify(call.payload).includes(oldArticle)).length, 2);
-  assert.equal([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "pending"), true);
+  assert.equal(calls.filter(call => JSON.stringify(call.payload).includes(newArticle)).length, 2);
+  assert.equal([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "sent"), true);
 });
 
 test("publishing remains disabled unless explicitly enabled", async () => {
@@ -324,7 +324,7 @@ test("a selected existing archive article is sent once to channel and group", as
   assert.equal(selectedRows.length, 2);
   assert.ok(selectedRows.every(row => row.status === "sent"));
   assert.equal(oldRows.length, 2);
-  assert.ok(oldRows.every(row => row.status === "pending"));
+  assert.ok(oldRows.every(row => row.status === "baseline"));
 
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
   assert.equal(calls.length, 2, "selected archive article must not be sent twice");
