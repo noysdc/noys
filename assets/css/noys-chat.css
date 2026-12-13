@@ -68,3 +68,31 @@
   .nh .nh-nav button#noys-chat-launcher i{font-size:1rem}
   .nh .nh-nav button#noys-chat-launcher span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 }
+
+
+/* Chat launcher: مستقل از باکس منو، هم‌راستا با آیتم مجله و خارج از محدوده‌ی محتوا. */
+#noys-chat-launcher.noys-chat-outside{
+  -webkit-appearance:none;appearance:none;
+  position:absolute;inset:auto;
+  top:-48px;right:16px;bottom:auto;left:auto;
+  z-index:55;width:42px;height:42px;min-width:42px;min-height:42px;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0;padding:0;border:1px solid var(--nh-border,#e6e8ee);
+  border-radius:50%;background:var(--nh-field,#fafafa);
+  color:var(--nh-text,#222);box-shadow:none;
+  font:inherit;line-height:1;cursor:pointer;
+  transition:border-color .2s,background .2s,color .2s;
+}
+#noys-chat-launcher.noys-chat-outside .dot,
+#noys-chat-launcher.noys-chat-outside span,
+#noys-chat-launcher.noys-chat-outside::before,
+#noys-chat-launcher.noys-chat-outside::after{display:none!important;content:none!important}
+#noys-chat-launcher.noys-chat-outside i{display:block;font-size:1.05rem;line-height:1}
+#noys-chat-launcher.noys-chat-outside:hover,
+#noys-chat-launcher.noys-chat-outside[aria-expanded="true"]{
+  border-color:var(--nh-accent,#fff200);background:var(--nh-field,#fafafa);
+  color:var(--nh-text,#222);box-shadow:none;
+}
+html[data-theme="dark"] #noys-chat-launcher.noys-chat-outside{
+  background:var(--nh-field,#22252b);border-color:var(--nh-border,#33363c);color:var(--nh-text,#eee);
+}
