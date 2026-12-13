@@ -1,98 +1,54 @@
-#noys-chat-launcher{position:fixed;z-index:9990;inset-inline-end:22px;bottom:22px;display:flex;align-items:center;gap:10px;padding:12px 17px;border:1px solid #fff20080;border-radius:999px;background:#17191f;color:#fff200;box-shadow:0 12px 34px #0005;cursor:pointer;font:700 14px Tahoma,sans-serif}
-#noys-chat-launcher .dot{width:9px;height:9px;border-radius:50%;background:#79d49a}
-#noys-chat-panel{position:fixed;z-index:9991;inset-inline-end:22px;bottom:84px;width:min(380px,calc(100vw - 28px));height:min(570px,calc(100dvh - 120px));display:none;grid-template-rows:auto 1fr auto;overflow:hidden;border:1px solid #fff20040;border-radius:22px;background:#11141b;color:#f5f6fa;box-shadow:0 22px 70px #0007;font-family:Vazirmatn,Tahoma,sans-serif}
-#noys-chat-panel.open{display:grid}#noys-chat-panel *{box-sizing:border-box}.noys-chat-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;background:linear-gradient(120deg,#fff20020,#fff1);border-bottom:1px solid #fff2}
-.noys-chat-brand{font-weight:850;font-size:15px}.noys-chat-sub{display:block;color:#a8adbb;font-size:11px;font-weight:400}#noys-chat-close{width:34px;height:34px;border:1px solid #fff2;border-radius:50%;background:#fff1;color:#fff;font-size:19px;cursor:pointer}
-.noys-chat-body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}.noys-chat-welcome{padding:12px;border:1px solid #fff2;border-radius:14px;background:#fff1;color:#d8dbe2;font-size:12px;line-height:1.9}
-.noys-chat-message{max-width:88%;padding:10px 12px;border-radius:15px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.noys-chat-message.visitor{align-self:flex-start;background:#fff20020;border:1px solid #fff20030;color:#fff}.noys-chat-message.admin{align-self:flex-end;background:#fff2;border:1px solid #fff2;color:#f5f6fa}
-.noys-chat-time{display:block;margin-top:3px;color:#a8adbb;font-size:9px;direction:ltr;text-align:left}.noys-chat-form{padding:12px;border-top:1px solid #fff2;background:#0002}.noys-chat-form[hidden]{display:none}
-.noys-chat-form input,.noys-chat-form textarea{display:block;width:100%;margin:0 0 9px;padding:11px 12px;border:1px solid #fff3;border-radius:11px;background:#fff1;color:#fff;font:13px Tahoma,sans-serif;outline:none}.noys-chat-form textarea{min-height:70px;max-height:120px;resize:vertical}
-.noys-chat-form button{width:100%;padding:10px;border:0;border-radius:11px;background:#fff200;color:#151515;font:800 13px Tahoma,sans-serif;cursor:pointer}.noys-chat-form button:disabled{opacity:.55}.noys-chat-status{min-height:18px;margin:6px 0 0;color:#a8adbb;font-size:10px}.noys-chat-trap{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:520px){#noys-chat-launcher{inset-inline-end:14px;bottom:14px;padding:11px 14px}#noys-chat-panel{inset-inline:10px;width:auto;bottom:74px;height:min(600px,calc(100dvh - 95px));border-radius:18px}}
-
-/* Chat launcher lives inside the existing NOYS navigation box. */
-#noys-chat-launcher{position:static;z-index:auto;inset:auto;flex:1;min-width:0;height:54px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:5px 8px;border:1px solid var(--nh-border,#e6e8ee);border-radius:999px;background:var(--nh-field,#fafafa);color:var(--nh-text,#222);box-shadow:none;font:700 .72rem/1.2 Vazirmatn,Tahoma,sans-serif;white-space:nowrap;}
-#noys-chat-launcher .dot{display:none}
-#noys-chat-launcher::before{content:"";width:16px;height:16px;flex:0 0 16px;display:inline-block;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z'/%3E%3C/svg%3E") center/contain no-repeat;}
-#noys-chat-launcher:hover,#noys-chat-launcher[aria-expanded="true"]{border-color:var(--nh-accent,#fff200);background:var(--nh-accent,#fff200);color:var(--nh-on-accent,#222);box-shadow:none;}
-#noys-chat-panel{z-index:9991;inset-inline-end:max(10px,calc((100vw - 1100px)/2 + 16px));bottom:auto;height:min(570px,calc(100dvh - 140px));}
-@media(max-width:640px){#noys-chat-launcher{height:54px;padding:5px 2px;font-size:.68rem;gap:4px;}#noys-chat-panel{inset-inline:10px;width:auto;height:min(600px,calc(100dvh - 120px));}}
-
-
-/* Chat navigation item: use the same visual language and geometry as nav links. */
-.nh .nh-nav #noys-chat-launcher{
-  flex:1;min-width:0;height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  padding:0 8px;margin:0;border-radius:999px;border:1px solid var(--nh-border);
-  background:var(--nh-field);color:var(--nh-text);font-family:inherit;font-size:inherit;font-weight:700;line-height:inherit;white-space:nowrap;
-  cursor:pointer;box-shadow:none;transition:border-color .2s,background .2s;
+/* NOYS live chat — standalone glass launcher above the mobile bottom navigation. */
+#noys-chat-launcher{
+  -webkit-appearance:none;appearance:none;position:fixed;z-index:9990;
+  inset-inline-end:22px;bottom:22px;width:44px;height:44px;min-width:44px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;margin:0;padding:0;
+  border:1px solid var(--nh-border,#e6e8ee);border-radius:50%;
+  background:var(--nh-field,#fafafa);color:var(--nh-text,#222);
+  box-shadow:0 6px 20px rgba(0,0,0,.12);cursor:pointer;
+  transition:border-color .2s,background .2s,color .2s,transform .2s;
 }
-.nh .nh-nav #noys-chat-launcher i{font-size:1rem;line-height:1;opacity:.82}
-.nh .nh-nav #noys-chat-launcher:hover,.nh .nh-nav #noys-chat-launcher[aria-expanded="true"]{
-  border-color:var(--nh-accent);background:var(--nh-field);color:var(--nh-text);box-shadow:none;
-}
-@media(max-width:640px){
-  .nh .nh-nav #noys-chat-launcher{height:54px;min-width:0;flex:1;flex-direction:column;gap:4px;padding:5px 2px;font-size:.72rem;line-height:1.2}
-  .nh .nh-nav #noys-chat-launcher i{font-size:1rem}
-  .nh .nh-nav #noys-chat-launcher span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-}
-
-
-/* Final nav parity: keep only the real chat icon and mirror nav-link glass styling. */
-.nh .nh-nav button#noys-chat-launcher{
-  -webkit-appearance:none;appearance:none;
-  position:relative;inset:auto;z-index:auto;
-  flex:1;min-width:0;width:auto;height:46px;min-height:0;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  margin:0;padding:0 8px;
-  border:1px solid var(--nh-border)!important;border-radius:999px;
-  background:var(--nh-field)!important;color:var(--nh-text)!important;
-  box-shadow:none!important;
-  font:inherit;font-weight:700;line-height:inherit;
-  text-shadow:none;white-space:nowrap;cursor:pointer;
-  transition:border-color .2s,background .2s,color .2s;
-}
-.nh .nh-nav button#noys-chat-launcher::before,
-.nh .nh-nav button#noys-chat-launcher::after{content:none!important;display:none!important}
-.nh .nh-nav button#noys-chat-launcher i{display:inline-block;font-size:1rem;line-height:1;opacity:.82}
-.nh .nh-nav button#noys-chat-launcher:hover,
-.nh .nh-nav button#noys-chat-launcher[aria-expanded="true"]{
-  border-color:var(--nh-accent)!important;
-  background:var(--nh-field)!important;color:var(--nh-text)!important;
-  box-shadow:none!important;
-}
-@media(max-width:640px){
-  .nh .nh-nav button#noys-chat-launcher{
-    height:54px;min-width:0;flex:1;flex-direction:column;gap:4px;padding:5px 2px;
-    font-size:.72rem;line-height:1.2;
-  }
-  .nh .nh-nav button#noys-chat-launcher i{font-size:1rem}
-  .nh .nh-nav button#noys-chat-launcher span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-}
-
-
-/* Chat launcher: مستقل از باکس منو، هم‌راستا با آیتم مجله و خارج از محدوده‌ی محتوا. */
-#noys-chat-launcher.noys-chat-outside{
-  -webkit-appearance:none;appearance:none;
-  position:absolute;inset:auto;
-  top:-48px;right:16px;bottom:auto;left:auto;
-  z-index:55;width:42px;height:42px;min-width:42px;min-height:42px;
-  display:inline-flex;align-items:center;justify-content:center;
-  margin:0;padding:0;border:1px solid var(--nh-border,#e6e8ee);
-  border-radius:50%;background:var(--nh-field,#fafafa);
-  color:var(--nh-text,#222);box-shadow:none;
-  font:inherit;line-height:1;cursor:pointer;
-  transition:border-color .2s,background .2s,color .2s;
-}
-#noys-chat-launcher.noys-chat-outside .dot,
-#noys-chat-launcher.noys-chat-outside span,
-#noys-chat-launcher.noys-chat-outside::before,
-#noys-chat-launcher.noys-chat-outside::after{display:none!important;content:none!important}
-#noys-chat-launcher.noys-chat-outside i{display:block;font-size:1.05rem;line-height:1}
-#noys-chat-launcher.noys-chat-outside:hover,
-#noys-chat-launcher.noys-chat-outside[aria-expanded="true"]{
+#noys-chat-launcher i{display:block;font-size:1.12rem;line-height:1}
+#noys-chat-launcher:hover,#noys-chat-launcher[aria-expanded="true"]{
   border-color:var(--nh-accent,#fff200);background:var(--nh-field,#fafafa);
-  color:var(--nh-text,#222);box-shadow:none;
+  color:var(--nh-text,#222);transform:translateY(-1px);
 }
-html[data-theme="dark"] #noys-chat-launcher.noys-chat-outside{
+html[data-theme="dark"] #noys-chat-launcher{
   background:var(--nh-field,#22252b);border-color:var(--nh-border,#33363c);color:var(--nh-text,#eee);
 }
+#noys-chat-panel{
+  position:fixed;z-index:9991;inset-inline-end:22px;top:auto;bottom:84px;
+  width:min(380px,calc(100vw - 28px));height:min(570px,calc(100dvh - 120px));
+  display:none;grid-template-rows:auto 1fr auto;overflow:hidden;
+  border:1px solid #fff20040;border-radius:22px;background:#11141b;color:#f5f6fa;
+  box-shadow:0 22px 70px #0007;font-family:Vazirmatn,Tahoma,sans-serif;
+}
+#noys-chat-panel.open{display:grid}
+#noys-chat-panel *{box-sizing:border-box}
+.noys-chat-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;background:linear-gradient(120deg,#fff20020,#fff1);border-bottom:1px solid #fff2}
+.noys-chat-brand{font-weight:850;font-size:15px}
+.noys-chat-sub{display:block;color:#a8adbb;font-size:11px;font-weight:400}
+#noys-chat-close{width:34px;height:34px;border:1px solid #fff2;border-radius:50%;background:#fff1;color:#fff;font-size:19px;cursor:pointer}
+.noys-chat-body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.noys-chat-welcome{padding:12px;border:1px solid #fff2;border-radius:14px;background:#fff1;color:#d8dbe2;font-size:12px;line-height:1.9}
+.noys-chat-welcome p{margin:0 0 10px}
+.noys-chat-welcome-links{display:flex;flex-wrap:wrap;gap:8px}
+.noys-chat-welcome-links a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 11px;border:1px solid #fff20055;border-radius:999px;background:#fff20012;color:#fff4a8;text-decoration:none;font-size:11px;font-weight:700;line-height:1.5}
+.noys-chat-welcome-links a:hover{border-color:#fff200;background:#fff20020}
+.noys-chat-message{max-width:88%;padding:10px 12px;border-radius:15px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.noys-chat-message.visitor{align-self:flex-start;background:#fff20020;border:1px solid #fff20030;color:#fff}
+.noys-chat-message.admin{align-self:flex-end;background:#fff2;border:1px solid #fff2;color:#f5f6fa}
+.noys-chat-time{display:block;margin-top:3px;color:#a8adbb;font-size:9px;direction:ltr;text-align:left}
+.noys-chat-form{padding:12px;border-top:1px solid #fff2;background:#0002}
+.noys-chat-form[hidden]{display:none}
+.noys-chat-form input,.noys-chat-form textarea{display:block;width:100%;margin:0 0 9px;padding:11px 12px;border:1px solid #fff3;border-radius:11px;background:#fff1;color:#fff;font:13px Tahoma,sans-serif;outline:none}
+.noys-chat-form textarea{min-height:70px;max-height:120px;resize:vertical}
+.noys-chat-form button{width:100%;padding:10px;border:0;border-radius:11px;background:#fff200;color:#151515;font:800 13px Tahoma,sans-serif;cursor:pointer}
+.noys-chat-form button:disabled{opacity:.55}
+.noys-chat-status{min-height:18px;margin:6px 0 0;color:#a8adbb;font-size:10px}
+.noys-chat-trap{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){
+  #noys-chat-launcher{inset-inline-end:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));}
+  #noys-chat-panel{inset-inline:10px;width:auto;height:min(600px,calc(100dvh - 120px));border-radius:18px}
+}
+@media(prefers-reduced-motion:reduce){#noys-chat-launcher{transition:none}}
