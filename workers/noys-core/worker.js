@@ -3,6 +3,7 @@ import { handleSocialApi, socialDashboard } from "./social.js";
 import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "./distribution.js";
 import { publicationCalendarDashboard as buildPublicationCalendarDashboard } from "./calendar.js";
 import { PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE } from "./persian-date-picker.js";
+import { handleBackupPoll, handleBackupStart, backupDashboard } from "./backup.js";
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
@@ -986,7 +987,7 @@ function adsDashboardWithAnalytics() {
 }
 
 
-const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف توزیع محتوا</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a></nav>";
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف توزیع محتوا</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/backup/\"><span class=\"ico\">⇩</span><span>بکاپ دیتابیس</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a></nav>";
 function adminSectionPage(title, subtitle, content, script) {
   const main = '<main class="main"><header class="top"><div><div class="eyebrow">NOYS / ANALYTICS</div><h1>' + title + '</h1><div class="sub">' + subtitle + '</div></div><div class="actions"><a class="pill" href="/admin/">بازگشت به نمای کلی</a><span class="pill" id="section-updated">در حال دریافت گزارش…</span></div></header>' + content + '</main>';
   let page = DASHBOARD_HTML
@@ -2861,6 +2862,9 @@ export default {
       return json({ ok: true }, 200, { "set-cookie": `${COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
     }
 
+    // D1 export temporarily blocks database queries, so polling uses a short-lived signed token instead of a D1-backed admin-session lookup.
+    if (path === "/admin/api/backup/poll") return handleBackupPoll(request, env);
+
     const session = await currentSession(request, env);
     if (!session) {
       if (path.startsWith("/admin/api/")) return json({ error: "نشست ورود معتبر نیست یا منقضی شده است.", authenticated: false }, 401);
@@ -2868,6 +2872,7 @@ export default {
     }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if (path === "/admin/api/backup/start") return handleBackupStart(request, env);
     if(path.startsWith("/admin/api/chat/"))return adminWebsiteChatApi(request,env,path);
     if (path.startsWith("/admin/api/substack/")) return handleSubstackApi(request, env, path);
     if (path.startsWith("/admin/api/social/")) {
@@ -2933,6 +2938,7 @@ export default {
     }
     if (path === "/admin/telegram-queue" || path === "/admin/telegram-queue/") return telegramQueueDashboard();
     if (path === "/admin/health" || path === "/admin/health/") return systemHealthDashboard();
+    if (path === "/admin/backup" || path === "/admin/backup/") return backupDashboard(adminSectionPage);
     if(path==="/admin/chat"||path==="/admin/chat/")return websiteChatAdminDashboard();
     if (path === "/admin/substack" || path === "/admin/substack/") return substackDashboard();
     if (path === "/admin/social" || path === "/admin/social/") {
