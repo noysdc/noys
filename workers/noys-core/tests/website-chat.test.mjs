@@ -5,3 +5,12 @@ const worker=readFileSync(new URL("../worker.js",import.meta.url),"utf8"),migrat
 test("website chat uses isolated persistent session and message tables",()=>{for(const t of ["website_chat_sessions","website_chat_messages","website_chat_rate_limits"])assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS "+t));assert.ok(worker.includes("async function websiteChatApi"));assert.ok(worker.includes("x-noys-chat-token"));});
 test("Telegram messages identify NOYS, visitor name and signed reply target",()=>{assert.ok(worker.includes("NOYS WEBSITE CHAT"));assert.ok(worker.includes("👤 نام مخاطب: "));assert.ok(worker.includes("[noys-chat:"));assert.ok(worker.includes("handleTelegramWebsiteChatReply"));assert.ok(worker.includes("DELETE")&&worker.includes("/api/v1/chat/session"));assert.ok(worker.includes("adminWebsiteChatApi")&&worker.includes("websiteChatAdminDashboard"));});
 test("widget is globally loaded and remembers visitor session",()=>{assert.ok(layout.includes("noys-chat.html"));assert.ok(widget.includes("noys-website-chat-v1"));assert.ok(widget.includes("localStorage"));assert.ok(widget.includes("noys-chat-clear"));});
+
+test("visitor deletion is routed and admin inbox reads and replies to the same D1 conversation",()=>{
+ assert.ok(worker.includes('path === "/api/v1/chat/session"'));
+ assert.ok(worker.includes('path==="/admin/api/chat/messages"&&request.method==="GET"'));
+ assert.ok(worker.includes('path==="/admin/api/chat/reply"&&request.method==="POST"'));
+ assert.ok(worker.includes('INSERT INTO website_chat_messages(session_id,sender,body,created_at) VALUES(?\'admin\',?,?)'));
+ assert.ok(worker.includes('SELECT id,sender,body,created_at FROM website_chat_messages WHERE session_id=? ORDER BY id ASC'));
+ assert.ok(worker.includes("مشاهده گفتگو")&&worker.includes("ارسال پاسخ"));
+});
