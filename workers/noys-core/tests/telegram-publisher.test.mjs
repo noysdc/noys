@@ -181,9 +181,15 @@ test("Telegram publication claim is atomic and reports a lost race", async () =>
   assert.match(calls[0], /updated_at<=\?/);
   assert.match(calls[0], /status='sent'/);
 });
-test("D1 backup passphrase is read only from a GitHub Actions secret", () => {
-  const workflow = readFileSync(new URL("../../../.github/workflows/backup-noys-core-d1.yml", import.meta.url), "utf8");
-  assert.match(workflow, /secrets\.NOYS_D1_BACKUP_PASSPHRASE/);
-  assert.doesNotMatch(workflow, /backup_passphrase:/);
-  assert.match(workflow, /NOYS_D1_BACKUP_PASSPHRASE is not configured/);
+test("D1 backup uses the authenticated Cloudflare export API and does not store dumps in the repository", () => {
+  const backup = readFileSync(new URL("../backup.js", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  assert.match(backup, /CLOUDFLARE_API_TOKEN/);
+  assert.match(backup, /output_format: "polling"/);
+  assert.match(backup, /current_bookmark: payload\.bookmark/);
+  assert.match(backup, /signed_url/);
+  assert.match(backup, /expires_in: 3600/);
+  assert.match(worker, /path === "\/admin\/api\/backup\/start"/);
+  assert.match(worker, /path === "\/admin\/api\/backup\/poll"/);
+  assert.doesNotMatch(backup, /NOYS_D1_BACKUP_PASSPHRASE/);
 });
