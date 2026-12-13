@@ -10,7 +10,7 @@ test("visitor deletion is routed and admin inbox reads and replies to the same D
  assert.ok(worker.includes('path === "/api/v1/chat/session"'));
  assert.ok(worker.includes('path==="/admin/api/chat/messages"&&request.method==="GET"'));
  assert.ok(worker.includes('path==="/admin/api/chat/reply"&&request.method==="POST"'));
- assert.ok(worker.includes('INSERT INTO website_chat_messages(session_id,sender,body,created_at) VALUES(?\'admin\',?,?)'));
+ assert.ok(worker.includes("INSERT INTO website_chat_messages(session_id,sender,body,created_at) VALUES(?,'admin',?,?)"));
  assert.ok(worker.includes('SELECT id,sender,body,created_at FROM website_chat_messages WHERE session_id=? ORDER BY id ASC'));
  assert.ok(worker.includes("مشاهده گفتگو")&&worker.includes("ارسال پاسخ"));
 });
