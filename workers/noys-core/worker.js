@@ -1435,6 +1435,7 @@ async function handleTelegramCommand(update, env) {
     await telegramAudit(env,update.update_id,"unauthorized_command",actorId,chatId,null,null,"denied",{command});
     return true;
   }
+  if (command === "delete_chat_reply" || command === "حذف_پاسخ") return false;
   const send = (text, replyMarkup) => telegramApi(env,"sendMessage",{
     chat_id:chatId,text:String(text).slice(0,3900),disable_web_page_preview:true,
     ...(replyMarkup ? {reply_markup:replyMarkup} : {})
