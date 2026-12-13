@@ -2868,6 +2868,7 @@ export default {
     }
 
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
+    if(path.startsWith("/admin/api/chat/"))return adminWebsiteChatApi(request,env,path);
     if (path.startsWith("/admin/api/substack/")) return handleSubstackApi(request, env, path);
     if (path.startsWith("/admin/api/social/")) {
       if (path === "/admin/api/social/draft" && request.method === "POST" && !originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
@@ -2932,6 +2933,7 @@ export default {
     }
     if (path === "/admin/telegram-queue" || path === "/admin/telegram-queue/") return telegramQueueDashboard();
     if (path === "/admin/health" || path === "/admin/health/") return systemHealthDashboard();
+    if(path==="/admin/chat"||path==="/admin/chat/")return websiteChatAdminDashboard();
     if (path === "/admin/substack" || path === "/admin/substack/") return substackDashboard();
     if (path === "/admin/social" || path === "/admin/social/") {
       const page = socialDashboard();
