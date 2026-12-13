@@ -1709,6 +1709,21 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
+  const websiteChatDelete = data.match(/^wc_del:(\\d+)$/);
+  if (websiteChatDelete) {
+    if (!env.TELEGRAM_ADMIN_USER_ID || String(q.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID) || !env.DB) {
+      await telegramAnswerCallback(env,q.id,"فقط مدیر اصلی می‌تواند این پیام را حذف کند.",true); return;
+    }
+    const telegramMessageId = Number(websiteChatDelete[1]);
+    const target = await env.DB.prepare("SELECT id,session_id FROM website_chat_messages WHERE sender='admin' AND telegram_message_id=?").bind(telegramMessageId).first();
+    if (!target) { await telegramAnswerCallback(env,q.id,"این پاسخ قبلاً حذف شده یا در تاریخچه سایت پیدا نشد.",true); return; }
+    const removed = await env.DB.prepare("DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender='admin'").bind(target.id,target.session_id).run();
+    if (!removed?.meta?.changes) { await telegramAnswerCallback(env,q.id,"این پاسخ قبلاً حذف شده یا پیدا نشد.",true); return; }
+    await telegramAnswerCallback(env,q.id,"پاسخ از تاریخچه سایت و پنل حذف شد.");
+    await telegramApi(env,"editMessageReplyMarkup",{chat_id:chatId,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}});
+    await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",target.session_id,"ok",{message_id:target.id,telegram_message_id:telegramMessageId});
+    return;
+  }
   const feedbackMatch = data.match(/^f\.([0-9a-z]+)\.([vciar])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
   if (feedbackMatch) {
     const [, id36, code, exp36, signature] = feedbackMatch;
@@ -2022,7 +2037,7 @@ async function handleTelegramWebsiteChatReply(update,env){const m=update.message
   await telegramAudit(env,update.update_id,"website_chat_reply_delete",m.from?.id,m.chat.id,"website_chat",target.session_id,removed.meta?.changes?"ok":"not_found",{message_id:target.id});
   return true;
  }
- const hit=String(m.reply_to_message.text||"").match(/\[noys-chat:([0-9a-z]+):([0-9a-z]+):([A-Za-z0-9_-]{22})\]/);if(!hit)return false;const [,id36,exp,sig]=hit,id=parseInt(id36,36),expires=parseInt(exp,36),payload="website-chat."+id36+"."+exp,expected=(await signAction(payload,env.COMMENTS_ACTION_SECRET)).slice(0,22);if(!Number.isSafeInteger(id)||id<1||expires<Math.floor(Date.now()/1000)||!safeEqual(sig,expected)){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"پیوند پاسخ گفت‌وگو نامعتبر یا منقضی شده است."});return true;}const s=await env.DB.prepare("SELECT id,name,status FROM website_chat_sessions WHERE id=?").bind(id).first(),reply=clean(m.text,2000);if(reply==="/cancel"){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"پاسخ‌گویی به گفت‌وگوی سایت لغو شد.",reply_to_message_id:m.message_id});return true;}if(!s||s.status!=="open"||!reply){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"گفت‌وگو بسته است یا متن پاسخ خالی است.",reply_to_message_id:m.message_id});return true;}const r=await env.DB.prepare("INSERT OR IGNORE INTO website_chat_messages(session_id,sender,body,created_at,telegram_update_id,telegram_message_id) VALUES(?,'admin',?,?,?,?)").bind(id,reply,Math.floor(Date.now()/1000),Number(update.update_id),Number(m.message_id)).run();await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:r.meta?.changes?"✅ پاسخ شما برای «"+s.name+"» در چت سایت ثبت شد. برای حذفش، روی همین پیام Reply بزن و /delete_chat_reply را بفرست.":"این پاسخ قبلاً ثبت شده یا ذخیره نشد.",reply_to_message_id:m.message_id});await telegramAudit(env,update.update_id,"website_chat_reply",m.from?.id,m.chat.id,"website_chat",id,"ok",{});return true;}
+ const hit=String(m.reply_to_message.text||"").match(/\[noys-chat:([0-9a-z]+):([0-9a-z]+):([A-Za-z0-9_-]{22})\]/);if(!hit)return false;const [,id36,exp,sig]=hit,id=parseInt(id36,36),expires=parseInt(exp,36),payload="website-chat."+id36+"."+exp,expected=(await signAction(payload,env.COMMENTS_ACTION_SECRET)).slice(0,22);if(!Number.isSafeInteger(id)||id<1||expires<Math.floor(Date.now()/1000)||!safeEqual(sig,expected)){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"پیوند پاسخ گفت‌وگو نامعتبر یا منقضی شده است."});return true;}const s=await env.DB.prepare("SELECT id,name,status FROM website_chat_sessions WHERE id=?").bind(id).first(),reply=clean(m.text,2000);if(reply==="/cancel"){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"پاسخ‌گویی به گفت‌وگوی سایت لغو شد.",reply_to_message_id:m.message_id});return true;}if(!s||s.status!=="open"||!reply){await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:"گفت‌وگو بسته است یا متن پاسخ خالی است.",reply_to_message_id:m.message_id});return true;}const r=await env.DB.prepare("INSERT OR IGNORE INTO website_chat_messages(session_id,sender,body,created_at,telegram_update_id,telegram_message_id) VALUES(?,'admin',?,?,?,?)").bind(id,reply,Math.floor(Date.now()/1000),Number(update.update_id),Number(m.message_id)).run();await telegramApi(env,"sendMessage",{chat_id:m.chat.id,text:r.meta?.changes?"✅ پاسخ شما برای «"+s.name+"» در چت سایت ثبت شد. از دکمه زیر می‌توانی همین پاسخ را از تاریخچه سایت حذف کنی.":"این پاسخ قبلاً ثبت شده یا ذخیره نشد.",reply_to_message_id:m.message_id,reply_markup:r.meta?.changes?{inline_keyboard:[[{text:"🗑 حذف این پاسخ از تاریخچه سایت",callback_data:"wc_del:"+Number(m.message_id)}]]}:undefined});await telegramAudit(env,update.update_id,"website_chat_reply",m.from?.id,m.chat.id,"website_chat",id,"ok",{});return true;}
 
 
 async function adminWebsiteChatApi(request,env,path){
