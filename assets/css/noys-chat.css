@@ -27,6 +27,9 @@ html[data-theme="dark"] #noys-chat-launcher{color:#f2f2f2}
 #noys-chat-panel *{box-sizing:border-box}
 .noys-chat-head{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;background:linear-gradient(120deg,#fff20020,#fff1);border-bottom:1px solid #fff2}
 .noys-chat-brand{font-weight:850;font-size:15px}
+#noys-chat-clear{margin-inline-start:auto;margin-inline-end:10px;padding:6px 9px;border:1px solid #ffffff26;border-radius:9px;background:#ffffff0b;color:#c9cdd5;font:11px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
+#noys-chat-clear:hover{border-color:#fff20080;color:#fff4a8}
+#noys-chat-clear:disabled{opacity:.5;cursor:wait}
 .noys-chat-sub{display:block;color:#a8adbb;font-size:11px;font-weight:400}
 #noys-chat-close{width:34px;height:34px;border:1px solid #fff2;border-radius:50%;background:#fff1;color:#fff;font-size:19px;cursor:pointer}
 .noys-chat-body{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
