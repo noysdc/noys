@@ -2038,7 +2038,9 @@ async function adminWebsiteChatApi(request,env,path){
   const now=Math.floor(Date.now()/1000);
   const result=await env.DB.prepare("INSERT INTO website_chat_messages(session_id,sender,body,created_at) VALUES(?,'admin',?,?)").bind(id,message,now).run();
   await env.DB.prepare("UPDATE website_chat_sessions SET last_seen_at=? WHERE id=?").bind(now,id).run();
-  return json({ok:true,message:{id:result.meta?.last_row_id,sender:"admin",body:message,created_at:now}});
+  let telegramNotified=false;
+  try{telegramNotified=!!(await telegramApi(env,"sendMessage",{chat_id:env.TELEGRAM_CHAT_ID,text:["↗️ پاسخ از پنل مدیریت NOYS","👤 مخاطب: "+session.name,"🆔 گفت‌وگو: #"+id,"","پاسخ ثبت‌شده:","",message].join("\n"),disable_web_page_preview:true}));}catch(error){console.error("NOYS website chat admin reply Telegram notice failed",String(error));}
+  return json({ok:true,telegram_notified:telegramNotified,message:{id:result.meta?.last_row_id,sender:"admin",body:message,created_at:now}});
  }
  if(path==="/admin/api/chat/sessions/delete"&&request.method==="POST"){
   if(!originIsValid(request))return json({error:"درخواست نامعتبر است."},403);
