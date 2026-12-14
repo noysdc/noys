@@ -1038,12 +1038,12 @@ function nextTelegramArticleSlot(afterEpoch) {
   const threshold = Math.max(0, Number(afterEpoch || 0));
   const first = Math.floor(threshold / 300) * 300 + 300;
   const firstDay = Math.floor((first + TELEGRAM_TEHRAN_OFFSET_SECONDS) / 86400);
-  // Articles are eligible on Sat/Mon/Wed from 18:00 to before 18:30 Tehran.
+  // Articles are eligible on Sat/Mon/Wed from 18:00 through 18:30 Tehran.
   for (let day = firstDay; day <= firstDay + 14; day++) {
     const windowStart = day * 86400 - TELEGRAM_TEHRAN_OFFSET_SECONDS + 18 * 3600;
     const candidate = Math.max(first, windowStart);
     const weekday = new Date(day * 86400 * 1000).getUTCDay(); // 1 = Mon, 3 = Wed, 6 = Sat
-    if ((weekday === 1 || weekday === 3 || weekday === 6) && candidate < windowStart + 1800) return candidate;
+    if ((weekday === 1 || weekday === 3 || weekday === 6) && candidate <= windowStart + 1800) return candidate;
   }
   return null;
 }
@@ -2665,8 +2665,8 @@ function isTelegramArticleScheduleWindow(date = new Date()) {
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   const hour = Number(values.hour);
   const minute = Number(values.minute);
-  // The 30-minute window covers six five-minute Cron checks from 18:00 through 18:25.
-  return isTelegramArticleScheduleDay(date) && hour === 18 && minute < 30;
+  // Include the 18:30 Cron tick so a missed 18:00 slot can still be recovered.
+  return isTelegramArticleScheduleDay(date) && hour === 18 && minute <= 30;
 }
 
 const TELEGRAM_MAX_ATTEMPTS = 5;
