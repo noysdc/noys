@@ -224,8 +224,12 @@ test("automatic articles wait for Tehran slots while podcast episodes remain imm
   assert.equal([...db.rows.values()].filter(row => row.entry_url === newArticle).length, 2);
   assert.ok([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "pending"));
 
-  await runScheduledAt(env, "2026-12-12T14:30:00Z"); // Saturday, 18:00 in Tehran.
-  assert.equal(calls.length, 5, "the oldest queued archive article takes the first eligible slot");
+  await runScheduledAt(env, "2026-12-12T15:05:00Z"); // Saturday, 18:35 in Tehran: outside the publishing window.
+  assert.equal(calls.length, 3, "missed articles must remain queued outside the 18:00–18:30 window");
+  assert.ok([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "pending"));
+
+  await runScheduledAt(env, "2026-12-14T14:30:00Z"); // Monday, 18:00 in Tehran.
+  assert.equal(calls.length, 5, "the oldest queued article is recovered at the next eligible publishing window");
   assert.equal(calls.filter(call => JSON.stringify(call.payload).includes(newArticle)).length, 2);
   assert.equal([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "sent"), true);
 });
