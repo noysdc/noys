@@ -30,8 +30,10 @@ test("Telegram admin can delete one Telegram-originated website chat reply witho
 
 test("Telegram website chat reply confirmation offers an inline delete button",()=>{
  assert.ok(worker.includes('text:"🗑 حذف این پاسخ از تاریخچه سایت"'));
- assert.ok(worker.includes('callback_data:"wc_del:"+Number(m.message_id)'));
+ assert.ok(worker.includes('callback_data:"wc_del_id:"+Number(r.meta?.last_row_id)'));
  assert.ok(worker.includes('data.match(/^wc_del:(\\d+)$/)'));
+ assert.ok(worker.includes('data.match(/^wc_del_id:(\\d+)$/)'));
+ assert.ok(worker.includes("WHERE id=? AND sender='admin'"));
  assert.ok(worker.includes('DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender=\'admin\''));
  assert.ok(worker.includes('editMessageReplyMarkup'));
 });
