@@ -390,3 +390,32 @@ test("manual Telegram publish command sends one selected article immediately whe
   );
   assert.equal(calls.filter(call => call.payload.chat_id !== 12345).length, 2, "manual command must not duplicate a sent article");
 });
+
+
+test("automatic article publishing catches up after a missed Tehran slot", async () => {
+  const db = makeDb();
+  const oldArticle = "https://noysdc.ir/catchup-old/";
+  const newArticle = "https://noysdc.ir/catchup-new/";
+  let xml = feed([entry(oldArticle, "قدیمی", "article", "خلاصه")]);
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    calls.push({ method: String(url).split("/").pop(), payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 });
+  };
+  const env = {
+    DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "true",
+    TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890"
+  };
+
+  await runScheduledAt(env, "2026-12-08T14:30:00Z");
+  xml = feed([entry(newArticle, "مقاله عقب‌افتاده", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه")]);
+  await runScheduledAt(env, "2026-12-08T14:35:00Z");
+  assert.equal(calls.length, 0, "new article must wait for its first scheduled slot");
+
+  // Saturday 18:30 Tehran: recover the missed 18:00 slot on the next Cron run.
+  await runScheduledAt(env, "2026-12-12T15:00:00Z");
+  assert.equal(calls.length, 2, "one overdue article is sent to each configured destination");
+  assert.ok(calls.every(call => call.payload.text.includes(newArticle)));
+  assert.ok([...db.rows.values()].filter(row => row.entry_url === newArticle).every(row => row.status === "sent"));
+});
