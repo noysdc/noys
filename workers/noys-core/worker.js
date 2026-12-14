@@ -1077,24 +1077,42 @@ async function adminTelegramQueue(request, env) {
         });
         if (!response.ok) throw new Error("فید سایت در دسترس نیست (HTTP " + response.status + ").");
         const feed = parseTelegramFeed(await response.text(), { metadataOnly: true });
-        for (const destination of destinations) {
-          const [rows, sentArticleRows] = await Promise.all([
-            env.DB.prepare("SELECT entry_key,status,updated_at FROM telegram_publications WHERE destination_id=? ORDER BY updated_at DESC LIMIT 500").bind(destination.id).all(),
-            env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all()
-          ]);
-          const known = new Map((rows.results || []).map(row => [row.entry_key, row]));
-          // An empty destination ledger means the next run will establish its baseline, not publish the archive.
-          if (!known.size) continue;
+        const destinationIds = destinations.map(destination => destination.id);
+        const placeholders = destinationIds.map(() => "?").join(",");
+        const [ledgerRows, sentArticleRows] = await Promise.all([
+          env.DB.prepare(`SELECT destination_id,entry_key,status,updated_at FROM telegram_publications WHERE destination_id IN (${placeholders}) ORDER BY updated_at DESC LIMIT 1000`).bind(...destinationIds).all(),
+          env.DB.prepare(`SELECT destination_id,entry_key,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders}) AND entry_kind='article' AND status='sent'`).bind(...destinationIds).all()
+        ]);
+        const knownByDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
+        for (const row of ledgerRows.results || []) {
+          knownByDestination.get(row.destination_id)?.set(row.entry_key, row);
+        }
+        // Do not forecast until every configured destination has an initialized ledger.
+        if (destinations.every(destination => knownByDestination.get(destination.id).size > 0)) {
+          const sentByEntry = new Map();
+          for (const row of sentArticleRows.results || []) {
+            const sentAt = Number(row.sent_at || 0);
+            if (sentAt && !sentByEntry.has(row.entry_key)) sentByEntry.set(row.entry_key, sentAt);
+          }
           let cursor = now;
           let forecastDay = telegramPreviewTehranDate(now);
-          let forecastDayCount = (sentArticleRows.results || []).filter(row => telegramPreviewTehranDate(Number(row.sent_at || 0)) === forecastDay).length;
+          let forecastDayCount = [...sentByEntry.values()].filter(sentAt => telegramPreviewTehranDate(sentAt) === forecastDay).length;
           const articles = feed.filter(item => item.kind === "article" && !isTelegramAutoExcludedArticle(item)).slice().reverse();
           for (const item of articles) {
-            const row = known.get(item.key);
-            if (row && (row.status === "sent" || row.status === "baseline")) continue;
-            const inProgress = row && row.status === "sending" && Number(row.updated_at || 0) > now - 900;
+            const destinationRows = destinations.map(destination => ({
+              destination,
+              row: knownByDestination.get(destination.id).get(item.key)
+            }));
+            const statuses = destinationRows.map(({ row }) => row?.status || "pending");
+            if (statuses.every(status => status === "sent" || status === "baseline")) continue;
+            const inProgress = destinationRows.some(({ row }) => row?.status === "sending" && Number(row.updated_at || 0) > now - 900);
             if (inProgress) {
-              upcoming.push({ title: item.title, url: item.url, destination_type: destination.type, status: "sending", scheduled_at: null, forecast: true });
+              upcoming.push({
+                title: item.title, url: item.url,
+                destination_type: destinations.length > 1 ? "both" : destinations[0].type,
+                destination_statuses: destinationRows.map(({ destination, row }) => ({ type: destination.type, status: row?.status || "pending" })),
+                status: "sending", scheduled_at: null, forecast: true
+              });
               continue;
             }
             let scheduledAt = nextTelegramArticleSlot(cursor);
@@ -1103,7 +1121,7 @@ async function adminTelegramQueue(request, env) {
               if (scheduledDay === forecastDay && forecastDayCount >= 2) {
                 const endOfDailyWindow = Math.floor(Date.parse(forecastDay + "T18:29:59+03:30") / 1000);
                 scheduledAt = nextTelegramArticleSlot(endOfDailyWindow);
-                scheduledDay = telegramPreviewTehranDate(scheduledAt);
+                scheduledDay = scheduledAt ? telegramPreviewTehranDate(scheduledAt) : forecastDay;
               }
               if (scheduledDay !== forecastDay) {
                 forecastDay = scheduledDay;
@@ -1112,11 +1130,14 @@ async function adminTelegramQueue(request, env) {
               forecastDayCount++;
               cursor = scheduledAt;
             }
+            const anySent = statuses.includes("sent");
+            const status = anySent ? "partial" : statuses.includes("failed") ? "failed" : "pending";
             upcoming.push({
               title: item.title,
               url: item.url,
-              destination_type: destination.type,
-              status: row?.status || "pending",
+              destination_type: destinations.length > 1 ? "both" : destinations[0].type,
+              destination_statuses: destinationRows.map(({ destination, row }) => ({ type: destination.type, status: row?.status || "pending" })),
+              status,
               scheduled_at: scheduledAt,
               forecast: true
             });
