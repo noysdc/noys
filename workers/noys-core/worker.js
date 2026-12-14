@@ -1092,7 +1092,7 @@ async function adminTelegramQueue(request, env) {
           const sentByEntry = new Map();
           for (const row of sentArticleRows.results || []) {
             const sentAt = Number(row.sent_at || 0);
-            if (sentAt && !sentByEntry.has(row.entry_key)) sentByEntry.set(row.entry_key, sentAt);
+            if (sentAt) sentByEntry.set(row.entry_key, Math.max(sentAt, sentByEntry.get(row.entry_key) || 0));
           }
           let cursor = now;
           let forecastDay = telegramPreviewTehranDate(now);
