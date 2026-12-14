@@ -1057,14 +1057,16 @@ async function adminTelegramQueue(request, env) {
         if (!response.ok) throw new Error("فید سایت در دسترس نیست (HTTP " + response.status + ").");
         const feed = parseTelegramFeed(await response.text());
         for (const destination of destinations) {
-          const [rows, lastSent] = await Promise.all([
+          const [rows, sentArticleRows] = await Promise.all([
             env.DB.prepare("SELECT entry_key,status,updated_at FROM telegram_publications WHERE destination_id=? ORDER BY updated_at DESC LIMIT 500").bind(destination.id).all(),
-            env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first()
+            env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all()
           ]);
           const known = new Map((rows.results || []).map(row => [row.entry_key, row]));
           // An empty destination ledger means the next run will establish its baseline, not publish the archive.
           if (!known.size) continue;
-          let cursor = Number(lastSent?.latest || 0);
+          let cursor = now;
+          let forecastDay = telegramTehranDate(now);
+          let forecastDayCount = (sentArticleRows.results || []).filter(row => telegramTehranDate(Number(row.sent_at || 0)) === forecastDay).length;
           const articles = feed.filter(item => item.kind === "article").slice().reverse();
           for (const item of articles) {
             const row = known.get(item.key);
@@ -1074,7 +1076,21 @@ async function adminTelegramQueue(request, env) {
               upcoming.push({ title: item.title, url: item.url, destination_type: destination.type, status: "sending", scheduled_at: null, forecast: true });
               continue;
             }
-            const scheduledAt = nextTelegramArticleSlot(now, cursor);
+            let scheduledAt = nextTelegramArticleSlot(cursor);
+            if (scheduledAt) {
+              let scheduledDay = telegramTehranDate(scheduledAt);
+              if (scheduledDay === forecastDay && forecastDayCount >= 2) {
+                const endOfDailyWindow = Math.floor(Date.parse(forecastDay + "T18:29:59+03:30") / 1000);
+                scheduledAt = nextTelegramArticleSlot(endOfDailyWindow);
+                scheduledDay = telegramTehranDate(scheduledAt);
+              }
+              if (scheduledDay !== forecastDay) {
+                forecastDay = scheduledDay;
+                forecastDayCount = 0;
+              }
+              forecastDayCount++;
+              cursor = scheduledAt;
+            }
             upcoming.push({
               title: item.title,
               url: item.url,
@@ -1083,7 +1099,6 @@ async function adminTelegramQueue(request, env) {
               scheduled_at: scheduledAt,
               forecast: true
             });
-            if (scheduledAt) cursor = scheduledAt;
           }
         }
       } catch (error) {
