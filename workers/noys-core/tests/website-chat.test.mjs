@@ -62,3 +62,15 @@ test("visitor chat keeps the full-history deletion control",()=>{
  assert.ok(widget.includes("'حذف تاریخچه'"));
  assert.ok(widget.includes("api('/session',{method:'DELETE'})"));
 });
+
+
+test("admin chat dashboard is exposed outside the comments module and refresh reconciles deleted messages",()=>{
+ assert.ok(worker.includes("handleCommentsRequest.websiteChatAdminDashboard = websiteChatAdminDashboard"));
+ assert.ok(worker.includes("handleCommentsRequest.websiteChatAdminDashboard()"));
+ assert.ok(worker.includes("function drawMessages(messages,reset){const atBottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<48;thread.replaceChildren();lastMessage=0;"));
+});
+test("Telegram text deletion accepts both the original reply and the bot confirmation reference",()=>{
+ assert.ok(worker.includes("[noys-chat-reply:"));
+ assert.ok(worker.includes("confirmationRef?await env.DB.prepare"));
+ assert.ok(worker.includes("telegram_message_id=?"));
+});
