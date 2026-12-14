@@ -62,17 +62,14 @@ html[data-theme="dark"] #noys-chat-launcher{color:#f2f2f2}
 .noys-chat-message-delete:disabled{opacity:.5;cursor:wait}
 
 
-/* iOS Safari: prevent automatic focus zoom in chat fields on mobile.
-   Keep pinch-to-zoom available; this only normalizes text size and tap handling. */
-@media (max-width: 768px) {
-  .noys-chat-form input,
-  .noys-chat-form textarea,
-  .noys-chat-form button {
-    font-size: 16px !important;
-  }
-  #noys-chat-launcher,
-  #noys-chat-panel button,
-  #noys-chat-panel a {
-    touch-action: manipulation;
+/* iOS WebKit: prevent Safari's automatic focus zoom in the chat name/message fields.
+   The launcher focuses the name field when the chat opens. Android and other engines
+   keep their existing styles; user pinch-to-zoom remains available. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 768px) {
+    .noys-chat-form input,
+    .noys-chat-form textarea {
+      font-size: 16px !important;
+    }
   }
 }
