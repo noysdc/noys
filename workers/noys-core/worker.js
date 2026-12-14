@@ -2773,7 +2773,7 @@ async function runTelegramPublisher(env, options = {}) {
   for (const destination of destinations) {
     const forceResend = forceResendDestinations.includes(destination.type);
     const result = resultByDestination.get(destination.id);
-    const todayTehran = telegramTehranDate(now);    for (const item of entries) {
+    for (const item of entries) {
       if (!manual && isTelegramAutoExcludedArticle(item)) {
         await env.DB.prepare("UPDATE telegram_publications SET status='baseline',last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=? AND status IN ('pending','failed')")
           .bind(now, destination.id, item.key).run();
