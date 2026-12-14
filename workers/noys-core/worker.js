@@ -1748,8 +1748,8 @@ async function handleTelegramCommand(update, env) {
         webhookOk?"🟢 webhook متصل است":"🔴 نشانی webhook تأیید نشد",
         webhook?"صف به‌روزرسانی تلگرام: "+telegramNumber(webhook.pending_update_count):"⚠️ وضعیت webhook دریافت نشد",
         env.TELEGRAM_AUTO_PUBLISH==="true"?"🟢 انتشار خودکار فعال است":"🟠 انتشار خودکار غیرفعال است",
-        env.TELEGRAM_CHANNEL_ID?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
-        env.TELEGRAM_GROUP_ID?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
+        normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID)?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
+        normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
         ...(await Promise.all([
           normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
           normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
@@ -1926,7 +1926,7 @@ async function handleTelegramReply(update, env) {
 }
 async function moderateTelegramGroupMessage(update, env) {
   const message = update.message;
-  if (!message || !env.TELEGRAM_GROUP_ID || normalizeTelegramDestinationId(message.chat?.id) !== normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
+  if (!message || !normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || normalizeTelegramDestinationId(message.chat?.id) !== normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
   const actorId = String(message.from?.id || "");
   const ownerId = String(env.TELEGRAM_ADMIN_USER_ID || "");
   const body = String(message.text || message.caption || "").trim();
