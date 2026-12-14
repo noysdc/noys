@@ -1017,11 +1017,18 @@ function systemHealthDashboard() {
   return adminSectionPage("سلامت سرویس‌ها", "بررسی فقط‌خواندنی Worker، دیتابیس، webhook و دسترسی ربات", content, script);
 }
 
-function nextTelegramArticleSlot(afterEpoch, lastSentAt = 0) {
-  const threshold = Math.max(Number(afterEpoch || 0), Number(lastSentAt || 0) + 86400);
-  let candidate = Math.ceil(threshold / 900) * 900;
-  // Article forecast slots are Sat/Mon/Wed 18:00–18:15 Tehran; Cron checks more frequently.
-  for (let attempt = 0; attempt < 14 * 24 * 4; attempt++, candidate += 900) {
+function telegramTehranDate(epochSeconds = Math.floor(Date.now() / 1000)) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(Number(epochSeconds) * 1000));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+function nextTelegramArticleSlot(afterEpoch) {
+  const threshold = Math.max(0, Number(afterEpoch || 0));
+  let candidate = Math.ceil(threshold / 300) * 300;
+  // Articles are eligible on Sat/Mon/Wed from 18:00 Tehran; two may be sent per eligible day.
+  for (let attempt = 0; attempt < 14 * 24 * 12; attempt++, candidate += 300) {
     if (isTelegramArticleScheduleWindow(new Date(candidate * 1000))) return candidate;
   }
   return null;
@@ -2582,21 +2589,24 @@ async function sendTelegramPublication(env,dest,item){
  if(!message.ok)throw new Error("sendMessage: "+message.error);
  return {method:"sendMessage"};
 }
+function isTelegramArticleScheduleDay(date = new Date()) {
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran", weekday: "short"
+  }).format(date);
+  return new Set(["Sat", "Mon", "Wed"]).has(weekday);
+}
 function isTelegramArticleScheduleWindow(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Tehran",
-    weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23"
   }).formatToParts(date);
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  const allowedDays = new Set(["Sat", "Mon", "Wed"]);
   const hour = Number(values.hour);
   const minute = Number(values.minute);
-  // The 30-minute window covers the 18:00 and 18:15 Cron checks,
-  // allowing one automatic retry without delaying podcasts.
-  return allowedDays.has(values.weekday) && hour === 18 && minute < 30;
+  // The 30-minute window covers six five-minute Cron checks from 18:00 through 18:25.
+  return isTelegramArticleScheduleDay(date) && hour === 18 && minute < 30;
 }
 
 const TELEGRAM_MAX_ATTEMPTS = 5;
@@ -2673,7 +2683,9 @@ async function runTelegramPublisher(env, options = {}) {
       // Existing articles are deliberately queued on first initialization; podcasts remain baseline until explicitly selected.
     }
 
-    let lastArticleSentAt = Number((await env.DB.prepare("SELECT MAX(sent_at) AS latest FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).first())?.latest || 0);
+    const sentArticleRows = await env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all();
+    const todayTehran = telegramTehranDate(now);
+    let articleSentToday = (sentArticleRows.results || []).filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran).length;
     const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
       .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
 
@@ -2692,10 +2704,6 @@ async function runTelegramPublisher(env, options = {}) {
           .bind(item.kind, destination.id, item.key).run();
         row.entry_kind = item.kind;
       }
-      if (row.status === "sent" && item.kind === "article") {
-        lastArticleSentAt = Math.max(lastArticleSentAt, Number(row.sent_at || 0));
-      }
-
       if (row.status === "sent" && item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
         try {
           await sendTelegramPoll(env, destination.id, item);
@@ -2725,16 +2733,15 @@ async function runTelegramPublisher(env, options = {}) {
         // Keep the normal Tehran schedule, but recover a missed slot on the next Cron run.
         // A newly discovered item is never treated as overdue before its first eligible slot.
         const firstDueSlot = nextTelegramArticleSlot(
-          Math.max(0, Number(row.created_at || now) - 1),
-          lastArticleSentAt
+          Math.max(0, Number(row.created_at || now) - 1)
         );
-        const missedSlot = Number.isFinite(firstDueSlot) && firstDueSlot <= now;
+        const missedSlot = Number.isFinite(firstDueSlot) && firstDueSlot <= now && isTelegramArticleScheduleDay();
         if (!isTelegramArticleScheduleWindow() && !missedSlot) {
         summary.deferred++; result.deferred++;
         continue;
         }
       }
-      if (!manual && item.kind === "article" && lastArticleSentAt > now - 86400) {
+      if (!manual && item.kind === "article" && articleSentToday >= 2) {
         summary.deferred++; result.deferred++;
         continue;
       }
@@ -2764,7 +2771,7 @@ async function runTelegramPublisher(env, options = {}) {
         await sendTelegramPublication(env, destination, item);
         await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=? AND status='sending' AND updated_at=?")
           .bind(now, now, item.kind, destination.id, item.key, now).run();
-        if (item.kind === "article") lastArticleSentAt = now;
+        if (item.kind === "article") articleSentToday++;
 
         if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
           try {
