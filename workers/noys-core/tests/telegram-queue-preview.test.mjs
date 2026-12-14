@@ -42,7 +42,7 @@ test("metadata-only feed parsing keeps the publisher's keys, URLs and kinds", ()
 
 test("Telegram destination IDs are trimmed before they can split the D1 ledger", () => {
   const start = worker.indexOf("function normalizeTelegramDestinationId");
-  const end = worker.indexOf("\\n}", start) + 2;
+  const end = worker.indexOf("\n}", start) + 2;
   assert.ok(start >= 0 && end > start);
   const normalize = vm.runInNewContext(worker.slice(start, end) + ";normalizeTelegramDestinationId");
   assert.equal(normalize(" -1005754922105"), "-1005754922105");
@@ -52,7 +52,7 @@ test("Telegram destination IDs are trimmed before they can split the D1 ledger",
 
 test("Telegram queue preview builds one shared forecast from all configured destination ledgers", () => {
   const start = worker.indexOf("async function adminTelegramQueue");
-  const end = worker.indexOf("\\nasync function ", start + 10);
+  const end = worker.indexOf("\nasync function ", start + 10);
   const source = worker.slice(start, end > start ? end : undefined);
   assert.match(source, /WHERE destination_id IN \\(\$\\{placeholders\\}\\)/);
   assert.match(source, /destination_type: destinations\\.length > 1 \? "both"/);
