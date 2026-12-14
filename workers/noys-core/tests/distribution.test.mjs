@@ -251,13 +251,13 @@ test("distribution dashboard keeps manual publishing explicit and exposes all si
   assert.match(page.content, /خبرنامه/);
   assert.match(page.content, /محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد/);
   assert.match(page.script, /admin\/api\/distribution\/queue/);
-  assert.match(page.script, /صف توزیع به‌روزرسانی شد/);
+  assert.match(page.script, /صف انتشار به‌روزرسانی شد/);
   assert.match(page.script, /خطا در دریافت محتوای منتشرشده/);
 });
 
 test("distribution dashboard merges Telegram automatic forecasts into the unified queue without presenting them as confirmed", () => {
   const page = distributionDashboard();
-  assert.match(page.content, /صف یکپارچه توزیع/);
+  assert.match(page.content, /صف یکپارچه انتشار/);
   assert.match(page.script, /telegramUpcoming=\[\]/);
   assert.match(page.script, /for\(const item of telegramUpcoming\)/);
   assert.match(page.script, /پیش‌بینی‌شده · غیرقطعی/);

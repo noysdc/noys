@@ -108,7 +108,7 @@ test("unified publication calendar is routed, linked from admin, and reads both 
   assert.ok(source.includes("/admin/api/telegram/queue"));
   assert.ok(source.includes("/admin/api/distribution/queue"));
   assert.ok(source.includes("پیش‌بینی انتشار خودکار تلگرام"));
-  assert.ok(source.includes("زمان‌بندی‌های ثبت‌شده در صف توزیع"));
+  assert.ok(source.includes("زمان‌بندی‌های ثبت‌شده در صف انتشار"));
   assert.ok(source.includes("مواردی که هنوز زمان ندارند"));
 });
 

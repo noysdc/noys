@@ -52,7 +52,7 @@ async function distributionDraft(item, platform, env) {
       const detail = String(error?.message || error || "خطای نامشخص").replace(/[\r\n\t]+/g, " ").slice(0, 220);
       return [
         "پیش‌نویس هوشمند Threads هنوز آماده نشده است.",
-        "برای ساخت متن، این محتوا را در پنل توزیع انتخاب کن و «تولید متن مقصد» را بزن.",
+        "برای ساخت متن، این محتوا را در صف انتشار انتخاب کن و «تولید متن مقصد» را بزن.",
         "علت: " + detail,
         "منبع: " + item.url
       ].join("\n\n");
@@ -167,7 +167,7 @@ export async function handleDistributionApi(request, env, path) {
       const result = await env.DB.prepare("SELECT id,source_kind,source_url,source_title,platform,status,content_text,scheduled_at,published_url,metrics_json,created_at,updated_at FROM distribution_queue ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'scheduled' THEN 2 WHEN 'copied' THEN 3 WHEN 'failed' THEN 4 ELSE 5 END, COALESCE(scheduled_at,updated_at) ASC LIMIT 150").all();
       return json({ ok: true, items: result.results || [], updated_at: Math.floor(Date.now() / 1000) });
     } catch (error) {
-      return json({ error: "جدول صف توزیع آماده نیست؛ migration شماره ۰۰۱۱ باید اجرا شود." }, 503);
+      return json({ error: "جدول صف انتشار آماده نیست؛ migration شماره ۰۰۱۱ باید اجرا شود." }, 503);
     }
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -262,7 +262,7 @@ export function distributionDashboard() {
 .dist-row-actions .btn{font-size:11px;padding:5px 8px;min-height:34px}
 @media(max-width:760px){.dist-layout{grid-template-columns:1fr}.dist-list{max-height:260px}.dist-toolbar{grid-template-columns:1fr}.dist-work textarea{min-height:150px}.dist-actions>*{flex:1 1 100%}.dist-actions .btn{width:100%;justify-content:center}.dist-table-wrap{max-width:100%}}
 </style>
-<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف توزیع…</div><div class="notice" id="dist-source-status">در حال بررسی فهرست محتوای ورودی و زمان آخرین کشف…</div>
+<div class="notice" id="dist-notice">در حال بارگذاری فهرست محتوا و صف انتشار…</div><div class="notice" id="dist-source-status">در حال بررسی فهرست محتوای ورودی و زمان آخرین کشف…</div>
 <section class="grid" id="dist-metrics">
  <article class="card"><div class="metric-top">کل موارد صف</div><div class="metric" id="dist-total">—</div></article>
  <article class="card"><div class="metric-top">در انتظار تأیید</div><div class="metric" id="dist-pending">—</div></article>
@@ -287,14 +287,14 @@ export function distributionDashboard() {
     <button class="btn" id="dist-generate" type="button" disabled>تولید متن مقصد</button>
     <button class="btn" id="dist-substack" type="button" disabled>ساخت پیش‌نویس Substack</button>
     <button class="btn" id="dist-copy" type="button" disabled>کپی متن</button>
-    <button class="btn primary" id="dist-save" type="button" disabled>ذخیره در صف توزیع</button>
+    <button class="btn primary" id="dist-save" type="button" disabled>ذخیره در صف انتشار</button>
    </div>
    <div class="dist-status" id="dist-work-status" role="status">محتوای تازه به‌صورت خودکار در صف انتظار تأیید قرار می‌گیرد؛ انتشار شبکه‌های اجتماعی همچنان دستی است و زمان‌بندی فقط یادآور است.</div>
   </div>
  </div>
 </section>
 <section class="section card">
- <div class="section-head"><div><h2>صف یکپارچه توزیع</h2><span class="sub">برای مشاهده برنامه زمانی همه مقصدها، تقویم انتشار را باز کن.</span></div><div class="dist-actions"><a class="btn" href="/admin/calendar/">تقویم انتشار</a><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div></div>
+ <div class="section-head"><div><h2>صف یکپارچه انتشار</h2><span class="sub">برای مشاهده برنامه زمانی همه مقصدها، تقویم انتشار را باز کن.</span></div><div class="dist-actions"><a class="btn" href="/admin/calendar/">تقویم انتشار</a><button class="btn" id="dist-refresh" type="button">به‌روزرسانی</button></div></div>
  <div class="dist-table-wrap"><table><thead><tr><th>محتوا</th><th>مقصد</th><th>وضعیت</th><th>تاریخ و ساعت انتشار</th><th>لینک انتشار</th><th>آمار</th><th>اقدامات</th></tr></thead><tbody id="dist-rows"><tr><td colspan="6">در انتظار داده…</td></tr></tbody></table></div>
 </section>
 <section class="section card">
@@ -356,7 +356,7 @@ export function distributionDashboard() {
  async function save(){
   if(!selected)return;
   const platform=$("dist-platform").value;
-  try{await req("/admin/api/distribution/queue",{method:"POST",body:JSON.stringify({kind:selected.kind,url:selected.url,platform,content_text:$("dist-text").value,scheduled_at:toEpoch($("dist-schedule").value)})});$("dist-work-status").textContent="در صف توزیع ذخیره شد؛ برای انتشار، مرحله تأیید را انجام بده.";await loadQueue()}
+  try{await req("/admin/api/distribution/queue",{method:"POST",body:JSON.stringify({kind:selected.kind,url:selected.url,platform,content_text:$("dist-text").value,scheduled_at:toEpoch($("dist-schedule").value)})});$("dist-work-status").textContent="در صف انتشار ذخیره شد؛ برای انتشار، مرحله تأیید را انجام بده.";await loadQueue()}
   catch(error){$("dist-work-status").textContent="ذخیره در صف ناموفق بود: "+error.message}
  }
  async function updateItem(item,status){
@@ -367,7 +367,7 @@ export function distributionDashboard() {
   try{await req("/admin/api/distribution/update",{method:"POST",body:JSON.stringify({id:item.id,status,published_url,scheduled_at})});await loadQueue()}
   catch(error){$("dist-work-status").textContent="به‌روزرسانی صف ناموفق بود: "+error.message}
  }
- async function deleteItem(item){if(!confirm("این مورد از صف توزیع حذف شود؟"))return;try{await req("/admin/api/distribution/delete",{method:"POST",body:JSON.stringify({id:item.id})});await loadQueue()}catch(error){$("dist-work-status").textContent=error.message}}
+ async function deleteItem(item){if(!confirm("این مورد از صف انتشار حذف شود؟"))return;try{await req("/admin/api/distribution/delete",{method:"POST",body:JSON.stringify({id:item.id})});await loadQueue()}catch(error){$("dist-work-status").textContent=error.message}}
  async function recordMetrics(item){
   const current=(()=>{try{return JSON.parse(item.metrics_json||"{}")}catch(_){return {}}})();
   const ask=(label,key)=>prompt(label,String(current[key]??""));
@@ -382,7 +382,7 @@ export function distributionDashboard() {
   const body=$("dist-rows");body.replaceChildren();
   const counts={pending:0,scheduled:0,published:0};for(const item of items){if(item.status==="pending")counts.pending++;if(["pending","approved","copied","scheduled"].includes(item.status)&&Number(item.scheduled_at)>0)counts.scheduled++;if(item.status==="published")counts.published++}
   $("dist-total").textContent=number(items.length);$("dist-pending").textContent=number(counts.pending);$("dist-scheduled").textContent=number(counts.scheduled);$("dist-published").textContent=number(counts.published);
-  if(!items.length&&!telegramUpcoming.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف توزیع و پیش‌بینی خودکار تلگرام هنوز موردی برای نمایش ندارند.";row.appendChild(cell);body.appendChild(row);return}
+  if(!items.length&&!telegramUpcoming.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=7;cell.textContent="صف انتشار و پیش‌بینی خودکار تلگرام هنوز موردی برای نمایش ندارند.";row.appendChild(cell);body.appendChild(row);return}
   for(const item of items){
    const row=document.createElement("tr");
    const values=[item.source_title,labels[item.platform]||item.platform,statuses[item.status]||item.status,item.scheduled_at?new Date(item.scheduled_at*1000).toLocaleString("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",dateStyle:"medium",timeStyle:"short"}):"—",item.published_url||"—"];
@@ -424,7 +424,7 @@ export function distributionDashboard() {
    else box.textContent="منبع: social-content.json · "+counts+" · آخرین بررسی: "+(s.updated_at?new Date(s.updated_at*1000).toLocaleString("fa-IR"):"نامشخص")+" · "+number(s.auto_queued_items)+" مورد تازه به‌طور خودکار وارد صف شده‌اند.";
   }catch(error){box.textContent="بررسی فهرست محتوای ورودی ناموفق بود: "+error.message}
  }
- async function loadQueue(){try{const data=await req("/admin/api/distribution/queue");items=data.items||[];renderQueue();$("dist-notice").textContent="صف توزیع به‌روزرسانی شد · "+number(items.length)+" مورد · "+new Date().toLocaleTimeString("fa-IR")}catch(error){$("dist-notice").textContent="خطا در دریافت صف توزیع: "+error.message}}
+ async function loadQueue(){try{const data=await req("/admin/api/distribution/queue");items=data.items||[];renderQueue();$("dist-notice").textContent="صف انتشار به‌روزرسانی شد · "+number(items.length)+" مورد · "+new Date().toLocaleTimeString("fa-IR")}catch(error){$("dist-notice").textContent="خطا در دریافت صف انتشار: "+error.message}}
  async function loadTelegram(){
   telegramUpcoming=[];
   try{const data=await req("/admin/api/telegram/queue"),body=$("dist-telegram");telegramUpcoming=data.upcoming||[];renderQueue();body.replaceChildren();const rows=(data.items||[]).slice(0,100);
