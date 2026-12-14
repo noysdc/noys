@@ -8,12 +8,12 @@ const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleS
 await import("data:text/javascript;base64," + Buffer.from(moduleSource).toString("base64"));
 const worker = globalThis.__noysTestWorker;
 const nextTelegramArticleSlot = globalThis.__noysTestNextTelegramArticleSlot;
-test("Telegram article schedule forecast follows the configured Tehran windows and 24-hour spacing", () => {
+test("Telegram article schedule forecast allows two slots on each eligible Tehran day", () => {
   const afterTuesday = Math.floor(Date.parse("2026-12-08T14:00:00Z") / 1000);
-  const first = nextTelegramArticleSlot(afterTuesday, 0);
+  const first = nextTelegramArticleSlot(afterTuesday);
   assert.equal(new Date(first * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "next slot should be Wednesday 18:00 Tehran");
-  const second = nextTelegramArticleSlot(first, first);
-  assert.equal(new Date(second * 1000).toISOString(), "2026-12-12T14:30:00.000Z", "next article must wait at least 24 hours and the next allowed Saturday window");
+  const second = nextTelegramArticleSlot(first);
+  assert.equal(new Date(second * 1000).toISOString(), "2026-12-09T14:35:00.000Z", "second daily slot should remain on Wednesday");
 });
 
 
@@ -36,6 +36,12 @@ function makeDb() {
           }
           if (sql.includes("SELECT status,attempts,updated_at")) return rows.get(key(values[0], values[1])) || null;
           return null;
+        },
+        async all() {
+          if (sql.includes("SELECT sent_at FROM telegram_publications")) {
+            return { results: [...rows.values()].filter(row => row.destination_id === values[0] && row.entry_kind === "article" && row.status === "sent").map(row => ({ sent_at: row.sent_at })) };
+          }
+          return { results: [] };
         },
         async run() {
           if (sql.startsWith("INSERT OR IGNORE INTO telegram_publications")) {
@@ -146,11 +152,12 @@ test("baseline, channel/group publishing and deduplication", async () => {
   assert.equal([...db.rows.values()].filter(row => row.status === "sent").length, 2);
 });
 
-test("automatic articles are limited to one per 24 hours while new episodes publish immediately", async () => {
+test("automatic publishing sends at most two articles per eligible Tehran day while new episodes publish immediately", async () => {
   const db = makeDb();
   const oldArticle = "https://noysdc.ir/archive-article/";
   const firstArticle = "https://noysdc.ir/first-new-article/";
   const secondArticle = "https://noysdc.ir/second-new-article/";
+  const thirdArticle = "https://noysdc.ir/third-new-article/";
   const oldEpisode = "https://noysdc.ir/archive-episode/";
   const newEpisode = "https://noysdc.ir/new-episode/";
   let xml = feed([entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
@@ -168,14 +175,17 @@ test("automatic articles are limited to one per 24 hours while new episodes publ
   assert.ok([...db.rows.values()].filter(row => row.entry_url === oldEpisode).every(row => row.status === "baseline"));
   xml = feed([entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
-  assert.equal(calls.length, 2, "a newly discovered article is sent at the first eligible slot");
-  xml = feed([entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"), entry(secondArticle, "مقاله دوم", "article", "خلاصه"), entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
+  assert.equal(calls.length, 2, "the first new article is sent to both destinations");
+  xml = feed([entry(newEpisode, "اپیزود تازه", "podcast", "خلاصه"), entry(thirdArticle, "مقاله سوم", "article", "خلاصه"), entry(secondArticle, "مقاله دوم", "article", "خلاصه"), entry(firstArticle, "مقاله اول", "article", "خلاصه"), entry(oldArticle, "قدیمی", "article", "خلاصه"), entry(oldEpisode, "اپیزود قدیمی", "podcast", "خلاصه")]);
   await runScheduledAt(env, "2026-12-12T14:30:00Z");
-  assert.equal(calls.length, 5, "the new episode bypasses the article interval and gets one group poll");
+  assert.equal(calls.length, 7, "the second article is sent to both destinations and the episode is announced with a group poll");
   assert.equal(calls.filter(call => call.method === "sendPoll").length, 1);
-  const deferredRows = [...db.rows.values()].filter(row => row.entry_url === secondArticle);
+  const secondRows = [...db.rows.values()].filter(row => row.entry_url === secondArticle);
+  assert.equal(secondRows.length, 2);
+  assert.ok(secondRows.every(row => row.status === "sent"), "the second article is also sent on the same eligible day");
+  const deferredRows = [...db.rows.values()].filter(row => row.entry_url === thirdArticle);
   assert.equal(deferredRows.length, 2);
-  assert.ok(deferredRows.every(row => row.status === "pending"), "the next article stays queued for the next daily slot");
+  assert.ok(deferredRows.every(row => row.status === "pending"), "the third article stays queued after the two-article daily limit");
   const episodeRows = [...db.rows.values()].filter(row => row.entry_url === newEpisode);
   assert.ok(episodeRows.every(row => row.status === "sent"));
 });
