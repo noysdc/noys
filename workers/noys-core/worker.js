@@ -1254,9 +1254,9 @@ async function adminSystemHealth(request, env) {
     const expectedUrl = WORKER_ORIGIN + "/api/v1/telegram/webhook";
     const webhookOk = webhook.ok && webhook.result?.url === expectedUrl;
     telegram.push({ label: "Webhook تلگرام", ok: !!webhookOk, detail: webhookOk ? "نشانی webhook صحیح است · صف معوق: " + Number(webhook.result?.pending_update_count || 0) : webhook.error || (webhook.ok ? "نشانی webhook با آدرس مورد انتظار یکسان نیست" : "وضعیت webhook دریافت نشد") });
-    for (const [label, id, type] of [["دسترسی کانال", env.TELEGRAM_CHANNEL_ID, "channel"], ["دسترسی گروه", env.TELEGRAM_GROUP_ID, "group"]]) {
+    for (const [label, id, type] of [["دسترسی کانال", normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), "channel"], ["دسترسی گروه", normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), "group"]]) {
       if (!id) { telegram.push({ label, ok: false, detail: "شناسه مقصد تنظیم نشده است" }); continue; }
-      const result = await healthTelegramDestination(env, { id: String(id), type });
+      const result = await healthTelegramDestination(env, { id: normalizeTelegramDestinationId(id), type });
       telegram.push({ label, ok: !!result.ok, detail: [result.title, result.bot_status, result.error].filter(Boolean).join(" · ") || (result.ok ? "دسترسی تأیید شد" : "دسترسی تأیید نشد") });
     }
   } else {
