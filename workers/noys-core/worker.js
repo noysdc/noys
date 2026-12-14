@@ -1720,16 +1720,32 @@ async function handleTelegramCallback(update, env) {
     if (!env.TELEGRAM_ADMIN_USER_ID || String(q.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID) || !env.DB) {
       await telegramAnswerCallback(env,q.id,"فقط مدیر اصلی می‌تواند این پیام را حذف کند.",true); return;
     }
-    const target = websiteChatDeleteById
-      ? await env.DB.prepare("SELECT id,session_id,telegram_message_id FROM website_chat_messages WHERE id=? AND sender='admin'").bind(Number(websiteChatDeleteById[1])).first()
-      : await env.DB.prepare("SELECT id,session_id,telegram_message_id FROM website_chat_messages WHERE sender='admin' AND telegram_message_id=?").bind(Number(websiteChatDelete[1])).first();
-    if (!target) { await telegramAnswerCallback(env,q.id,"این پاسخ قبلاً حذف شده یا در تاریخچه سایت پیدا نشد.",true); return; }
-    const removed = await env.DB.prepare("DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender='admin'").bind(target.id,target.session_id).run();
-    const changes = Number(removed?.meta?.changes ?? removed?.changes ?? 0);
-    if (!changes) { await telegramAnswerCallback(env,q.id,"این پاسخ قبلاً حذف شده یا پیدا نشد.",true); return; }
-    await telegramAnswerCallback(env,q.id,"همین پاسخ از تاریخچه چت سایت و پنل حذف شد.");
-    await telegramApi(env,"editMessageReplyMarkup",{chat_id:chatId,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}});
-    await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",target.session_id,"ok",{message_id:target.id,telegram_message_id:target.telegram_message_id});
+    try {
+      const value = Number((websiteChatDeleteById || websiteChatDelete)[1]);
+      let target = websiteChatDeleteById
+        ? await env.DB.prepare("SELECT id,session_id,telegram_message_id FROM website_chat_messages WHERE id=? AND sender='admin'").bind(value).first()
+        : null;
+      if (!target) target = await env.DB.prepare("SELECT id,session_id,telegram_message_id FROM website_chat_messages WHERE sender='admin' AND telegram_message_id=? ORDER BY id DESC LIMIT 1").bind(value).first();
+      if (!target) {
+        await telegramAnswerCallback(env,q.id,"این پاسخ در تاریخچه سایت پیدا نشد؛ ممکن است قبلاً حذف شده باشد یا دکمه قدیمی باشد.",true);
+        await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",null,"not_found",{callback_data:data});
+        return;
+      }
+      const removed = await env.DB.prepare("DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender='admin'").bind(target.id,target.session_id).run();
+      const changes = Number(removed?.meta?.changes ?? removed?.changes ?? 0);
+      if (!changes) {
+        await telegramAnswerCallback(env,q.id,"دیتابیس پاسخ را حذف نکرد؛ لطفاً دوباره تلاش کن.",true);
+        await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",target.session_id,"delete_failed",{message_id:target.id,callback_data:data});
+        return;
+      }
+      await telegramAnswerCallback(env,q.id,"همین پاسخ از تاریخچه چت سایت و پنل حذف شد.");
+      try { await telegramApi(env,"editMessageReplyMarkup",{chat_id:chatId,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}}); } catch(error) { console.error("NOYS chat delete button cleanup failed",String(error)); }
+      await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",target.session_id,"ok",{message_id:target.id,telegram_message_id:target.telegram_message_id});
+    } catch(error) {
+      console.error("NOYS Telegram website chat deletion failed",error&&error.stack?error.stack:String(error));
+      await telegramAnswerCallback(env,q.id,"خطا هنگام حذف از تاریخچه سایت: "+String(error?.message||"خطای داخلی").slice(0,120),true);
+      await telegramAudit(env,update.update_id,"website_chat_reply_delete",q.from?.id,chatId,"website_chat",null,"error",{error:String(error).slice(0,240),callback_data:data});
+    }
     return;
   }
   const feedbackMatch = data.match(/^f\.([0-9a-z]+)\.([vciar])\.([0-9a-z]+)\.([A-Za-z0-9_-]{22})$/);
