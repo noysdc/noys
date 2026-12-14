@@ -2421,7 +2421,7 @@ async function handleCommentsRequest(request, env) {
       commands_configured: true
     });
   }
-  if (path === "/api/v1/chat/start" || path === "/api/v1/chat/messages" || path === "/api/v1/chat/session") { try { return await websiteChatApi(request,env); } catch(error) { const origin=request.headers.get("origin")||""; return commentsFailure(error,origin,"website chat"); } }
+  if (path === "/api/v1/chat/start" || path === "/api/v1/chat/messages" || path === "/api/v1/chat/session" || path === "/api/v1/chat/messages/delete") { try { return await websiteChatApi(request,env); } catch(error) { const origin=request.headers.get("origin")||""; return commentsFailure(error,origin,"website chat"); } }
   if (path === "/api/v1/contact") {
     const origin = request.headers.get("origin") || "";
     if (request.method === "OPTIONS") {
@@ -2983,7 +2983,7 @@ export default {
     
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/backup/start") return handleBackupStart(request, env);
-    if(path.startsWith("/admin/api/chat/"))return adminWebsiteChatApi(request,env,path);
+    if(path.startsWith("/admin/api/chat/")){try{return await adminWebsiteChatApi(request,env,path);}catch(error){console.error("NOYS admin chat API failed",path,error&&error.stack?error.stack:String(error));return json({error:"خطای داخلی در دریافت اطلاعات چت",detail:String(error?.message||error||"unknown").slice(0,240),path},500);}}
     if (path.startsWith("/admin/api/substack/")) return handleSubstackApi(request, env, path);
     if (path.startsWith("/admin/api/social/")) {
       if (path === "/admin/api/social/draft" && request.method === "POST" && !originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
