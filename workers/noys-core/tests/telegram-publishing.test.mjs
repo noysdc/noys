@@ -395,7 +395,7 @@ test("manual Telegram publish command sends one selected article immediately whe
   assert.equal(selectedRows.length, 2);
   assert.ok(selectedRows.every(row => row.status === "sent"));
   assert.equal(oldRows.length, 2);
-  assert.ok(oldRows.every(row => row.status === "pending"));
+  assert.ok(oldRows.every(row => row.status === "baseline"), "unselected archive entries stay excluded from automatic backlog");
 
   await worker.fetch(
     new Request("https://noysdc-ir-core.younes-shojaei.workers.dev/api/v1/telegram/webhook", {

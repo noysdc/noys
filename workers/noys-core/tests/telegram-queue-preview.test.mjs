@@ -54,7 +54,7 @@ test("Telegram queue preview builds one shared forecast from all configured dest
   const start = worker.indexOf("async function adminTelegramQueue");
   const end = worker.indexOf("\nasync function ", start + 10);
   const source = worker.slice(start, end > start ? end : undefined);
-  assert.match(source, /WHERE destination_id IN \\(\$\\{placeholders\\}\\)/);
+  assert.ok(source.includes("WHERE destination_id IN (${placeholders})"));
   assert.match(source, /destination_type: destinations\\.length > 1 \? "both"/);
   assert.match(source, /destination_statuses:/);
   assert.doesNotMatch(source, /for \\(const destination of destinations\\) \\{/);
