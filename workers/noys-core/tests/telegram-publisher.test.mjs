@@ -55,8 +55,9 @@ test("group moderation blocks links from non-owner and duplicate messages", () =
   assert.match(source, /telegram_group_moderation/);
   assert.match(source, /now - 600/);
 });
-test("automatic article cadence is one per 24 hours while podcast entries bypass the interval", () => {
-  assert.ok(worker.includes("lastArticleSentAt > now - 86400"));
+test("automatic articles follow the Tehran publishing days and window while podcasts bypass it", () => {
+  assert.match(worker, /function isTelegramArticleScheduleDay/);
+  assert.match(worker, /hour === 18 && minute <= 30/);
   assert.ok(worker.includes('item.kind === "podcast"'));
   assert.match(worker, /sendTelegramPoll/);
 });
@@ -80,6 +81,17 @@ test("backlog migration is intentionally a no-op and cannot release old articles
   const migration = readFileSync(new URL("../migrations/0017_telegram_article_backlog.sql", import.meta.url), "utf8");
   assert.match(migration, /SELECT 1;/);
   assert.doesNotMatch(migration, /UPDATE telegram_publications/);
+});
+
+test("queue rebuild migration removes padded duplicates and requeues only the approved article archive", () => {
+  const migration = readFileSync(new URL("../migrations/0018_rebuild_telegram_article_queue.sql", import.meta.url), "utf8");
+  assert.match(migration, /destination_id <> TRIM\\(destination_id\\)/);
+  assert.match(migration, /canonical\\.entry_key = telegram_publications\\.entry_key/);
+  assert.match(migration, /SET status = 'pending'/);
+  assert.match(migration, /attempts = 0/);
+  assert.match(migration, /entry_kind = 'article'/);
+  assert.match(migration, /saudi-detention-centres/);
+  assert.doesNotMatch(migration, /DELETE FROM telegram_publications\\s*;/i);
 });
 test("channel and group copy differ and each has one link", () => {
   const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
