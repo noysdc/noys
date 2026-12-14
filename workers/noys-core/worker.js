@@ -1020,7 +1020,7 @@ function systemHealthDashboard() {
 function nextTelegramArticleSlot(afterEpoch, lastSentAt = 0) {
   const threshold = Math.max(Number(afterEpoch || 0), Number(lastSentAt || 0) + 86400);
   let candidate = Math.ceil(threshold / 900) * 900;
-  // Cron runs every 15 minutes; article slots are only Sat/Mon/Wed 18:00–18:15 Tehran.
+  // Article forecast slots are Sat/Mon/Wed 18:00–18:15 Tehran; Cron checks more frequently.
   for (let attempt = 0; attempt < 14 * 24 * 4; attempt++, candidate += 900) {
     if (isTelegramArticleScheduleWindow(new Date(candidate * 1000))) return candidate;
   }
@@ -1100,7 +1100,7 @@ async function adminTelegramQueue(request, env) {
         allowed_days: ["شنبه", "دوشنبه", "چهارشنبه"],
         window: "18:00–18:30",
         article_interval_hours: 24,
-        cron_interval_minutes: 15
+        cron_interval_minutes: 5
       }
     }, 200, { "cache-control": "no-store" });
   } catch (error) {
@@ -2678,7 +2678,7 @@ async function runTelegramPublisher(env, options = {}) {
       .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
 
     for (const item of entries) {
-      let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
+      let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
         .bind(destination.id, item.key).first();
 
       if (!row) {
@@ -2721,9 +2721,18 @@ async function runTelegramPublisher(env, options = {}) {
           continue;
         }
       }
-      if (!manual && item.kind === "article" && !isTelegramArticleScheduleWindow()) {
+      if (!manual && item.kind === "article") {
+        // Keep the normal Tehran schedule, but recover a missed slot on the next Cron run.
+        // A newly discovered item is never treated as overdue before its first eligible slot.
+        const firstDueSlot = nextTelegramArticleSlot(
+          Math.max(0, Number(row.created_at || now) - 1),
+          lastArticleSentAt
+        );
+        const missedSlot = Number.isFinite(firstDueSlot) && firstDueSlot <= now;
+        if (!isTelegramArticleScheduleWindow() && !missedSlot) {
         summary.deferred++; result.deferred++;
         continue;
+        }
       }
       if (!manual && item.kind === "article" && lastArticleSentAt > now - 86400) {
         summary.deferred++; result.deferred++;
