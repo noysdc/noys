@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const fn = name => {
-  const start = worker.search(new RegExp("^(async )?function " + name + "\(", "m"));
+  const start = worker.search(new RegExp("^(async )?function " + name + "\\(", "m"));
   assert.ok(start >= 0, name);
   return worker.slice(start, worker.indexOf("\n}\n", start) + 3);
 };
@@ -55,9 +55,9 @@ test("Telegram queue preview builds one shared forecast from all configured dest
   const end = worker.indexOf("\nasync function ", start + 10);
   const source = worker.slice(start, end > start ? end : undefined);
   assert.ok(source.includes("WHERE destination_id IN (${placeholders})"));
-  assert.match(source, /destination_type: destinations\.length > 1 \? "both"/);
+  assert.match(source, /destination_type: destinations\\.length > 1 \? "both"/);
   assert.match(source, /destination_statuses:/);
-  assert.doesNotMatch(source, /for \(const destination of destinations\) \\{/);
+  assert.doesNotMatch(source, /for \\(const destination of destinations\\) \\{/);
 });
 
 test("Telegram queue labels both destinations instead of mislabeling them as group", () => {
@@ -69,7 +69,7 @@ test("Telegram queue labels both destinations instead of mislabeling them as gro
   assert.equal(label("group"), "گروه");
   assert.equal(label("both"), "کانال و گروه");
   const dashboardStart = worker.indexOf("function telegramQueueDashboard");
-  const dashboardEnd = worker.indexOf( "\nfunction ", dashboardStart + 10);
+  const dashboardEnd = worker.indexOf("\nfunction ", dashboardStart + 10);
   const dashboard = worker.slice(dashboardStart, dashboardEnd);
   assert.equal((dashboard.match(/telegramQueueDestinationLabel\(item\.destination_type\)/g) || []).length, 2);
 });
