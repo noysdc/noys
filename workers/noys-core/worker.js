@@ -1243,8 +1243,8 @@ async function adminSystemHealth(request, env) {
     ["شناسه چت مدیر", !!env.TELEGRAM_CHAT_ID],
     ["راز webhook", !!env.TELEGRAM_WEBHOOK_SECRET],
     ["کلید امضای دکمه‌ها", !!env.COMMENTS_ACTION_SECRET],
-    ["شناسه کانال", !!env.TELEGRAM_CHANNEL_ID],
-    ["شناسه گروه", !!env.TELEGRAM_GROUP_ID]
+    ["شناسه کانال", !!normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID)],
+    ["شناسه گروه", !!normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)]
   ];
   for (const [label, ok] of configured) telegram.push({ label, ok, detail: ok ? "تنظیم شده" : "تنظیم نشده" });
   telegram.push({ label: "انتشار خودکار", ok: env.TELEGRAM_AUTO_PUBLISH === "true", detail: env.TELEGRAM_AUTO_PUBLISH === "true" ? "فعال" : "غیرفعال" });
@@ -1575,13 +1575,13 @@ async function handleTelegramCommand(update, env) {
     } else if (command === "poll") {
       const raw = rawText.replace(/^\/poll(?:@\w+)?\s*/i, "").trim();
       const parts = raw.split("|").map(x => x.trim()).filter(Boolean);
-      if (!env.TELEGRAM_GROUP_ID) await send("شناسه گروه تنظیم نشده است.");
+      if (!normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)) await send("شناسه گروه تنظیم نشده است.");
       else if (parts.length < 3 || parts.length > 11 || parts[0].length > 300 || parts.slice(1).some(x => x.length > 100)) {
         await send("قالب درست:\n/poll پرسش نظرسنجی | گزینه اول | گزینه دوم\nحداقل دو و حداکثر ده گزینه لازم است.");
       } else {
         const result = await telegramApiRequest(env, "sendPoll", { chat_id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
         await send(result.ok ? "نظرسنجی در گروه منتشر شد." : "ارسال نظرسنجی ناموفق بود: " + result.error);
-        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, env.TELEGRAM_GROUP_ID, "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
+        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
       }
     } else if (command === "stats") {
       const results = await Promise.allSettled([
@@ -1751,8 +1751,8 @@ async function handleTelegramCommand(update, env) {
         env.TELEGRAM_CHANNEL_ID?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
         env.TELEGRAM_GROUP_ID?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
         ...(await Promise.all([
-          env.TELEGRAM_CHANNEL_ID ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
-          env.TELEGRAM_GROUP_ID ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
+          normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
+          normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
         ])),
         webhook?.last_error_message?"آخرین خطا: "+String(webhook.last_error_message).slice(0,220):""
       ].filter(Boolean).join("\n"));
