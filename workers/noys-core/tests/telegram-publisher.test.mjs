@@ -82,6 +82,17 @@ test("backlog migration is intentionally a no-op and cannot release old articles
   assert.match(migration, /SELECT 1;/);
   assert.doesNotMatch(migration, /UPDATE telegram_publications/);
 });
+
+test("queue rebuild migration removes padded duplicates and requeues only the approved article archive", () => {
+  const migration = readFileSync(new URL("../migrations/0018_rebuild_telegram_article_queue.sql", import.meta.url), "utf8");
+  assert.match(migration, /destination_id <> TRIM\(destination_id\)/);
+  assert.match(migration, /canonical\.entry_key = telegram_publications\.entry_key/);
+  assert.match(migration, /SET status = 'pending'/);
+  assert.match(migration, /attempts = 0/);
+  assert.match(migration, /entry_kind = 'article'/);
+  assert.match(migration, /'https:\/\/noysdc\.ir\/saudi-detention-centres'/);
+  assert.doesNotMatch(migration, /DELETE FROM telegram_publications\s*;/i);
+});
 test("channel and group copy differ and each has one link", () => {
   const { parseTelegramFeed, telegramPublicationText } = loadPublisher(async () => {});
   const [item] = parseTelegramFeed(atom);
