@@ -74,3 +74,11 @@ test("Telegram text deletion accepts both the original reply and the bot confirm
  assert.ok(worker.includes("confirmationRef?await env.DB.prepare"));
  assert.ok(worker.includes("telegram_message_id=?"));
 });
+
+
+test("visitor chat sync removes messages deleted from the shared history",()=>{
+ assert.ok(worker.includes('url.searchParams.get("sync")==="1"'));
+ assert.ok(worker.includes('ORDER BY id DESC LIMIT 100'));
+ assert.ok(widget.includes("api('/messages?sync=1'"));
+ assert.ok(widget.includes("s.seen.delete(id)"));
+});
