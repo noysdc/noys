@@ -2477,6 +2477,7 @@ async function handleCommentsRequest(request, env) {
 }
 
 handleCommentsRequest.websiteChatAdminDashboard = websiteChatAdminDashboard;
+handleCommentsRequest.adminWebsiteChatApi = adminWebsiteChatApi;
 return handleCommentsRequest;
 })();
 
@@ -2983,7 +2984,7 @@ export default {
     
     if (path === "/admin/api/me") return json({ authenticated: true, expires_at: session.expiresAt });
     if (path === "/admin/api/backup/start") return handleBackupStart(request, env);
-    if(path.startsWith("/admin/api/chat/")){try{return await adminWebsiteChatApi(request,env,path);}catch(error){console.error("NOYS admin chat API failed",path,error&&error.stack?error.stack:String(error));return json({error:"خطای داخلی در دریافت اطلاعات چت",detail:String(error?.message||error||"unknown").slice(0,240),path},500);}}
+    if(path.startsWith("/admin/api/chat/")){try{return await handleCommentsRequest.adminWebsiteChatApi(request,env,path);}catch(error){console.error("NOYS admin chat API failed",path,error&&error.stack?error.stack:String(error));return json({error:"خطای داخلی در دریافت اطلاعات چت",detail:String(error?.message||error||"unknown").slice(0,240),path},500);}}
     if (path.startsWith("/admin/api/substack/")) return handleSubstackApi(request, env, path);
     if (path.startsWith("/admin/api/social/")) {
       if (path === "/admin/api/social/draft" && request.method === "POST" && !originIsValid(request)) return json({ error: "درخواست نامعتبر است." }, 403);
