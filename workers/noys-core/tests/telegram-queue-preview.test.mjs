@@ -72,4 +72,6 @@ test("Telegram queue labels both destinations instead of mislabeling them as gro
   const dashboardEnd = worker.indexOf("\nfunction ", dashboardStart + 10);
   const dashboard = worker.slice(dashboardStart, dashboardEnd);
   assert.equal((dashboard.match(/telegramQueueDestinationLabel\(item\.destination_type\)/g) || []).length, 2);
+  assert.ok(dashboard.includes('pending:"نوبت پیش‌بینی‌شده"'));
+  assert.ok(dashboard.includes("upcomingLabels[item.status]||item.status"));
 });
