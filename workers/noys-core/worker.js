@@ -1026,7 +1026,7 @@ function telegramTehranDate(epochSeconds = Math.floor(Date.now() / 1000)) {
 }
 function nextTelegramArticleSlot(afterEpoch) {
   const threshold = Math.max(0, Number(afterEpoch || 0));
-  let candidate = Math.ceil(threshold / 300) * 300;
+  let candidate = Math.floor(threshold / 300) * 300 + 300;
   // Articles are eligible on Sat/Mon/Wed from 18:00 Tehran; two may be sent per eligible day.
   for (let attempt = 0; attempt < 14 * 24 * 12; attempt++, candidate += 300) {
     if (isTelegramArticleScheduleWindow(new Date(candidate * 1000))) return candidate;
