@@ -63,9 +63,9 @@ test("automatic articles follow the Tehran publishing days and window while podc
 });
 test("Telegram forecast batches both daily articles at 18:00 and treats 18:30 only as recovery", () => {
   const start = worker.indexOf("function nextTelegramArticleSlot");
-  const end = worker.indexOf("\\nfunction isTelegramAutoExcludedArticle", start);
+  const end = worker.indexOf("\nfunction isTelegramAutoExcludedArticle", start);
   assert.ok(start >= 0 && end > start, "preview slot helper must remain present");
-  const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\\nnextTelegramArticleSlot", { Date });
+  const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\nnextTelegramArticleSlot", { Date });
   const mondayAt1800 = Date.parse("2026-12-14T14:30:00Z"); // 18:00 Tehran
   assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z")), mondayAt1800);
   assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z")), Date.parse("2026-12-16T14:30:00Z"));
