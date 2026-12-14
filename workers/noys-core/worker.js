@@ -1033,6 +1033,13 @@ function nextTelegramArticleSlot(afterEpoch) {
   }
   return null;
 }
+function isTelegramAutoExcludedArticle(item) {
+  if (!item || item.kind !== "article") return false;
+  const url = String(item.url || "").replace(/\/$/, "");
+  const title = String(item.title || "").normalize("NFC").replace(/[\s‌]+/g, " ").trim();
+  return url === "https://noysdc.ir/about-me"
+    || title.startsWith("سلب مسئولیت و درباره");
+}
 async function adminTelegramQueue(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
   try {
@@ -1067,7 +1074,7 @@ async function adminTelegramQueue(request, env) {
           let cursor = now;
           let forecastDay = telegramTehranDate(now);
           let forecastDayCount = (sentArticleRows.results || []).filter(row => telegramTehranDate(Number(row.sent_at || 0)) === forecastDay).length;
-          const articles = feed.filter(item => item.kind === "article").slice().reverse();
+          const articles = feed.filter(item => item.kind === "article" && !isTelegramAutoExcludedArticle(item)).slice().reverse();
           for (const item of articles) {
             const row = known.get(item.key);
             if (row && (row.status === "sent" || row.status === "baseline")) continue;
@@ -2705,6 +2712,11 @@ async function runTelegramPublisher(env, options = {}) {
       .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
 
     for (const item of entries) {
+      if (!manual && isTelegramAutoExcludedArticle(item)) {
+        await env.DB.prepare("UPDATE telegram_publications SET status='baseline',last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=? AND status IN ('pending','failed')")
+          .bind(now, destination.id, item.key).run();
+        continue;
+      }
       let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
         .bind(destination.id, item.key).first();
 
