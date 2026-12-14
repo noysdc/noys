@@ -38,6 +38,12 @@ function makeDb() {
           return null;
         },
         async all() {
+          if (sql.includes("SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,sent_at FROM telegram_publications")) {
+            return { results: [...rows.values()].filter(row => values.includes(row.destination_id)).map(row => ({ destination_id: row.destination_id, entry_key: row.entry_key, status: row.status, updated_at: row.updated_at, attempts: row.attempts, entry_kind: row.entry_kind, sent_at: row.sent_at })) };
+          }
+          if (sql.includes("SELECT entry_key,sent_at FROM telegram_publications")) {
+            return { results: [...rows.values()].filter(row => values.includes(row.destination_id) && row.entry_kind === "article" && row.status === "sent").map(row => ({ entry_key: row.entry_key, sent_at: row.sent_at })) };
+          }
           if (sql.includes("SELECT sent_at FROM telegram_publications")) {
             return { results: [...rows.values()].filter(row => row.destination_id === values[0] && row.entry_kind === "article" && row.status === "sent").map(row => ({ sent_at: row.sent_at })) };
           }
