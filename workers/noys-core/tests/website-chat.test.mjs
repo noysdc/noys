@@ -50,3 +50,15 @@ test("Telegram chat deletion uses a verified D1 row and reports callback failure
  assert.ok(worker.includes("NOYS Telegram website chat deletion failed"));
  assert.ok(worker.includes("NOYS admin chat page failed"));
 });
+
+
+test("visitor can delete only their own single website chat message",()=>{
+ assert.ok(worker.includes('POST"&&url.pathname==="/api/v1/chat/messages/delete"'));
+ assert.ok(worker.includes("DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender='visitor'"));
+ assert.ok(widget.includes("/messages/delete"));
+ assert.ok(widget.includes("حذف پیام"));
+});
+test("visitor chat keeps the full-history deletion control",()=>{
+ assert.ok(widget.includes("'حذف تاریخچه'"));
+ assert.ok(widget.includes("api('/session',{method:'DELETE'})"));
+});

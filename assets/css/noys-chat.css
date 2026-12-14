@@ -55,3 +55,8 @@ html[data-theme="dark"] #noys-chat-launcher{color:#f2f2f2}
   #noys-chat-panel{right:10px;left:10px;width:auto;height:min(600px,calc(100dvh - 120px));border-radius:18px}
 }
 @media(prefers-reduced-motion:reduce){#noys-chat-launcher{transition:none}}
+
+/* Visitor message deletion control. */
+.noys-chat-message-delete{display:block;margin-top:7px;padding:4px 9px;border:1px solid #ffffff26;border-radius:8px;background:#ffffff0b;color:#c9cdd5;font:10px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
+.noys-chat-message-delete:hover{border-color:#e57373;color:#ffb4b4;background:#e5737312}
+.noys-chat-message-delete:disabled{opacity:.5;cursor:wait}
