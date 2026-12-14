@@ -1036,14 +1036,14 @@ function telegramPreviewTehranDate(epochSeconds) {
 }
 function nextTelegramArticleSlot(afterEpoch) {
   const threshold = Math.max(0, Number(afterEpoch || 0));
-  const first = Math.floor(threshold / 300) * 300 + 300;
-  const firstDay = Math.floor((first + TELEGRAM_TEHRAN_OFFSET_SECONDS) / 86400);
-  // Articles are eligible on Sat/Mon/Wed from 18:00 through 18:30 Tehran.
+  const firstDay = Math.floor((threshold + TELEGRAM_TEHRAN_OFFSET_SECONDS) / 86400);
+  // Both daily articles share the 18:00 Tehran batch time. The 18:15/18:30
+  // Cron runs are recovery checks, not additional publication slots.
   for (let day = firstDay; day <= firstDay + 14; day++) {
     const windowStart = day * 86400 - TELEGRAM_TEHRAN_OFFSET_SECONDS + 18 * 3600;
-    const candidate = Math.max(first, windowStart);
+    const windowEnd = windowStart + 1800;
     const weekday = new Date(day * 86400 * 1000).getUTCDay(); // 1 = Mon, 3 = Wed, 6 = Sat
-    if ((weekday === 1 || weekday === 3 || weekday === 6) && candidate <= windowStart + 1800) return candidate;
+    if ((weekday === 1 || weekday === 3 || weekday === 6) && windowEnd >= threshold) return windowStart;
   }
   return null;
 }
@@ -1119,8 +1119,10 @@ async function adminTelegramQueue(request, env) {
             if (scheduledAt) {
               let scheduledDay = telegramPreviewTehranDate(scheduledAt);
               if (scheduledDay === forecastDay && forecastDayCount >= 2) {
-                const endOfDailyWindow = Math.floor(Date.parse(forecastDay + "T18:29:59+03:30") / 1000);
-                scheduledAt = nextTelegramArticleSlot(endOfDailyWindow);
+                const endOfDailyWindow = Math.floor(Date.parse(forecastDay + "T18:30:00+03:30") / 1000);
+                // Move strictly beyond today's recovery window: 18:30 is a
+                // check/retry, never a third article slot.
+                scheduledAt = nextTelegramArticleSlot(endOfDailyWindow + 1);
                 scheduledDay = scheduledAt ? telegramPreviewTehranDate(scheduledAt) : forecastDay;
               }
               if (scheduledDay !== forecastDay) {

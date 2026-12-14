@@ -61,6 +61,17 @@ test("automatic articles follow the Tehran publishing days and window while podc
   assert.ok(worker.includes('item.kind === "podcast"'));
   assert.match(worker, /sendTelegramPoll/);
 });
+test("Telegram forecast batches both daily articles at 18:00 and treats 18:30 only as recovery", () => {
+  const start = worker.indexOf("function nextTelegramArticleSlot");
+  const end = worker.indexOf("\nfunction isTelegramAutoExcludedArticle", start);
+  assert.ok(start >= 0 && end > start, "preview slot helper must remain present");
+  const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\nnextTelegramArticleSlot", { Date });
+  const mondayAt1800 = Date.parse("2026-12-14T14:30:00Z"); // 18:00 Tehran
+  assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z")), mondayAt1800);
+  assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z")), Date.parse("2026-12-16T14:30:00Z"));
+  assert.match(worker, /nextTelegramArticleSlot\(endOfDailyWindow \+ 1\)/);
+  assert.match(worker, /daily_article_limit: 2/);
+});
 test("feed parser extracts title, teaser, canonical link and cover", () => {
   const { parseTelegramFeed } = loadPublisher(async () => {});
   const [item] = parseTelegramFeed(atom);
