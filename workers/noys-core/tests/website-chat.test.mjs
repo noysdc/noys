@@ -37,3 +37,16 @@ test("Telegram website chat reply confirmation offers an inline delete button",(
  assert.ok(worker.includes('DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender=\'admin\''));
  assert.ok(worker.includes('editMessageReplyMarkup'));
 });
+
+test("visitor widget serializes message polling and deduplicates message IDs",()=>{
+ assert.ok(widget.includes("loading:false,seen:new Set()"));
+ assert.ok(widget.includes("if(s.loading||!s.token)return"));
+ assert.ok(widget.includes("s.seen.has(id)"));
+ assert.ok(widget.includes("s.seen.clear()"));
+});
+test("Telegram chat deletion uses a verified D1 row and reports callback failures",()=>{
+ assert.ok(worker.includes("SELECT id FROM website_chat_messages WHERE telegram_update_id=? AND sender='admin'"));
+ assert.ok(worker.includes("ORDER BY id DESC LIMIT 1"));
+ assert.ok(worker.includes("NOYS Telegram website chat deletion failed"));
+ assert.ok(worker.includes("NOYS admin chat page failed"));
+});
