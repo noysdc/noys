@@ -59,3 +59,17 @@ test("Telegram queue preview builds one shared forecast from all configured dest
   assert.match(source, /destination_statuses:/);
   assert.doesNotMatch(source, /for \\(const destination of destinations\\) \\{/);
 });
+
+test("Telegram queue labels both destinations instead of mislabeling them as group", () => {
+  const start = worker.indexOf("function telegramQueueDestinationLabel");
+  const end = worker.indexOf("\\n}", start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const label = vm.runInNewContext(worker.slice(start, end) + ";telegramQueueDestinationLabel");
+  assert.equal(label("channel"), "کانال");
+  assert.equal(label("group"), "گروه");
+  assert.equal(label("both"), "کانال و گروه");
+  const dashboardStart = worker.indexOf("function telegramQueueDashboard");
+  const dashboardEnd = worker.indexOf("\\nfunction ", dashboardStart + 10);
+  const dashboard = worker.slice(dashboardStart, dashboardEnd);
+  assert.equal((dashboard.match(/telegramQueueDestinationLabel\\(item\\.destination_type\\)/g) || []).length, 2);
+});
