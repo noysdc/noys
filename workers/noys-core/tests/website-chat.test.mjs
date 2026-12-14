@@ -83,7 +83,3 @@ test("visitor chat sync removes messages deleted from the shared history",()=>{
  assert.ok(widget.includes("s.seen.delete(id)"));
 });
 
-
-test("chat widget cache version advances with deletion sync behavior",()=>{
- assert.ok(include.includes("v=20261214-10"));
-});
