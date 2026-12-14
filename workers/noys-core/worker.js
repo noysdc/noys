@@ -11,6 +11,9 @@ const GLOBAL_LIMIT = 30;
 const COOKIE_NAME = "noys_admin";
 const LEGACY_COOKIE_NAME = "__Host-noys_admin";
 const ORIGIN = "https://noysdc.ir";
+function normalizeTelegramDestinationId(value) {
+  return String(value ?? "").trim();
+}
 const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
 const TELEGRAM_CONTACT_TYPES = {
   topic_suggestion: "پیشنهاد موضوع مستند",
@@ -1062,8 +1065,8 @@ async function adminTelegramQueue(request, env) {
     const upcoming = [];
     let upcoming_error = null;
     const destinations = [
-      env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
-      env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+      normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+      normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), type: "group" } : null
     ].filter(Boolean);
     if (env.TELEGRAM_AUTO_PUBLISH === "true" && destinations.length) {
       try {
@@ -1074,24 +1077,42 @@ async function adminTelegramQueue(request, env) {
         });
         if (!response.ok) throw new Error("فید سایت در دسترس نیست (HTTP " + response.status + ").");
         const feed = parseTelegramFeed(await response.text(), { metadataOnly: true });
-        for (const destination of destinations) {
-          const [rows, sentArticleRows] = await Promise.all([
-            env.DB.prepare("SELECT entry_key,status,updated_at FROM telegram_publications WHERE destination_id=? ORDER BY updated_at DESC LIMIT 500").bind(destination.id).all(),
-            env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all()
-          ]);
-          const known = new Map((rows.results || []).map(row => [row.entry_key, row]));
-          // An empty destination ledger means the next run will establish its baseline, not publish the archive.
-          if (!known.size) continue;
+        const destinationIds = destinations.map(destination => destination.id);
+        const placeholders = destinationIds.map(() => "?").join(",");
+        const [ledgerRows, sentArticleRows] = await Promise.all([
+          env.DB.prepare(`SELECT destination_id,entry_key,status,updated_at FROM telegram_publications WHERE destination_id IN (${placeholders}) ORDER BY updated_at DESC LIMIT 1000`).bind(...destinationIds).all(),
+          env.DB.prepare(`SELECT destination_id,entry_key,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders}) AND entry_kind='article' AND status='sent'`).bind(...destinationIds).all()
+        ]);
+        const knownByDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
+        for (const row of ledgerRows.results || []) {
+          knownByDestination.get(row.destination_id)?.set(row.entry_key, row);
+        }
+        // Do not forecast until every configured destination has an initialized ledger.
+        if (destinations.every(destination => knownByDestination.get(destination.id).size > 0)) {
+          const sentByEntry = new Map();
+          for (const row of sentArticleRows.results || []) {
+            const sentAt = Number(row.sent_at || 0);
+            if (sentAt) sentByEntry.set(row.entry_key, Math.max(sentAt, sentByEntry.get(row.entry_key) || 0));
+          }
           let cursor = now;
           let forecastDay = telegramPreviewTehranDate(now);
-          let forecastDayCount = (sentArticleRows.results || []).filter(row => telegramPreviewTehranDate(Number(row.sent_at || 0)) === forecastDay).length;
+          let forecastDayCount = [...sentByEntry.values()].filter(sentAt => telegramPreviewTehranDate(sentAt) === forecastDay).length;
           const articles = feed.filter(item => item.kind === "article" && !isTelegramAutoExcludedArticle(item)).slice().reverse();
           for (const item of articles) {
-            const row = known.get(item.key);
-            if (row && (row.status === "sent" || row.status === "baseline")) continue;
-            const inProgress = row && row.status === "sending" && Number(row.updated_at || 0) > now - 900;
+            const destinationRows = destinations.map(destination => ({
+              destination,
+              row: knownByDestination.get(destination.id).get(item.key)
+            }));
+            const statuses = destinationRows.map(({ row }) => row?.status || "pending");
+            if (statuses.every(status => status === "sent" || status === "baseline")) continue;
+            const inProgress = destinationRows.some(({ row }) => row?.status === "sending" && Number(row.updated_at || 0) > now - 900);
             if (inProgress) {
-              upcoming.push({ title: item.title, url: item.url, destination_type: destination.type, status: "sending", scheduled_at: null, forecast: true });
+              upcoming.push({
+                title: item.title, url: item.url,
+                destination_type: destinations.length > 1 ? "both" : destinations[0].type,
+                destination_statuses: destinationRows.map(({ destination, row }) => ({ type: destination.type, status: row?.status || "pending" })),
+                status: "sending", scheduled_at: null, forecast: true
+              });
               continue;
             }
             let scheduledAt = nextTelegramArticleSlot(cursor);
@@ -1100,7 +1121,7 @@ async function adminTelegramQueue(request, env) {
               if (scheduledDay === forecastDay && forecastDayCount >= 2) {
                 const endOfDailyWindow = Math.floor(Date.parse(forecastDay + "T18:29:59+03:30") / 1000);
                 scheduledAt = nextTelegramArticleSlot(endOfDailyWindow);
-                scheduledDay = telegramPreviewTehranDate(scheduledAt);
+                scheduledDay = scheduledAt ? telegramPreviewTehranDate(scheduledAt) : forecastDay;
               }
               if (scheduledDay !== forecastDay) {
                 forecastDay = scheduledDay;
@@ -1109,11 +1130,14 @@ async function adminTelegramQueue(request, env) {
               forecastDayCount++;
               cursor = scheduledAt;
             }
+            const anySent = statuses.includes("sent");
+            const status = anySent ? "partial" : statuses.includes("failed") ? "failed" : "pending";
             upcoming.push({
               title: item.title,
               url: item.url,
-              destination_type: destination.type,
-              status: row?.status || "pending",
+              destination_type: destinations.length > 1 ? "both" : destinations[0].type,
+              destination_statuses: destinationRows.map(({ destination, row }) => ({ type: destination.type, status: row?.status || "pending" })),
+              status,
               scheduled_at: scheduledAt,
               forecast: true
             });
@@ -1219,8 +1243,8 @@ async function adminSystemHealth(request, env) {
     ["شناسه چت مدیر", !!env.TELEGRAM_CHAT_ID],
     ["راز webhook", !!env.TELEGRAM_WEBHOOK_SECRET],
     ["کلید امضای دکمه‌ها", !!env.COMMENTS_ACTION_SECRET],
-    ["شناسه کانال", !!env.TELEGRAM_CHANNEL_ID],
-    ["شناسه گروه", !!env.TELEGRAM_GROUP_ID]
+    ["شناسه کانال", !!normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID)],
+    ["شناسه گروه", !!normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)]
   ];
   for (const [label, ok] of configured) telegram.push({ label, ok, detail: ok ? "تنظیم شده" : "تنظیم نشده" });
   telegram.push({ label: "انتشار خودکار", ok: env.TELEGRAM_AUTO_PUBLISH === "true", detail: env.TELEGRAM_AUTO_PUBLISH === "true" ? "فعال" : "غیرفعال" });
@@ -1230,9 +1254,9 @@ async function adminSystemHealth(request, env) {
     const expectedUrl = WORKER_ORIGIN + "/api/v1/telegram/webhook";
     const webhookOk = webhook.ok && webhook.result?.url === expectedUrl;
     telegram.push({ label: "Webhook تلگرام", ok: !!webhookOk, detail: webhookOk ? "نشانی webhook صحیح است · صف معوق: " + Number(webhook.result?.pending_update_count || 0) : webhook.error || (webhook.ok ? "نشانی webhook با آدرس مورد انتظار یکسان نیست" : "وضعیت webhook دریافت نشد") });
-    for (const [label, id, type] of [["دسترسی کانال", env.TELEGRAM_CHANNEL_ID, "channel"], ["دسترسی گروه", env.TELEGRAM_GROUP_ID, "group"]]) {
+    for (const [label, id, type] of [["دسترسی کانال", normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), "channel"], ["دسترسی گروه", normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), "group"]]) {
       if (!id) { telegram.push({ label, ok: false, detail: "شناسه مقصد تنظیم نشده است" }); continue; }
-      const result = await healthTelegramDestination(env, { id: String(id), type });
+      const result = await healthTelegramDestination(env, { id: normalizeTelegramDestinationId(id), type });
       telegram.push({ label, ok: !!result.ok, detail: [result.title, result.bot_status, result.error].filter(Boolean).join(" · ") || (result.ok ? "دسترسی تأیید شد" : "دسترسی تأیید نشد") });
     }
   } else {
@@ -1551,13 +1575,13 @@ async function handleTelegramCommand(update, env) {
     } else if (command === "poll") {
       const raw = rawText.replace(/^\/poll(?:@\w+)?\s*/i, "").trim();
       const parts = raw.split("|").map(x => x.trim()).filter(Boolean);
-      if (!env.TELEGRAM_GROUP_ID) await send("شناسه گروه تنظیم نشده است.");
+      if (!normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)) await send("شناسه گروه تنظیم نشده است.");
       else if (parts.length < 3 || parts.length > 11 || parts[0].length > 300 || parts.slice(1).some(x => x.length > 100)) {
         await send("قالب درست:\n/poll پرسش نظرسنجی | گزینه اول | گزینه دوم\nحداقل دو و حداکثر ده گزینه لازم است.");
       } else {
-        const result = await telegramApiRequest(env, "sendPoll", { chat_id: String(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
+        const result = await telegramApiRequest(env, "sendPoll", { chat_id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
         await send(result.ok ? "نظرسنجی در گروه منتشر شد." : "ارسال نظرسنجی ناموفق بود: " + result.error);
-        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, env.TELEGRAM_GROUP_ID, "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
+        await telegramAudit(env, update.update_id, "manual_group_poll", actorId, normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
       }
     } else if (command === "stats") {
       const results = await Promise.allSettled([
@@ -1724,11 +1748,11 @@ async function handleTelegramCommand(update, env) {
         webhookOk?"🟢 webhook متصل است":"🔴 نشانی webhook تأیید نشد",
         webhook?"صف به‌روزرسانی تلگرام: "+telegramNumber(webhook.pending_update_count):"⚠️ وضعیت webhook دریافت نشد",
         env.TELEGRAM_AUTO_PUBLISH==="true"?"🟢 انتشار خودکار فعال است":"🟠 انتشار خودکار غیرفعال است",
-        env.TELEGRAM_CHANNEL_ID?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
-        env.TELEGRAM_GROUP_ID?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
+        normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID)?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
+        normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID)?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
         ...(await Promise.all([
-          env.TELEGRAM_CHANNEL_ID ? telegramDestinationHealth(env,{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
-          env.TELEGRAM_GROUP_ID ? telegramDestinationHealth(env,{id:String(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
+          normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
+          normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
         ])),
         webhook?.last_error_message?"آخرین خطا: "+String(webhook.last_error_message).slice(0,220):""
       ].filter(Boolean).join("\n"));
@@ -1902,7 +1926,7 @@ async function handleTelegramReply(update, env) {
 }
 async function moderateTelegramGroupMessage(update, env) {
   const message = update.message;
-  if (!message || !env.TELEGRAM_GROUP_ID || String(message.chat?.id) !== String(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
+  if (!message || !normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || normalizeTelegramDestinationId(message.chat?.id) !== normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
   const actorId = String(message.from?.id || "");
   const ownerId = String(env.TELEGRAM_ADMIN_USER_ID || "");
   const body = String(message.text || message.caption || "").trim();
@@ -2669,8 +2693,8 @@ async function runTelegramPublisher(env, options = {}) {
   if (!manual && env.TELEGRAM_AUTO_PUBLISH !== "true") return { skipped: "publishing_disabled" };
   if (!env.DB || !env.TELEGRAM_BOT_TOKEN) throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
   const destinations = [
-    env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
-    env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+    normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+    normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), type: "group" } : null
   ].filter(Boolean);
   if (!destinations.length) {
     if (manual) throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");
@@ -2702,11 +2726,14 @@ async function runTelegramPublisher(env, options = {}) {
   const now = Math.floor(Date.now() / 1000);
   const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, already_sent: 0, deferred: 0, retry_exhausted: 0, test_url: requestedUrl || null, destination_results: [] };
 
+  const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
+    .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
+  const resultByDestination = new Map();
+  // Initialize every destination ledger before deriving the shared article slots.
   for (const destination of destinations) {
-    const forceResend = forceResendDestinations.includes(destination.type);
     const result = { type: destination.type, status: "pending", sent: 0, failed: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, retry_exhausted: 0, error: null };
     summary.destination_results.push(result);
-
+    resultByDestination.set(destination.id, result);
     const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(destination.id).first();
     if (!Number(count?.total || 0)) {
       for (const item of feed) {
@@ -2716,15 +2743,36 @@ async function runTelegramPublisher(env, options = {}) {
           .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
         if (status === "baseline") { summary.baseline++; result.baseline++; }
       }
-      // Existing articles are deliberately queued on first initialization; podcasts remain baseline until explicitly selected.
     }
+  }
 
-    const sentArticleRows = await env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all();
+  const sharedArticleKeys = new Set();
+  if (!manual) {
+    const destinationIds = destinations.map(destination => destination.id);
+    const placeholders = destinationIds.map(() => "?").join(",");
+    const [ledgerRows, sentRows] = await Promise.all([
+      env.DB.prepare(`SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders})`).bind(...destinationIds).all(),
+      env.DB.prepare(`SELECT entry_key,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders}) AND entry_kind='article' AND status='sent'`).bind(...destinationIds).all()
+    ]);
+    const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
+    for (const row of ledgerRows.results || []) byDestination.get(row.destination_id)?.set(row.entry_key, row);
     const todayTehran = telegramTehranDate(now);
-    let articleSentToday = (sentArticleRows.results || []).filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran).length;
-    const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
-      .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
+    const sentToday = new Set((sentRows.results || [])
+      .filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran)
+      .map(row => row.entry_key));
+    for (const item of entries) {
+      if (item.kind !== "article" || isTelegramAutoExcludedArticle(item)) continue;
+      const statuses = destinations.map(destination => byDestination.get(destination.id).get(item.key)?.status || "pending");
+      if (statuses.every(status => status === "sent" || status === "baseline")) continue;
+      if (sentToday.has(item.key) || sentToday.size + [...sharedArticleKeys].filter(key => !sentToday.has(key)).length < 2) {
+        sharedArticleKeys.add(item.key);
+      }
+    }
+  }
 
+  for (const destination of destinations) {
+    const forceResend = forceResendDestinations.includes(destination.type);
+    const result = resultByDestination.get(destination.id);
     for (const item of entries) {
       if (!manual && isTelegramAutoExcludedArticle(item)) {
         await env.DB.prepare("UPDATE telegram_publications SET status='baseline',last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=? AND status IN ('pending','failed')")
@@ -2776,7 +2824,7 @@ async function runTelegramPublisher(env, options = {}) {
         summary.deferred++; result.deferred++;
         continue;
       }
-      if (!manual && item.kind === "article" && articleSentToday >= 2) {
+      if (!manual && item.kind === "article" && !sharedArticleKeys.has(item.key)) {
         summary.deferred++; result.deferred++;
         continue;
       }
@@ -2806,7 +2854,6 @@ async function runTelegramPublisher(env, options = {}) {
         await sendTelegramPublication(env, destination, item);
         await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=? AND status='sending' AND updated_at=?")
           .bind(now, now, item.kind, destination.id, item.key, now).run();
-        if (item.kind === "article") articleSentToday++;
 
         if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
           try {
