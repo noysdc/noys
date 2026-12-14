@@ -39,14 +39,14 @@ WHERE destination_id IN ('-1003988499957', '-1005754922105')
     (destination_id = '-1005754922105' AND destination_type = 'group')
   )
   AND entry_key IN (
-    'https://noysdc.ir/global-organ-trade',
-    'https://noysdc.ir/goat-days-book',
-    'https://noysdc.ir/gulf-visa-trade',
-    'https://noysdc.ir/gurkhas-in-iraq-and-afghanistan',
-    'https://noysdc.ir/kafala-system-history',
-    'https://noysdc.ir/kerala-gulf-migration',
-    'https://noysdc.ir/malayalam-hindi-dravidian-indo-european',
-    'https://noysdc.ir/najeeb-muhammad',
-    'https://noysdc.ir/red-zone-five-bloody-years-baghdad',
-    'https://noysdc.ir/saudi-detention-centres'
+    'global-organ-trade',
+    'goat-days-book',
+    'gulf-visa-trade',
+    'gurkhas-in-iraq-and-afghanistan',
+    'kafala-system-history',
+    'kerala-gulf-migration',
+    'malayalam-hindi-dravidian-indo-european',
+    'najeeb-muhammad',
+    'red-zone-five-bloody-years-baghdad',
+    'saudi-detention-centres'
   );
