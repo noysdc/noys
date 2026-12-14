@@ -2726,11 +2726,14 @@ async function runTelegramPublisher(env, options = {}) {
   const now = Math.floor(Date.now() / 1000);
   const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, already_sent: 0, deferred: 0, retry_exhausted: 0, test_url: requestedUrl || null, destination_results: [] };
 
+  const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
+    .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
+  const resultByDestination = new Map();
+  // Initialize every destination ledger before deriving the shared article slots.
   for (const destination of destinations) {
-    const forceResend = forceResendDestinations.includes(destination.type);
     const result = { type: destination.type, status: "pending", sent: 0, failed: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, retry_exhausted: 0, error: null };
     summary.destination_results.push(result);
-
+    resultByDestination.set(destination.id, result);
     const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(destination.id).first();
     if (!Number(count?.total || 0)) {
       for (const item of feed) {
@@ -2740,16 +2743,37 @@ async function runTelegramPublisher(env, options = {}) {
           .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
         if (status === "baseline") { summary.baseline++; result.baseline++; }
       }
-      // Existing articles are deliberately queued on first initialization; podcasts remain baseline until explicitly selected.
     }
+  }
 
-    const sentArticleRows = await env.DB.prepare("SELECT sent_at FROM telegram_publications WHERE destination_id=? AND entry_kind='article' AND status='sent'").bind(destination.id).all();
+  const sharedArticleKeys = new Set();
+  if (!manual) {
+    const destinationIds = destinations.map(destination => destination.id);
+    const placeholders = destinationIds.map(() => "?").join(",");
+    const [ledgerRows, sentRows] = await Promise.all([
+      env.DB.prepare(`SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders})`).bind(...destinationIds).all(),
+      env.DB.prepare(`SELECT entry_key,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders}) AND entry_kind='article' AND status='sent'`).bind(...destinationIds).all()
+    ]);
+    const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
+    for (const row of ledgerRows.results || []) byDestination.get(row.destination_id)?.set(row.entry_key, row);
     const todayTehran = telegramTehranDate(now);
-    let articleSentToday = (sentArticleRows.results || []).filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran).length;
-    const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
-      .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
-
+    const sentToday = new Set((sentRows.results || [])
+      .filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran)
+      .map(row => row.entry_key));
     for (const item of entries) {
+      if (item.kind !== "article" || isTelegramAutoExcludedArticle(item)) continue;
+      const statuses = destinations.map(destination => byDestination.get(destination.id).get(item.key)?.status || "pending");
+      if (statuses.every(status => status === "sent" || status === "baseline")) continue;
+      if (sentToday.has(item.key) || sentToday.size + [...sharedArticleKeys].filter(key => !sentToday.has(key)).length < 2) {
+        sharedArticleKeys.add(item.key);
+      }
+    }
+  }
+
+  for (const destination of destinations) {
+    const forceResend = forceResendDestinations.includes(destination.type);
+    const result = resultByDestination.get(destination.id);
+    const todayTehran = telegramTehranDate(now);    for (const item of entries) {
       if (!manual && isTelegramAutoExcludedArticle(item)) {
         await env.DB.prepare("UPDATE telegram_publications SET status='baseline',last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=? AND status IN ('pending','failed')")
           .bind(now, destination.id, item.key).run();
@@ -2800,7 +2824,7 @@ async function runTelegramPublisher(env, options = {}) {
         summary.deferred++; result.deferred++;
         continue;
       }
-      if (!manual && item.kind === "article" && articleSentToday >= 2) {
+      if (!manual && item.kind === "article" && !sharedArticleKeys.has(item.key)) {
         summary.deferred++; result.deferred++;
         continue;
       }
@@ -2830,7 +2854,6 @@ async function runTelegramPublisher(env, options = {}) {
         await sendTelegramPublication(env, destination, item);
         await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=? AND status='sending' AND updated_at=?")
           .bind(now, now, item.kind, destination.id, item.key, now).run();
-        if (item.kind === "article") articleSentToday++;
 
         if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
           try {
