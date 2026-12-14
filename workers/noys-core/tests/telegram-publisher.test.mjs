@@ -69,7 +69,7 @@ test("Telegram forecast batches both daily articles at 18:00 and treats 18:30 on
   const mondayAt1800 = Date.parse("2026-12-14T14:30:00Z"); // 18:00 Tehran
   assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z")), mondayAt1800);
   assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z")), Date.parse("2026-12-16T14:30:00Z"));
-  assert.match(worker, /nextTelegramArticleSlot\\(endOfDailyWindow \\+ 1\\)/);
+  assert.match(worker, /nextTelegramArticleSlot\(endOfDailyWindow \+ 1\)/);
   assert.match(worker, /daily_article_limit: 2/);
 });
 test("feed parser extracts title, teaser, canonical link and cover", () => {
