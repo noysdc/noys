@@ -121,18 +121,30 @@ async function requestExport(env, body) {
   return payload.result;
 }
 
-function exportResponse(result, pollToken) {
+async function exportResponse(result, pollToken) {
   if (result.status === "error") {
     return json({ status: "error", error: String(result.error || "ساخت بکاپ ناموفق بود.").slice(0, 260) }, 502);
   }
   if (result.status === "complete") {
     if (!result.result?.signed_url) return json({ status: "error", error: "لینک دانلود از Cloudflare دریافت نشد." }, 502);
-    return json({
-      status: "complete",
-      filename: result.result.filename || "noys-core-db.sql",
-      signed_url: result.result.signed_url,
-      expires_in: 3600
+    const filename = String(result.result.filename || "noys-core-db.sql").replace(/[\\r\\n"\\\\]/g, "_");
+    let download;
+    try {
+      download = await fetch(result.result.signed_url, { method: "GET", redirect: "follow" });
+    } catch {
+      return json({ status: "error", error: "دریافت فایل بکاپ از Cloudflare ناموفق بود. دوباره تلاش کنید." }, 502);
+    }
+    if (!download.ok || !download.body) {
+      return json({ status: "error", error: "فایل بکاپ از Cloudflare قابل دریافت نیست. دوباره بکاپ بگیرید." }, 502);
+    }
+    const headers = new Headers({
+      "content-type": "application/sql; charset=utf-8",
+      "content-disposition": "attachment; filename=" + JSON.stringify(filename),
+      "x-backup-filename": filename,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
     });
+    return new Response(download.body, { status: 200, headers });
   }
   if (result.status === "active" && pollToken) {
     return json({ status: "active", poll_token: pollToken });
@@ -183,6 +195,6 @@ export async function handleBackupPoll(request, env) {
 
 export function backupDashboard(adminSectionPage) {
   const content = '<section class="section card"><div class="section-head"><h2>نسخه پشتیبان دیتابیس اصلی</h2><span class="pill">دانلود مستقیم</span></div><p class="footnote">با شروع عملیات، از ساختار و تمام اطلاعات دیتابیس NOYS Core خروجی SQL گرفته می‌شود. فایل در مخزن سایت یا فضای ذخیره‌سازی پنل ثبت نمی‌شود.</p><div class="notice" style="margin:16px 0">توجه: هنگام تهیه خروجی، Cloudflare ممکن است دیتابیس را موقتاً از دسترس درخواست‌های سایت خارج کند. تا آماده‌شدن لینک دانلود، این صفحه را باز نگه دارید.</div><div class="actions"><button class="btn primary" id="backup-start" type="button">ساخت بکاپ و آماده‌سازی دانلود</button><a class="btn" id="backup-download" hidden rel="noopener noreferrer">دانلود فایل بکاپ</a></div><p class="footnote" id="backup-status" role="status" aria-live="polite">برای شروع، دکمه را بزنید. هیچ بکاپی به‌صورت خودکار یا زمان‌بندی‌شده ساخته نمی‌شود.</p><p class="footnote">لینک دانلود Cloudflare پس از آماده‌شدن، یک ساعت اعتبار دارد. فایل را روی سیستم خود ذخیره کنید.</p></section>';
-  const script = '<script>(()=>{const button=document.getElementById("backup-start");const status=document.getElementById("backup-status");const download=document.getElementById("backup-download");const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));async function call(path,body){const response=await fetch(path,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"ارتباط با سرویس بکاپ ناموفق بود.");return data}async function run(){if(!window.confirm("تهیه بکاپ ممکن است برای مدت کوتاهی دسترسی سایت به دیتابیس را مختل کند. ادامه می‌دهید؟"))return;button.disabled=true;download.hidden=true;status.textContent="در حال شروع خروجی‌گرفتن از دیتابیس…";try{let result=await call("/admin/api/backup/start",{});while(result.status==="active"){if(!result.poll_token)throw new Error("اطلاعات پیگیری بکاپ دریافت نشد.");status.textContent="در حال تهیه بکاپ؛ لطفاً این صفحه را باز نگه دارید…";await wait(3000);result=await call("/admin/api/backup/poll",{poll_token:result.poll_token})}if(result.status!=="complete"||!result.signed_url)throw new Error(result.error||"فایل بکاپ آماده نشد.");download.href=result.signed_url;download.textContent="دانلود بکاپ ("+(result.filename||"فایل SQL")+")";download.hidden=false;status.textContent="بکاپ آماده است. برای ذخیره روی کامپیوتر، روی دکمه دانلود بزنید."}catch(error){status.textContent=error.message||"ساخت بکاپ ناموفق بود."}finally{button.disabled=false}}button.addEventListener("click",run)})();</script>';
+  const script = '<script>(()=>{const button=document.getElementById("backup-start");const status=document.getElementById("backup-status");const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));async function call(path,body){const response=await fetch(path,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});if(response.headers.get("content-disposition")?.toLowerCase().includes("attachment")){if(!response.ok)throw new Error("دانلود فایل بکاپ ناموفق بود.");const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=response.headers.get("x-backup-filename")||"noys-core-db.sql";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return {status:"downloaded"}}let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"ارتباط با سرویس بکاپ ناموفق بود.");return data}async function run(){if(!window.confirm("تهیه بکاپ ممکن است برای مدت کوتاهی دسترسی سایت به دیتابیس را مختل کند. ادامه می‌دهید؟"))return;button.disabled=true;status.textContent="در حال شروع خروجی‌گرفتن از دیتابیس…";try{let result=await call("/admin/api/backup/start",{});while(result.status==="active"){if(!result.poll_token)throw new Error("اطلاعات پیگیری بکاپ دریافت نشد.");status.textContent="در حال تهیه بکاپ؛ لطفاً این صفحه را باز نگه دارید…";await wait(3000);result=await call("/admin/api/backup/poll",{poll_token:result.poll_token})}if(result.status==="downloaded"){status.textContent="بکاپ با موفقیت دریافت شد و دانلود آن آغاز شد."}else{throw new Error(result.error||"فایل بکاپ آماده نشد.")}}catch(error){status.textContent=error.message||"ساخت بکاپ ناموفق بود."}finally{button.disabled=false}}button.addEventListener("click",run)})();</script>';
   return adminSectionPage("بکاپ دیتابیس", "تهیه نسخه پشتیبان از دیتابیس اصلی NOYS و دانلود مستقیم روی دستگاه", content, script);
 }
