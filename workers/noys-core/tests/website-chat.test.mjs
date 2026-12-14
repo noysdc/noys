@@ -82,4 +82,3 @@ test("visitor chat sync removes messages deleted from the shared history",()=>{
  assert.ok(widget.includes("api('/messages?sync=1'"));
  assert.ok(widget.includes("s.seen.delete(id)"));
 });
-
