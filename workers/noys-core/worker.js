@@ -11,6 +11,9 @@ const GLOBAL_LIMIT = 30;
 const COOKIE_NAME = "noys_admin";
 const LEGACY_COOKIE_NAME = "__Host-noys_admin";
 const ORIGIN = "https://noysdc.ir";
+function normalizeTelegramDestinationId(value) {
+  return String(value ?? "").trim();
+}
 const WORKER_ORIGIN = "https://noysdc-ir-core.younes-shojaei.workers.dev";
 const TELEGRAM_CONTACT_TYPES = {
   topic_suggestion: "پیشنهاد موضوع مستند",
@@ -1062,8 +1065,8 @@ async function adminTelegramQueue(request, env) {
     const upcoming = [];
     let upcoming_error = null;
     const destinations = [
-      env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
-      env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+      normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+      normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), type: "group" } : null
     ].filter(Boolean);
     if (env.TELEGRAM_AUTO_PUBLISH === "true" && destinations.length) {
       try {
@@ -1555,7 +1558,7 @@ async function handleTelegramCommand(update, env) {
       else if (parts.length < 3 || parts.length > 11 || parts[0].length > 300 || parts.slice(1).some(x => x.length > 100)) {
         await send("قالب درست:\n/poll پرسش نظرسنجی | گزینه اول | گزینه دوم\nحداقل دو و حداکثر ده گزینه لازم است.");
       } else {
-        const result = await telegramApiRequest(env, "sendPoll", { chat_id: String(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
+        const result = await telegramApiRequest(env, "sendPoll", { chat_id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), question: parts[0], options: parts.slice(1), is_anonymous: true, allows_multiple_answers: false });
         await send(result.ok ? "نظرسنجی در گروه منتشر شد." : "ارسال نظرسنجی ناموفق بود: " + result.error);
         await telegramAudit(env, update.update_id, "manual_group_poll", actorId, env.TELEGRAM_GROUP_ID, "poll", null, result.ok ? "ok" : "error", { option_count: parts.length - 1, error: result.ok ? null : String(result.error).slice(0, 180) });
       }
@@ -1727,8 +1730,8 @@ async function handleTelegramCommand(update, env) {
         env.TELEGRAM_CHANNEL_ID?"🟢 شناسه کانال تنظیم شده":"🟠 شناسه کانال تنظیم نشده",
         env.TELEGRAM_GROUP_ID?"🟢 شناسه گروه تنظیم شده":"🟠 شناسه گروه تنظیم نشده",
         ...(await Promise.all([
-          env.TELEGRAM_CHANNEL_ID ? telegramDestinationHealth(env,{id:String(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
-          env.TELEGRAM_GROUP_ID ? telegramDestinationHealth(env,{id:String(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
+          env.TELEGRAM_CHANNEL_ID ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID),type:"channel"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی کانال"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی کانال انجام نشد؛ شناسه تنظیم نشده"),
+          env.TELEGRAM_GROUP_ID ? telegramDestinationHealth(env,{id:normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID),type:"group"}).then(x=>(x.ok?"🟢":"🔴")+" دسترسی گروه"+(x.title?" · "+x.title:"")+(x.error?" — "+x.error:"")) : Promise.resolve("🟠 بررسی گروه انجام نشد؛ شناسه تنظیم نشده")
         ])),
         webhook?.last_error_message?"آخرین خطا: "+String(webhook.last_error_message).slice(0,220):""
       ].filter(Boolean).join("\n"));
@@ -1902,7 +1905,7 @@ async function handleTelegramReply(update, env) {
 }
 async function moderateTelegramGroupMessage(update, env) {
   const message = update.message;
-  if (!message || !env.TELEGRAM_GROUP_ID || String(message.chat?.id) !== String(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
+  if (!message || !env.TELEGRAM_GROUP_ID || normalizeTelegramDestinationId(message.chat?.id) !== normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) || message.from?.is_bot) return false;
   const actorId = String(message.from?.id || "");
   const ownerId = String(env.TELEGRAM_ADMIN_USER_ID || "");
   const body = String(message.text || message.caption || "").trim();
@@ -2669,8 +2672,8 @@ async function runTelegramPublisher(env, options = {}) {
   if (!manual && env.TELEGRAM_AUTO_PUBLISH !== "true") return { skipped: "publishing_disabled" };
   if (!env.DB || !env.TELEGRAM_BOT_TOKEN) throw new Error("Telegram publishing requires D1 and TELEGRAM_BOT_TOKEN.");
   const destinations = [
-    env.TELEGRAM_CHANNEL_ID ? { id: String(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
-    env.TELEGRAM_GROUP_ID ? { id: String(env.TELEGRAM_GROUP_ID), type: "group" } : null
+    normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_CHANNEL_ID), type: "channel" } : null,
+    normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID) ? { id: normalizeTelegramDestinationId(env.TELEGRAM_GROUP_ID), type: "group" } : null
   ].filter(Boolean);
   if (!destinations.length) {
     if (manual) throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");
