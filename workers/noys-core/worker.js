@@ -1121,7 +1121,7 @@ async function adminTelegramQueue(request, env) {
         timezone: "Asia/Tehran",
         allowed_days: ["شنبه", "دوشنبه", "چهارشنبه"],
         window: "18:00–18:30",
-        article_interval_hours: 24,
+        daily_article_limit: 2,
         cron_interval_minutes: 5
       }
     }, 200, { "cache-control": "no-store" });
@@ -2744,17 +2744,11 @@ async function runTelegramPublisher(env, options = {}) {
           continue;
         }
       }
-      if (!manual && item.kind === "article") {
-        // Keep the normal Tehran schedule, but recover a missed slot on the next Cron run.
-        // A newly discovered item is never treated as overdue before its first eligible slot.
-        const firstDueSlot = nextTelegramArticleSlot(
-          Math.max(0, Number(row.created_at || now) - 1)
-        );
-        const missedSlot = Number.isFinite(firstDueSlot) && firstDueSlot <= now && isTelegramArticleScheduleDay();
-        if (!isTelegramArticleScheduleWindow() && !missedSlot) {
+      if (!manual && item.kind === "article" && !isTelegramArticleScheduleWindow()) {
+        // Automatic articles are sent only during the configured Tehran publishing window.
+        // Missed articles stay pending and take the next eligible day's two slots, oldest first.
         summary.deferred++; result.deferred++;
         continue;
-        }
       }
       if (!manual && item.kind === "article" && articleSentToday >= 2) {
         summary.deferred++; result.deferred++;
