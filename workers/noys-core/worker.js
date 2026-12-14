@@ -1714,8 +1714,8 @@ async function handleTelegramCallback(update, env) {
     return;
   }
   const data = String(q.data || "");
-  const websiteChatDelete = data.match(/^wc_del:(\\d+)$/);
-  const websiteChatDeleteById = data.match(/^wc_del_id:(\\d+)$/);
+  const websiteChatDelete = data.match(/^wc_del:(\d+)$/);
+  const websiteChatDeleteById = data.match(/^wc_del_id:(\d+)$/);
   if (websiteChatDelete || websiteChatDeleteById) {
     if (!env.TELEGRAM_ADMIN_USER_ID || String(q.from?.id) !== String(env.TELEGRAM_ADMIN_USER_ID) || !env.DB) {
       await telegramAnswerCallback(env,q.id,"فقط مدیر اصلی می‌تواند این پیام را حذف کند.",true); return;
