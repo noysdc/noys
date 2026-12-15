@@ -44,7 +44,7 @@ series_part: 6
 
 در همان زمان، کرالا با چالش اشتغال و فرصت‌های محدود در برخی بخش‌های اقتصاد محلی روبه‌رو بود. ترکیب «تقاضای کار در مقصد» و «نیاز به درآمد در مبدأ» مهاجرت را به انتخابی مهم تبدیل کرد. پیمایش مهاجرت کرالا (Kerala Migration Survey)، که از ۱۹۹۸ توسط کی. سی. زکریا و اس. ایرودایا راجان در مرکز مطالعات توسعه (CDS) آغاز شد، مهم‌ترین منبع کمی این تاریخ است. برآوردهای پیمایش مهاجرت کرالا (KMS) برای سال‌های مختلف، شمار مهاجران ساکن خارج از ایالت را حدود ۱٫۴ میلیون در ۱۹۹۸، ۱٫۸ میلیون در ۲۰۰۳، ۲٫۲ میلیون در ۲۰۰۸، ۲٫۴ میلیون در ۲۰۱۳، ۲٫۱ میلیون در ۲۰۱۸ و ۲٫۲ میلیون در ۲۰۲۳ گزارش می‌کند. این اعداد برآورد پیمایشی‌اند، نه شمارش ثبتیِ همه‌ی مهاجران؛ بنابراین باید همراه با سال و تعریف «مهاجر» خوانده شوند.
 
-داده‌ی مقصد هم جالب است: سهم خلیج فارس از مهاجران کرالایی در ۱۹۹۸ حدود ۹۳٫۹ درصد بود، در ۲۰۰۸ به ۸۸٫۵ درصد رسید، در ۲۰۱۸ دوباره ۸۹٫۲ درصد شد و در ۲۰۲۳ به ۸۰٫۵ درصد افت کرد. یعنی خلیج هنوز بزرگ‌ترین مقصد است، اما سهم انگلستان، کانادا و استرالیا، به‌ویژه برای دانشجویان، رشد کرده؛ شمار دانشجویان مهاجر از حدود ۱۲۹ هزار در ۲۰۱۸ به حدود ۲۵۰ هزار در ۲۰۲۳ رسیده است. مالاپورم یکی از استان‌های مبدأ اصلی است و بر اساس همان گزارش در ۲۰۲۳ حدود ۳۷۷ هزار مهاجر از آن آمده بود.
+داده‌ی مقصد هم جالب است: سهم خلیج فارس از مهاجران کرالایی در ۱۹۹۸ حدود ۹۳٫۸ درصد بود، در ۲۰۰۸ به ۸۸٫۶ درصد رسید، در ۲۰۱۸ دوباره ۸۹٫۲ درصد شد و در ۲۰۲۳ به ۸۰٫۵ درصد افت کرد. یعنی خلیج هنوز بزرگ‌ترین مقصد است، اما سهم انگلستان، کانادا و استرالیا، به‌ویژه برای دانشجویان، رشد کرده؛ شمار دانشجویان مهاجر از حدود ۱۲۹ هزار در ۲۰۱۸ به حدود ۲۵۰ هزار در ۲۰۲۳ رسیده است. مالاپورم یکی از استان‌های مبدأ اصلی است و بر اساس همان گزارش در ۲۰۲۳ حدود ۳۷۷ هزار مهاجر از آن آمده بود.
 
 ## اقتصاد حواله‌ها؛ پولی که از مرز عبور می‌کند
 
@@ -89,6 +89,8 @@ series_part: 6
 - [E. Dawson Varughese & Mohamed Shafeeq Karinkurayil – Kerala and Gulf connections، ۲۰۲۳](https://journals.sagepub.com/doi/10.1177/00219894221145211)
 - [Mufsin Puthan Purayil – Mediating Mobility: Brokerage and the Making of Migration in the Malabar–Gulf Corridor، ۲۰۲۶](https://doi.org/10.1177/09731741261489955)
 - [S. Irudaya Rajan – Kerala Migration Survey 2023 (GIFT / IIMAD)](https://gift.res.in/wp-content/uploads/2024/09/Kerala-Migration-Survey-Report-2023-Irudaya-Raj.pdf)
+- [Kerala Migration Survey 2023 – Working Paper 11, IIMAD](https://iimad.org/publications/working-paper-11-kerala-migration-survey/) — خلاصه‌ی روش و برآوردهای اصلی پیمایش.
+- [Reserve Bank of India – Remittances to India: State-wise distribution, 2023–24](https://rbi.org.in/scripts/BS_ViewBulletin.aspx?Id=23260) — مبنای سهم ۱۹٫۷ درصدی کرالا از حواله‌های ورودی.
 - [Kerala Migration Survey – Centre for Development Studies](https://cds.edu/)
 - [The Wire – Gulf dreams to global pathways: how Kerala’s migration economy transitioned in the last decade](https://thewire.in/economy/gulf-dreams-to-global-pathways-how-keralas-migration-economy-transitioned-in-the-last-decade)
 - [Government of Kerala – Kerala Calling، نوامبر ۲۰۲۳](https://www.prd.kerala.gov.in/sites/default/files/inline-files/KC%20%20NOV%202023%2031%202%20new%201.pdf)
