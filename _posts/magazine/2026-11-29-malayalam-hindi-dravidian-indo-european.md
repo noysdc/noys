@@ -134,7 +134,7 @@ series_part: 0
 
 ## منابع و برای مطالعه‌ی بیشتر
 
-0. [Government of India, Census 2011 – Scheduled Languages in descending order of speakers’ strength](https://censusindia.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf) — جدول رسمی شمار گویشوران بر اساس زبان مادری.
+- [Government of India, Census 2011 – Scheduled Languages in descending order of speakers’ strength](https://censusindia.gov.in/nada/index.php/catalog/42458/download/46089/C-16_25062018.pdf) — جدول رسمی شمار گویشوران بر اساس زبان مادری.
 
 1. [Encyclopaedia Britannica – Malayalam language](https://www.britannica.com/topic/Malayalam-language) — خاستگاه دراویدی، تاریخ و ویژگی‌های زبان مالایالم.
 2. [Encyclopaedia Britannica – Dravidian languages](https://www.britannica.com/topic/Dravidian-languages) — خانواده‌ی زبان‌های دراویدی و شاخه‌های آن.
