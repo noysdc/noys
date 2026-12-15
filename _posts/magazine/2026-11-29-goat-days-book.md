@@ -109,6 +109,7 @@ series_part: 1
 - [New Lines Magazine – A Film About a Goatherding Indian Migrant Sparks a Gulf Controversy](https://newlinesmag.com/spotlight/a-film-about-a-goatherding-indian-migrant-sparks-a-gulf-controversy/)
 - [Onmanorama – واکنش نجیب به جنجال‌های فیلم](https://www.onmanorama.com/entertainment/entertainment-news/2024/04/02/najeeb-aadujeevitham-on-social-media-controversy-blessy-benyamin-statement.html)
 - [Kerala Kaumudi – توضیح بن‌یامین درباره شخصیت ادبی نجیب](https://keralakaumudi.com/en/cinema/cine-news/goat-life-hero-is-najeeb-not-shukoor-benyamin-hits-back-at-critics-over-aadujeevitham-issue-1278760)
+- [Benyamin, *Goat Days* – Author’s Note](https://img1.wsimg.com/blobby/go/2ad2e274-a4f3-4a49-a754-b2cc3670307b/downloads/Goat%20days%20by%20Benyamin%20BOTM%20August.pdf) — یادداشت نویسنده درباره‌ی آشنایی با نجیب و روند شکل‌گیری کتاب؛ منبع اولیه برای تفکیک شهادت و بازآفرینی ادبی.
 
 ---
 **برای شنیدن روایت‌های بیشتر:** [پادکست NOYS در کست‌باکس](https://castbox.fm/va/7361321)
