@@ -105,6 +105,8 @@ ILO در مطالعه‌ی ۲۰۲۴ خود تفاوت میان کشورها و �
 
 - [ILO – Global Study on Recruitment Fees and Related Costs، ویرایش دوم، ۲۰۲۴](https://www.ilo.org/publications/global-study-recruitment-fees-and-related-costs-second-edition)
 - [ILO – Fair Recruitment Initiative](https://www.ilo.org/topics-and-sectors/fair-recruitment)
+- [Government of India, Ministry of External Affairs – Emigration Act 1983: Recruiting Agents FAQ](https://www.mea.gov.in/Images/attach/18_FAQs.pdf) — ثبت آژانس‌های مجاز و توصیه‌های رسمی به متقاضیان کار در خارج.
+- [Government of India, Ministry of External Affairs – Guidelines for Registration as Recruiting Agents](https://www.mea.gov.in/Images/attach/RecruitingAgents_new.pdf) — الزامات ثبت رسمی آژانس‌های استخدام.
 - [Council on Foreign Relations – What Is the Kafala System؟](https://www.cfr.org/backgrounder/what-kafala-system)
 - [Mufsin Puthan Purayil – Mediating Mobility: Brokerage and the Making of Migration in the Malabar–Gulf Corridor](https://doi.org/10.1177/09731741261489955)
 - [Kerala Calling – Migration and recruitment networks](https://www.prd.kerala.gov.in/sites/default/files/inline-files/KC%20%20NOV%202023%2031%202%20new%201.pdf)
