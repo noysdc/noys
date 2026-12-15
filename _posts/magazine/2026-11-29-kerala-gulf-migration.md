@@ -89,6 +89,9 @@ series_part: 6
 - [E. Dawson Varughese & Mohamed Shafeeq Karinkurayil – Kerala and Gulf connections، ۲۰۲۳](https://journals.sagepub.com/doi/10.1177/00219894221145211)
 - [Mufsin Puthan Purayil – Mediating Mobility: Brokerage and the Making of Migration in the Malabar–Gulf Corridor، ۲۰۲۶](https://doi.org/10.1177/09731741261489955)
 - [S. Irudaya Rajan – Kerala Migration Survey 2023 (GIFT / IIMAD)](https://gift.res.in/wp-content/uploads/2024/09/Kerala-Migration-Survey-Report-2023-Irudaya-Raj.pdf)
+- [IIMAD – Kerala Migration Survey 2023, Working Paper 11](https://www.iimad.org/publications/working-paper-11-kerala-migration-survey/) — روش پیمایش و خلاصه‌ی برآوردهای مهاجرت و بازگشت.
+- [Government of Kerala – District-wise details of emigrants, based on KMS 2023](https://www.datahub.kerala.gov.in/charts/eyJpdiI6Iitya2x1QlMxWnlMMnpLVmlRWkx1Umc9PSIsInZhbHVlIjoiMDVvR3dIV1gvbEpibU4wOVdaYlpWZz09IiwibWFjIjoiNzUzM2E0YjFkNDNjN2ExMmY3NTE1NjY0N2QyZGU5MDMwY2U2YTY3MGI5OTc5Zjk5NDJkZWEwNjk5N2JmYWFlOSIsInRhZyI6IiJ9) — رقم مالاپورام در سال ۲۰۲۳.
+- [Reserve Bank of India – Changing Dynamics of India’s Remittances, 2023–24](https://rbi.org.in/scripts/BS_ViewBulletin.aspx?Id=23260) — مبنای مقایسه‌ی سهم ایالت‌ها از حواله‌های ورودی.
 - [Kerala Migration Survey 2023 – Working Paper 11, IIMAD](https://iimad.org/publications/working-paper-11-kerala-migration-survey/) — خلاصه‌ی روش و برآوردهای اصلی پیمایش.
 - [Reserve Bank of India – Remittances to India: State-wise distribution, 2023–24](https://rbi.org.in/scripts/BS_ViewBulletin.aspx?Id=23260) — مبنای سهم ۱۹٫۷ درصدی کرالا از حواله‌های ورودی.
 - [Kerala Migration Survey – Centre for Development Studies](https://cds.edu/)
