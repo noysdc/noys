@@ -2787,10 +2787,12 @@ async function runTelegramPublisher(env, options = {}) {
   const resultByDestination = new Map();
   const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
   const destinationIds = destinations.map(destination => destination.id);
-  const placeholders = destinationIds.map(() => "?").join(",");
+  const entryKeys = [...new Set(feed.map(item => item.key))];
+  const destinationPlaceholders = destinationIds.map(() => "?").join(",");
+  const entryPlaceholders = entryKeys.map(() => "?").join(",");
   const ledgerResult = await env.DB.prepare(
-    "SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,last_error,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id IN (" + placeholders + ")"
-  ).bind(...destinationIds).all();
+    "SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,last_error,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id IN (" + destinationPlaceholders + ") AND entry_key IN (" + entryPlaceholders + ")"
+  ).bind(...destinationIds, ...entryKeys).all();
   for (const row of ledgerResult.results || []) byDestination.get(row.destination_id)?.set(row.entry_key, row);
 
   const inserts = [];
