@@ -16,8 +16,9 @@ permalink: /podcast/feed.xml
     {% for post in podcast_posts %}
       {% if post.podcast_audio and post.podcast_audio != "" %}
         {% assign noys_episode_id = post.podcast_audio | split: '/episode/' | last | split: '/' | first %}
-        {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_episode_id | append: '.srt' %}
-        {% assign noys_subtitle_file = site.static_files | where: 'path', noys_subtitle_path | first %}
+        {% assign noys_subtitle_filename = noys_episode_id | append: '.srt' %}
+        {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_subtitle_filename %}
+        {% assign noys_subtitle_file = site.static_files | where: 'name', noys_subtitle_filename | first %}
     <item>
       <title>{{ post.title | xml_escape }}</title>
       <link>{{ post.url | absolute_url }}</link>
