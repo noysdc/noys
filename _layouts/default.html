@@ -839,7 +839,7 @@
     function fpCreateEpisodeMetadataLoader(feedUrl, episodeId, fallbackUrl, audioUrl) {
       var promise = null;
       function parseTime(value) {
-        var m = String(value || '').trim().replace(',', '.').match(/^(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?$/);
+        var m = String(value || '').trim().replace(',', '.').match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?$/);
         if (!m) {
           var numeric = Number(value);
           return isFinite(numeric) && String(value).trim() !== '' ? numeric : null;
@@ -857,15 +857,15 @@
       }
       function chaptersFromDescription(description) {
         var source = String(description || '')
-          .replace(/<br\\s*\\/?\\s*>/gi, '\\n')
-          .replace(/<\\/(?:p|div|li|h[1-6])\\s*>/gi, '\\n');
+          .replace(/<br\s*\/?\s*>/gi, '\n')
+          .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, '\n');
         var doc = new DOMParser().parseFromString(source, 'text/html');
-        var plain = (doc.body.textContent || '').replace(/\\r/g, '');
+        var plain = (doc.body.textContent || '').replace(/\r/g, '');
         var found = [];
-        plain.split(/\\n+/).forEach(function (rawLine) {
-          var line = rawLine.replace(/\\s+/g, ' ').trim();
-          var m = line.match(/^(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s*(?:[|｜–—-]|:)\\s*(.+)$/);
-          if (!m) m = line.match(/^(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s+(.+)$/);
+        plain.split(/\n+/).forEach(function (rawLine) {
+          var line = rawLine.replace(/\s+/g, ' ').trim();
+          var m = line.match(/^(?:[-*+•]\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[|｜–—-]|:)\s*(.+)$/);
+          if (!m) m = line.match(/^(?:[-*+•]\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/);
           if (!m) return;
           var seconds = parseTime(m[1]);
           if (seconds !== null) found.push({ startTime: seconds, title: m[2].trim() });
@@ -874,8 +874,8 @@
       }
       function chaptersFromMarkdown(markdown) {
         var found = [];
-        String(markdown || '').split(/\\r?\\n/).forEach(function (line) {
-          var m = line.match(/^\\s*(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s*(?:[|｜–—-]|:)\\s*(.+?)\\s*$/);
+        String(markdown || '').split(/\r?\n/).forEach(function (line) {
+          var m = line.match(/^\s*(?:[-*+•]\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[|｜–—-]|:)\s*(.+?)\s*$/);
           if (!m) return;
           var seconds = parseTime(m[1]);
           if (seconds !== null) found.push({ startTime: seconds, title: m[2].trim() });
