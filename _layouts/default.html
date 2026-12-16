@@ -682,7 +682,7 @@
     }
 
     function fpParseSrt(source) {
-      return String(source || '').replace(/\r/g, '').trim().split(/\n{2,}/).map(function (block) {
+      return String(source || '').replace(/^\uFEFF/, '').replace(/\r/g, '').trim().split(/\n{2,}/).map(function (block) {
         var lines = block.split('\n');
         var timeIndex = -1, start = null, end = null;
         for (var i = 0; i < lines.length; i++) {
@@ -695,8 +695,8 @@
       }).filter(Boolean).sort(function (a, b) { return a.start - b.start; });
     }
 
-    function fpBuildTranscript(audioEl, subtitleUrl) {
-      if (!subtitleUrl) return null;
+    function fpBuildTranscript(audioEl, subtitleUrl, episodeId) {
+      if (!subtitleUrl && !episodeId) return null;
       var section = document.createElement('section');
       section.className = 'noys-fp-transcript';
 
@@ -714,7 +714,7 @@
       toolbar.className = 'noys-fp-transcript-toolbar';
       var status = document.createElement('span');
       status.className = 'noys-fp-transcript-status';
-      status.textContent = 'متن با زمان پخش هماهنگ می‌شود.';
+      status.textContent = subtitleUrl ? 'متن با زمان پخش هماهنگ می‌شود.' : 'برای این اپیزود هنوز فایل SRT ثبت نشده است.';
       var autoButton = document.createElement('button');
       autoButton.type = 'button';
       autoButton.className = 'noys-fp-transcript-autoscroll';
@@ -799,9 +799,14 @@
 
       function loadTranscript() {
         if (loaded || loading) return;
+        if (!subtitleUrl) {
+          setStatus('فایل متن این اپیزود در پوشه‌ی _posts/podcast/subtitles پیدا نشد.');
+          loaded = true;
+          return;
+        }
         loading = true;
         setStatus('در حال دریافت متن…');
-        fetch(subtitleUrl, { mode: 'cors', cache: 'force-cache' })
+        fetch(subtitleUrl, { mode: 'cors', cache: 'no-cache' })
           .then(function (response) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.text();
@@ -1184,7 +1189,7 @@
       var metadataLoader = fpCreateEpisodeMetadataLoader(rssFeedUrl, episodeId, chapterFallbackUrl, src);
       var descriptionSection = fpBuildDescription(description, metadataLoader);
       var chapterSection = fpBuildChapters(audioEl, metadataLoader);
-      var transcriptSection = fpBuildTranscript(audioEl, subtitleUrl);
+      var transcriptSection = fpBuildTranscript(audioEl, subtitleUrl, episodeId);
       var sections = [descriptionSection, chapterSection, transcriptSection].filter(Boolean);
       if (sections.length) {
         var actionBar = document.createElement('div');
@@ -1206,6 +1211,16 @@
       fpNow.appendChild(wrap);
       fpAudio = audioEl;
       var fpResumeRestored = false;
+      try {
+        var startPromise = audioEl.play();
+        if (startPromise && startPromise.catch) startPromise.catch(function () {
+          msg.hidden = false;
+          msg.textContent = 'پلیر باز شد؛ اگر پخش خودکار مجاز نبود، دکمه‌ی پخش صوت را بزن.';
+        });
+      } catch (playError) {
+        msg.hidden = false;
+        msg.textContent = 'پلیر باز شد؛ برای شروع، دکمه‌ی پخش صوت را بزن.';
+      }
       function fpTryRestoreResume() {
         if (fpResumeRestored) return;
         fpResumeRestored = fpRestoreResume(audioEl, contentId, src);
@@ -1231,7 +1246,7 @@
     window.NOYS_PLAY_PODCAST = function (opts) {
       opts = opts || {};
       var src = opts.audio || opts.audioUrl || '';
-      if (!src) return;
+      if (!src || !fp || !fpFrame || !fpTitle || !fpCover || !fpMin) return;
 
       fpTitle.textContent = opts.title || '';
       fpCover.src = opts.cover || '';

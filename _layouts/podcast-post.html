@@ -37,16 +37,16 @@ layout: main
       class="podcast-play-btn podcast-episode-play-btn"
       type="button"
       onclick='NOYS_PLAY_PODCAST({
-        audio: {{ page.podcast_audio | jsonify }},
-        title: {{ page.title | jsonify }},
-        cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify }},
-        contentId: {{ page.url | jsonify }},
-        description: {{ page.description | default: content | jsonify }}{% if noys_feed_episode.subtitleUrl %},
-        subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify }}{% elsif page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
-        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
-        episodeId: {{ noys_episode_id | jsonify }},
-        rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
-        chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}
+        audio: {{ page.podcast_audio | jsonify | escape }},
+        title: {{ page.title | jsonify | escape }},
+        cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify | escape }},
+        contentId: {{ page.url | jsonify | escape }},
+        description: {{ page.description | default: content | jsonify | escape }}{% if noys_feed_episode.subtitleUrl %},
+        subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify | escape }}{% elsif page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify | escape }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        episodeId: {{ noys_episode_id | jsonify | escape }},
+        rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
+        chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify | escape }}{% endif %}
       })'
     >▶ پخش در پلیر NOYS{% if noys_feed_episode.subtitleUrl or page.podcast_subtitle %} و نمایش متن{% endif %}</button>
   {% endif %}
