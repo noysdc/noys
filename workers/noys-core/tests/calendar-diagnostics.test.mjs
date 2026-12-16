@@ -50,8 +50,8 @@ test("publication calendar includes real article and podcast publication dates",
     title, subtitle, content, script
   }));
 
-  assert.match(page.content, /مقاله منتشرشده؛ تلگرام جداست/);
-  assert.match(page.content, /اپیزود منتشرشده؛ تلگرام جداست/);
+  assert.match(page.script, /مقاله منتشرشده؛ تلگرام جداست/);
+  assert.match(page.script, /اپیزود منتشرشده؛ تلگرام جداست/);
   assert.match(page.content, /calendar-published-rows/);
   assert.match(page.content, /آخرین انتشارهای ثبت‌شده/);
   assert.match(page.content, /discovery-untracked/);
