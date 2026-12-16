@@ -16,13 +16,36 @@ function filenameKey(value) {
   return String(value || "").normalize("NFKC").toLowerCase().replace(/\.[^.]+$/,"")
     .replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").replace(/^-|-$/g,"");
 }
+function enclosureUrl(item) {
+  const match=item.match(/<enclosure\\b[^>]*\\burl=["']([^"']+)["']/i);
+  return match ? decodeXml(match[1]) : "";
+}
 function enclosureFilename(item) {
-  const match=item.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i);
-  if(!match) return "";
+  const value=enclosureUrl(item);
+  if(!value) return "";
   try {
-    const url=new URL(decodeXml(match[1]));
+    const url=new URL(value);
     return decodeURIComponent(url.pathname.split("/").pop() || "");
   } catch { return ""; }
+}
+function episodeIdentifier(item) {
+  const value=enclosureUrl(item);
+  if(value) {
+    try {
+      const parts=new URL(value).pathname.split("/").filter(Boolean).map(part=>decodeURIComponent(part));
+      const episodeIndex=parts.findIndex(part=>part.toLowerCase()==="episode");
+      if(episodeIndex>=0 && parts[episodeIndex+1]) return filenameKey(parts[episodeIndex+1]);
+    } catch {}
+  }
+  const guid=item.match(/<guid\\b[^>]*>([\\s\\S]*?)<\\/guid>/i);
+  if(guid) {
+    const guidValue=decodeXml(guid[1]).trim();
+    if(guidValue) return filenameKey(guidValue.split("/").filter(Boolean).pop());
+  }
+  return filenameKey(enclosureFilename(item));
+}
+function episodeKeys(item) {
+  return [...new Set([filenameKey(enclosureFilename(item)), episodeIdentifier(item)].filter(Boolean))];
 }
 function itemDescription(item) {
   const match=item.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i);
@@ -128,12 +151,12 @@ export function transformRabtFeed(xml,companions,origin) {
   let output=String(xml);
   const items=output.match(/<item\b[\s\S]*?<\/item>/gi)||[];
   for(const item of items) {
-    const filename=enclosureFilename(item);
-    const key=filenameKey(filename);
-    if(!key) continue;
-    const transcript=companions.transcripts.find(x=>x.key===key);
-    const chapterFile=companions.chapters.find(x=>x.key===key);
-    const subtitle=companions.subtitles.find(x=>x.key===key);
+    const keys=episodeKeys(item);
+    if(!keys.length) continue;
+    const key=episodeIdentifier(item);
+    const transcript=companions.transcripts.find(x=>keys.includes(x.key));
+    const chapterFile=companions.chapters.find(x=>keys.includes(x.key));
+    const subtitle=companions.subtitles.find(x=>keys.includes(x.key));
     const descriptionChapters=parseDescriptionChapters(itemDescription(item));
     let chapterDoc=descriptionChapters.length ? {version:"1.2.0",chapters:descriptionChapters} : null;
     if(!chapterDoc && chapterFile) {
@@ -199,7 +222,7 @@ export async function handleRabtCompanion(request,env,route) {
   if(!response.ok) return new Response("Rabt RSS unavailable",{status:502});
   const xml=await response.text();
   const items=xml.match(/<item\b[\s\S]*?<\/item>/gi)||[];
-  const item=items.find(x=>filenameKey(enclosureFilename(x))===key);
+  const item=items.find(x=>episodeKeys(x).includes(key));
   if(item) {
     const parsed=parseDescriptionChapters(itemDescription(item));
     if(parsed.length) document={version:"1.2.0",chapters:parsed};
