@@ -68,16 +68,24 @@ permalink: /podcast/
           <span class="podcast-card-date">{{ post.date | date: '%Y/%m/%d' }}</span>
 
           {% if post.podcast_audio and post.podcast_audio != "" %}
+          {% assign noys_episode_id = post.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+          {% assign noys_feed_episode = site.data.podcasts_feed | where: "episodeId", noys_episode_id | first %}
           <button
             class="podcast-play-btn"
             type="button"
             onclick='NOYS_PLAY_PODCAST({
-              audio: {{ post.podcast_audio | jsonify }},
-              title: {{ post.title | jsonify }},
-              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify }},
-              contentId: {{ post.url | jsonify }}
+              audio: {{ post.podcast_audio | jsonify | escape }},
+              title: {{ post.title | jsonify | escape }},
+              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify | escape }},
+              contentId: {{ post.url | jsonify | escape }},
+              description: {{ noys_feed_episode.description | default: post.description | default: post.excerpt | default: post.content | jsonify | escape }}{% if post.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+              episodeId: {{ noys_episode_id | jsonify | escape }},
+              rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
+              chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify | escape }}{% endif %}{% if noys_feed_episode.subtitleUrl %},
+              subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify | escape }}{% elsif post.podcast_subtitle and post.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+              subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify | escape }}{% endif %}
             })'
-          >▶ پخش اپیزود</button>
+          >▶ پخش اپیزود{% if noys_feed_episode.subtitleUrl or post.podcast_subtitle %} و نمایش متن{% endif %}</button>
           {% else %}
           <p class="podcast-player-note">
             ⚠️ آدرس فایل صوتی این اپیزود ثبت نشده. آدرس enclosure همین اپیزود رو از فید RSS
@@ -108,16 +116,24 @@ permalink: /podcast/
         <span class="podcast-card-date">{{ ep.date }}</span>
 
         {% if ep.audio and ep.audio != "" %}
+        {% assign noys_episode_id = ep.audio | split: '/episode/' | last | split: '/' | first %}
+        {% assign noys_feed_episode = site.data.podcasts_feed | where: "episodeId", noys_episode_id | first %}
         <button
           class="podcast-play-btn"
           type="button"
           onclick='NOYS_PLAY_PODCAST({
-            audio: {{ ep.audio | jsonify }},
-            title: {{ ep.title | jsonify }},
-            cover: {{ ep.img | prepend: "/assets/img/" | relative_url | jsonify }},
-            contentId: {{ ep.url | default: "/podcast/" | jsonify }}
+            audio: {{ ep.audio | jsonify | escape }},
+            title: {{ ep.title | jsonify | escape }},
+            cover: {{ ep.img | prepend: "/assets/img/" | relative_url | jsonify | escape }},
+            contentId: {{ ep.url | default: "/podcast/" | jsonify | escape }},
+            description: {{ noys_feed_episode.description | default: ep.description | default: ep.title | jsonify | escape }}{% if ep.audio contains '/episode/' and noys_episode_id != "" %},
+            episodeId: {{ noys_episode_id | jsonify | escape }},
+            rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
+            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify | escape }}{% endif %}{% if noys_feed_episode.subtitleUrl %},
+            subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify | escape }}{% elsif ep.audio contains '/episode/' and noys_episode_id != "" %},
+            subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify | escape }}{% endif %}
           })'
-        >▶ پخش اپیزود</button>
+        >▶ پخش اپیزود{% if noys_feed_episode.subtitleUrl %} و نمایش متن{% endif %}</button>
         {% endif %}
 
       </div>
@@ -151,12 +167,17 @@ permalink: /podcast/
           class="podcast-play-btn"
           type="button"
           onclick='NOYS_PLAY_PODCAST({
-            audio: {{ ep.audio | jsonify }},
-            title: {{ ep.title | jsonify }},
-            cover: {{ ep.img | jsonify }},
-            contentId: {{ ep.title | slugify | prepend: "/podcast/episodes/" | jsonify }}
+            audio: {{ ep.audio | jsonify | escape }},
+            title: {{ ep.title | jsonify | escape }},
+            cover: {{ ep.img | jsonify | escape }},
+            contentId: {{ ep.link | default: ep.title | slugify | prepend: "/podcast/episodes/" | jsonify | escape }},
+            description: {{ ep.description | default: ep.desc | jsonify | escape }}{% if ep.episodeId and ep.episodeId != "" %},
+            episodeId: {{ ep.episodeId | jsonify | escape }},
+            rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
+            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: ep.episodeId | append: '.md' | jsonify | escape }}{% endif %}{% if ep.subtitleUrl %},
+            subtitleUrl: {{ ep.subtitleUrl | jsonify | escape }}{% endif %}
           })'
-        >▶ پخش اپیزود</button>
+        >▶ پخش اپیزود{% if ep.subtitleUrl %} و نمایش متن{% endif %}</button>
         {% endif %}
 
       </div>
