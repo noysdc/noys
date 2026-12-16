@@ -637,17 +637,17 @@
     };
 
     function fpParseSrtTime(value) {
-      var match = String(value || '').trim().match(/^(\\d{2}):(\\d{2}):(\\d{2})[,.](\\d{1,3})$/);
+      var match = String(value || '').trim().match(/^(\d{2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
       if (!match) return null;
       return (Number(match[1]) * 3600) + (Number(match[2]) * 60) + Number(match[3]) + (Number(('' + match[4]).padEnd(3, '0')) / 1000);
     }
 
     function fpParseSrt(source) {
-      return String(source || '').replace(/\\r/g, '').trim().split(/\\n{2,}/).map(function (block) {
-        var lines = block.split('\\n');
+      return String(source || '').replace(/\r/g, '').trim().split(/\n{2,}/).map(function (block) {
+        var lines = block.split('\n');
         var timeIndex = -1, start = null, end = null;
         for (var i = 0; i < lines.length; i++) {
-          var match = lines[i].match(/(\\d{2}:\\d{2}:\\d{2}[,.]\\d{1,3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2}[,.]\\d{1,3})/);
+          var match = lines[i].match(/(\d{2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,.]\d{1,3})/);
           if (match) { timeIndex = i; start = fpParseSrtTime(match[1]); end = fpParseSrtTime(match[2]); break; }
         }
         if (timeIndex < 0 || start === null || end === null || end <= start) return null;
@@ -769,8 +769,8 @@
           })
           .then(function (source) {
             cues = fpParseSrt(source);
-            loaded = true;
             if (!cues.length) throw new Error('No subtitle cues');
+            loaded = true;
             renderCues();
           })
           .catch(function () {
@@ -786,6 +786,10 @@
         toggle.textContent = show ? '▤ پنهان کردن متن پادکست' : '▤ نمایش متن پادکست';
         if (show) {
           loadTranscript();
+          if (activeIndex >= 0 && cueButtons[activeIndex] && autoScroll) {
+            var activeButton = cueButtons[activeIndex];
+            panel.scrollTop = Math.max(0, activeButton.offsetTop - panel.offsetTop - (panel.clientHeight / 2) + (activeButton.offsetHeight / 2));
+          }
           requestAnimationFrame(noysRefreshFPScrollbar);
         }
       });
