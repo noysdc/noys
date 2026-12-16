@@ -9,6 +9,7 @@ import sys
 import html
 import urllib.request
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 from email.utils import parsedate_to_datetime
@@ -87,6 +88,57 @@ def read_feed_chapters(item):
         return []
 
 
+
+class DescriptionTextParser(HTMLParser):
+    """Turn RSS show notes HTML into lines while preserving chapter boundaries."""
+    BLOCK_TAGS = {"p", "div", "li", "ul", "ol", "section", "h1", "h2", "h3", "h4", "h5", "h6", "tr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "br" or tag.lower() in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_endtag(self, tag):
+        if tag.lower() in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def get_text(self):
+        return "".join(self.parts)
+
+
+def chapters_from_description(source):
+    parser = DescriptionTextParser()
+    parser.feed(source or "")
+    parser.close()
+    plain = parser.get_text().replace("\\r", "")
+    digit_map = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    chapters = []
+    pattern = re.compile(
+        r"^\\s*(?:[-*+•]\\s*)?(?:[\\[(]\\s*)?"
+        r"(?P<time>(?:\\d{1,2}:)?\\d{1,2}:\\d{2}(?:[.,]\\d{1,3})?)"
+        r"(?:\\s*[\\])])?\\s*(?:[|｜–—-]|:)?\\s+(?P<title>.+?)\\s*$"
+    )
+    for raw_line in re.split(r"[\\r\\n]+", plain):
+        line = re.sub(r"\\s+", " ", raw_line.translate(digit_map)).strip()
+        match = pattern.match(line)
+        if not match:
+            continue
+        seconds = parse_time(match.group("time"))
+        title = match.group("title").strip()
+        if seconds is not None and seconds >= 0 and title:
+            chapters.append({"startTime": seconds, "title": title})
+    unique = {}
+    for chapter in chapters:
+        unique[(chapter["startTime"], chapter["title"])] = chapter
+    return sorted(unique.values(), key=lambda chapter: chapter["startTime"])
+
+
 def main():
     root = ET.fromstring(fetch(FEED_URL))
     ch = root.find("channel")
@@ -121,7 +173,7 @@ def main():
         img = (img_el.get("href", "") if img_el is not None else "") or ch_img
         link = text(it.find("link"))
         encoded = local_name(it, "encoded")
-        raw_desc = text(encoded) or text(it.find("description"))
+        raw_desc = text(encoded) or text(it.find("description")) or text(local_name(it, "summary"))
 
         desc = strip_tags(raw_desc)
         if len(desc) > 220:
@@ -137,7 +189,7 @@ def main():
             "description": raw_desc,
             "episodeId": episode_id,
             "guid": text(it.find("guid")),
-            "chapters": read_feed_chapters(it),
+            "chapters": read_feed_chapters(it) or chapters_from_description(raw_desc),
             "img": img,
             "audio": audio,
             "link": link,
