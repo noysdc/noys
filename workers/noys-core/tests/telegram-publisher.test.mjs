@@ -67,8 +67,8 @@ test("Telegram forecast batches both daily articles at 18:00 and treats 18:30 on
   assert.ok(start >= 0 && end > start, "preview slot helper must remain present");
   const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\nnextTelegramArticleSlot", { Date, TELEGRAM_TEHRAN_OFFSET_SECONDS: Number(worker.match(/^const TELEGRAM_TEHRAN_OFFSET_SECONDS = (\d+);/m)?.[1]) });
   const mondayAt1800 = Date.parse("2026-12-14T14:30:00Z"); // 18:00 Tehran
-  assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z")), mondayAt1800);
-  assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z")), Date.parse("2026-12-16T14:30:00Z"));
+  assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z") / 1000) * 1000, mondayAt1800);
+  assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z") / 1000) * 1000, Date.parse("2026-12-16T14:30:00Z"));
   assert.match(worker, /nextTelegramArticleSlot\(endOfDailyWindow \+ 1\)/);
   assert.match(worker, /daily_article_limit: 2/);
 });
@@ -211,7 +211,8 @@ test("D1 backup uses the authenticated Cloudflare export API and does not store 
   assert.match(backup, /output_format: "polling"/);
   assert.match(backup, /current_bookmark: payload\.bookmark/);
   assert.match(backup, /signed_url/);
-  assert.match(backup, /expires_in: 3600/);
+  assert.match(backup, /expiresAt: Math.floor\(Date.now\(\) \/ 1000\) \+ 30 \* 60/);
+  assert.match(backup, /payload\.expiresAt <= Math.floor\(Date.now\(\) \/ 1000\)/);
   assert.match(worker, /path === "\/admin\/api\/backup\/start"/);
   assert.match(worker, /path === "\/admin\/api\/backup\/poll"/);
   assert.doesNotMatch(backup, /NOYS_D1_BACKUP_PASSPHRASE/);
