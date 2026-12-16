@@ -17,6 +17,7 @@ layout: main
 
   {% if page.podcast_audio and page.podcast_audio != "" %}
     {% assign noys_episode_id = page.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+    {% assign noys_feed_episode = site.data.podcasts_feed | where: "episodeId", noys_episode_id | first %}
     {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
     <div class="podcast-rabthost-episode-wrap">
       <iframe
@@ -40,13 +41,14 @@ layout: main
         title: {{ page.title | jsonify }},
         cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify }},
         contentId: {{ page.url | jsonify }},
-        description: {{ page.description | default: content | jsonify }}{% if page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        description: {{ page.description | default: content | jsonify }}{% if noys_feed_episode.subtitleUrl %},
+        subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify }}{% elsif page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
         subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
         episodeId: {{ noys_episode_id | jsonify }},
         rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
         chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}
       })'
-    >▶ پخش در پلیر NOYS{% if page.podcast_subtitle %} و نمایش متن{% endif %}</button>
+    >▶ پخش در پلیر NOYS{% if noys_feed_episode.subtitleUrl or page.podcast_subtitle %} و نمایش متن{% endif %}</button>
   {% endif %}
 
   {% include ad-slot.html slot="podcast-page" %}
