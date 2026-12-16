@@ -41,6 +41,16 @@ layout: main
       })'
     >▶ پخش این اپیزود</button>
     {% endif %}
+
+    {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
+      {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_episode_id | append: '.srt' %}
+      {% assign noys_subtitle_file = site.static_files | where: 'path', noys_subtitle_path | first %}
+      {% if noys_subtitle_file %}
+      <p class="podcast-subtitle-download">
+        <a href="{{ noys_subtitle_path | relative_url }}" download>دانلود زیرنویس فارسی (SRT)</a>
+      </p>
+      {% endif %}
+    {% endif %}
   {% endif %}
 
   {% include ad-slot.html slot="podcast-page" %}
@@ -84,79 +94,23 @@ layout: main
 </script>
 
 <style>
-
-  .podcast-episode-page {
-    max-width: 640px;
-  }
-
+  .podcast-episode-page { max-width: 640px; }
   .podcast-episode-cover-wrap {
-    width: 100%;
-    max-width: 320px;
-    aspect-ratio: 1 / 1;
+    width: 100%; max-width: 320px; aspect-ratio: 1 / 1;
     margin: 0 auto 20px;
   }
-
   .podcast-episode-cover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 12px;
-    display: block;
+    width: 100%; height: 100%; object-fit: cover;
+    border-radius: 12px; display: block;
   }
-
-  .podcast-episode-title {
-    text-align: right;
-    font-size: 24px;
-    line-height: 1.6;
-    margin-bottom: 6px;
-  }
-
-  .podcast-episode-date {
-    display: block;
-    text-align: right;
-    font-size: 13px;
-    color: #999;
-    margin-bottom: 18px;
-  }
-
-  .podcast-rabthost-episode-wrap {
-    width: 100%;
-    margin: 0 0 26px;
-    overflow: hidden;
-    border-radius: 12px;
-  }
-
-  .podcast-rabthost-episode-embed {
-    display: block;
-    width: 100%;
-    height: 190px;
-    border: 0;
-    background: transparent;
-  }
-
-  .podcast-episode-play-btn {
-    display: block;
-    margin: 0 auto 26px;
-    padding: 10px 24px;
-    font-size: 15px;
-  }
-
-  .podcast-episode-shownotes {
-    text-align: right;
-    font-size: 16px;
-    line-height: 1.9;
-    color: #444;
-  }
-
-  .podcast-episode-back {
-    text-align: right;
-    margin-top: 30px;
-  }
-
-  .podcast-episode-back a {
-    color: #263959;
-    text-decoration: underline;
-    font-size: 14px;
-  }
-
+  .podcast-episode-title { text-align: right; font-size: 24px; line-height: 1.6; margin-bottom: 6px; }
+  .podcast-episode-date { display: block; text-align: right; font-size: 13px; color: #999; margin-bottom: 18px; }
+  .podcast-rabthost-episode-wrap { width: 100%; margin: 0 0 26px; overflow: hidden; border-radius: 12px; }
+  .podcast-rabthost-episode-embed { display: block; width: 100%; height: 190px; border: 0; background: transparent; }
+  .podcast-episode-play-btn { display: block; margin: 0 auto 26px; padding: 10px 24px; font-size: 15px; }
+  .podcast-subtitle-download { text-align: right; margin: -12px 0 24px; font-size: 14px; }
+  .podcast-subtitle-download a { color: #263959; text-decoration: underline; }
+  .podcast-episode-shownotes { text-align: right; font-size: 16px; line-height: 1.9; color: #444; }
+  .podcast-episode-back { text-align: right; margin-top: 30px; }
+  .podcast-episode-back a { color: #263959; text-decoration: underline; font-size: 14px; }
 </style>
