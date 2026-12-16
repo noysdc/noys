@@ -262,6 +262,7 @@ test("publisher performs one bulk ledger read and batches new ledger rows", () =
   const publisherEnd = worker.indexOf("\\nconst MANAGED_AD_PLACEMENTS", publisherStart);
   const source = worker.slice(publisherStart, publisherEnd);
   assert.match(source, /SELECT destination_id,entry_key,status,updated_at,attempts/);
+  assert.match(source, /AND entry_key IN/);
   assert.ok(source.includes("env.DB.batch(inserts.slice"));
   assert.doesNotMatch(source, /SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=\\?/);
 });
