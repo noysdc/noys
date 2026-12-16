@@ -177,10 +177,13 @@ test("feed parser handles more than the former 40-entry cap", () => {
   }).join("");
   assert.equal(parseTelegramFeed(`<feed>${entries}</feed>`).length, 45);
 });
-test("automatic first-run baseline never queues the old article archive", () => {
-  assert.match(worker, /const status = selected \? "pending" : "baseline";/);
+test("first-run and legacy podcast ledgers are baselined without suppressing future episodes", () => {
+  const { telegramInitialQueueStatus } = loadPublisher(async () => {});
+  assert.equal(telegramInitialQueueStatus({ kind: "article" }, false, false), "baseline");
+  assert.equal(telegramInitialQueueStatus({ kind: "podcast" }, true, false), "baseline");
+  assert.equal(telegramInitialQueueStatus({ kind: "podcast" }, true, true), "pending");
+  assert.equal(telegramInitialQueueStatus({ kind: "article" }, true, false), "pending");
   assert.match(worker, /if \(manual && selectedItem && item\.key === selectedItem\.key\)/);
-  assert.doesNotMatch(worker, /selected \|\| item\.kind === "article" \? "pending" : "baseline"/);
 });
 test("Telegram retries use exponential backoff and a five-attempt automatic ceiling", () => {
   const { telegramRetryDelaySeconds, TELEGRAM_MAX_ATTEMPTS } = loadPublisher(async () => {});
