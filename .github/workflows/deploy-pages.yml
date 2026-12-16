@@ -36,6 +36,18 @@ jobs:
           bundle lock --add-platform x86_64-linux
           bundle install
 
+      - name: Refresh Rabt podcast metadata
+        run: |
+          python3 scripts/fetch_podcast_feed.py || {
+            echo "::warning::Rabt RSS refresh failed; the build will use the last committed feed snapshot and local fallbacks."
+            mkdir -p assets/data
+            if [ -f _data/podcasts_feed.json ]; then
+              cp _data/podcasts_feed.json assets/data/podcasts_feed.json
+            else
+              printf '[]\n' > assets/data/podcasts_feed.json
+            fi
+          }
+
       - name: Build Jekyll site
         run: bundle exec jekyll build --trace
 

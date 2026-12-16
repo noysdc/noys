@@ -67,15 +67,24 @@ permalink: /podcast/
           <span class="podcast-card-date">{{ post.date | date: '%Y/%m/%d' }}</span>
 
           {% if post.podcast_audio and post.podcast_audio != "" %}
+          {% assign noys_episode_id = post.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+          {% assign noys_feed_episode = site.data.podcasts_feed | where: "episodeId", noys_episode_id | first %}
           <button
             class="podcast-play-btn"
             type="button"
             onclick='NOYS_PLAY_PODCAST({
               audio: {{ post.podcast_audio | jsonify }},
               title: {{ post.title | jsonify }},
-              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify }}
+              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify }},
+              contentId: {{ post.url | jsonify }},
+              description: {{ post.description | default: post.excerpt | default: post.content | jsonify }}{% if post.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+              episodeId: {{ noys_episode_id | jsonify }},
+              rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
+              chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}{% if noys_feed_episode.subtitleUrl %},
+              subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify }}{% elsif post.podcast_subtitle and post.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+              subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}
             })'
-          >▶ پخش اپیزود</button>
+          >▶ پخش اپیزود{% if noys_feed_episode.subtitleUrl or post.podcast_subtitle %} و نمایش متن{% endif %}</button>
           {% else %}
           <p class="podcast-player-note">
             ⚠️ آدرس فایل صوتی این اپیزود ثبت نشده. آدرس enclosure همین اپیزود رو از فید RSS
@@ -150,7 +159,13 @@ permalink: /podcast/
           onclick='NOYS_PLAY_PODCAST({
             audio: {{ ep.audio | jsonify }},
             title: {{ ep.title | jsonify }},
-            cover: {{ ep.img | jsonify }}
+            cover: {{ ep.img | jsonify }},
+            contentId: {{ ep.link | default: '/podcast/' | jsonify }},
+            description: {{ ep.description | default: ep.desc | jsonify }}{% if ep.episodeId and ep.episodeId != "" %},
+            episodeId: {{ ep.episodeId | jsonify }},
+            rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
+            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: ep.episodeId | append: '.md' | jsonify }}{% endif %}{% if ep.subtitleUrl %},
+            subtitleUrl: {{ ep.subtitleUrl | jsonify }}{% endif %}
           })'
         >▶ پخش اپیزود</button>
         {% endif %}
