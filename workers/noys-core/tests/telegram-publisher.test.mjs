@@ -227,7 +227,7 @@ test("metadata-only feed parsing keeps the Atom summary without parsing full con
   const { parseTelegramFeed } = loadPublisher(async () => {});
   const [item] = parseTelegramFeed(atom, { metadataOnly: true });
   assert.equal(item.excerpt, "معرفی کوتاه پرونده.");
-  assert.equal(item.image, "");
+  assert.equal(item.image, "https://noysdc.ir/assets/story.webp");
 });
 
 
