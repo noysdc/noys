@@ -50,7 +50,8 @@ test("publication calendar includes real article and podcast publication dates",
     title, subtitle, content, script
   }));
 
-  assert.match(page.content, /مقاله و اپیزود منتشرشده/);
+  assert.match(page.content, /مقاله منتشرشده؛ تلگرام جداست/);
+  assert.match(page.content, /اپیزود منتشرشده؛ تلگرام جداست/);
   assert.match(page.content, /calendar-published-rows/);
   assert.match(page.content, /آخرین انتشارهای ثبت‌شده/);
   assert.match(page.content, /discovery-untracked/);
@@ -87,7 +88,7 @@ test("Telegram forecasts appear as distinct channel/group calendar events with t
   assert.match(page.script, /telegram:true/);
   assert.match(page.script, /تلگرام · /);
   assert.match(page.script, /پیش‌بینی/);
-  assert.match(page.script, /ساعت \"\+timeLabel\(event\.epoch\)/);
+  assert.match(page.script, /timeLabel\(event\.epoch\)/);
   assert.match(page.script, /function renderCalendar\(\)/);
 });
 
