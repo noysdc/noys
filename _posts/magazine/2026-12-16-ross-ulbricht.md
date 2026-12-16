@@ -3,7 +3,7 @@ layout: post
 title: "راس اولبریکت کیست؟ از رؤیای آزادی دیجیتال تا امپراتوری سیاه سیلک‌رود"
 description: "زندگی راس اولبریکت، سازنده بازار سیلک‌رود؛ از سال‌های دانشگاه و شکل‌گیری ایده تا دستگیری، محاکمه، حبس ابد و عفو کامل در ژانویه ۲۰۲۵."
 date: 2026-12-16
-img: magazine/silk-road/noys-ross-ulbricht-cover.webp
+img: magazine/noys-silk-road/noys-ross-ulbricht-cover.webp
 fig-caption: راس ویلیام اولبریکت؛ بنیان‌گذار بازار آنلاین سیلک‌رود
 country: US
 country_name: ایالات متحده
