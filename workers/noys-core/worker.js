@@ -2999,15 +2999,22 @@ async function publicAdAsset(env,id){if(!/^[0-9a-f-]{36}$/i.test(id))return new 
 
 export default {
   async scheduled(controller, env, ctx) {
-    const telegramTask = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
-    const substackTask = createSubstackAutoDraft(env).then(result => {
-      if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
-      else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
-    }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
-    const distributionTask = discoverNewDistributionContent(env).then(result => {
-      if (result && (result.discovered_items || result.baseline_items)) console.info("NOYS distribution discovery", JSON.stringify(result));
-    }).catch(error => console.error("NOYS scheduled distribution discovery failed", String(error)));
-    const task = Promise.all([telegramTask, substackTask, distributionTask]);
+    const cron = String(controller?.cron || "*/5 * * * *");
+    let task;
+    if (cron === "1-59/5 * * * *") {
+      task = createSubstackAutoDraft(env).then(result => {
+        if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
+        else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
+      }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
+    } else if (cron === "2-59/5 * * * *") {
+      task = discoverNewDistributionContent(env).then(result => {
+        if (result && (result.discovered_items || result.baseline_items)) console.info("NOYS distribution discovery", JSON.stringify(result));
+      }).catch(error => console.error("NOYS scheduled distribution discovery failed", String(error)));
+    } else {
+      // Telegram owns the original five-minute trigger. Unknown/missing cron
+      // identifiers safely default to Telegram rather than combining D1 jobs.
+      task = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
+    }
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
     else await task;
   },
