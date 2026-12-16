@@ -1276,3 +1276,107 @@ html[data-theme="dark"] .noys-floating-player-btn {
   color: #f0f2f7 !important;
 }
 
+
+
+/* =========================================================
+   NOYS - تم میانه: خاکستری واقعی و مستقل از حالت روشن
+   ========================================================= */
+html[data-theme="gray"] {
+  color-scheme: light;
+  --lg-fill: rgba(235, 238, 242, 0.68);
+  --lg-fill-hover: rgba(246, 247, 249, 0.82);
+  --lg-fill-strong: rgba(226, 230, 235, 0.82);
+  --lg-edge: rgba(255, 255, 255, 0.76);
+  --lg-edge-soft: rgba(80, 88, 100, 0.18);
+  --lg-shine: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.14) 38%,
+    rgba(255, 255, 255, 0.02) 66%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  --lg-shadow:
+    0 10px 30px rgba(45, 50, 60, 0.12),
+    0 2px 6px rgba(45, 50, 60, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1px 0 rgba(70, 76, 86, 0.08),
+    inset 0 0 20px rgba(255, 255, 255, 0.22);
+  --lg-shadow-hover:
+    0 16px 38px rgba(45, 50, 60, 0.17),
+    0 3px 9px rgba(45, 50, 60, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(70, 76, 86, 0.1);
+  --lg-text: #30353d;
+  --lg-muted: #59616c;
+  --lg-spot-c: rgba(255, 255, 255, 0.42);
+  --nh-panel: #d2d6dc;
+  --nh-field: #e0e3e8;
+  --nh-border: #aeb5bf;
+  --nh-text: #30353d;
+  --nh-muted: #5c6470;
+  --nh-shadow: 0 8px 24px rgba(45, 50, 60, 0.1);
+  --nh-logo-filter: brightness(0);
+}
+
+html[data-theme="gray"] {
+  background: #b9bec6;
+}
+
+html[data-theme="gray"] body {
+  background: transparent !important;
+  color: #343941;
+}
+
+html[data-theme="gray"] body::before {
+  background:
+    radial-gradient(38% 32% at 82% 12%, rgba(255, 242, 0, 0.22), transparent 70%),
+    radial-gradient(34% 30% at 12% 28%, rgba(110, 130, 160, 0.17), transparent 70%),
+    radial-gradient(40% 34% at 70% 70%, rgba(210, 190, 150, 0.16), transparent 70%),
+    radial-gradient(36% 30% at 20% 88%, rgba(145, 170, 165, 0.16), transparent 70%);
+}
+
+html[data-theme="gray"] .sidebar,
+html[data-theme="gray"] body .sidebar {
+  background: rgba(207, 211, 218, 0.94) !important;
+  color: #30353d !important;
+}
+
+html[data-theme="gray"] .article-page .wrap-content {
+  background: var(--lg-shine), rgba(225, 228, 233, 0.82) !important;
+}
+
+html[data-theme="gray"] .noys-fp-description-panel,
+html[data-theme="gray"] .noys-fp-chapters-panel,
+html[data-theme="gray"] .noys-fp-transcript-panel {
+  background: #e0e3e8 !important;
+  color: #30353d !important;
+  border-color: #b7bdc6 !important;
+}
+
+html[data-theme="gray"] .noys-fp-description-panel :is(h2,h3,h4,p,li,strong,code),
+html[data-theme="gray"] .noys-fp-chapter,
+html[data-theme="gray"] .noys-fp-transcript-cue,
+html[data-theme="gray"] .noys-fp-ep {
+  color: #343a43 !important;
+}
+
+html[data-theme="gray"] .noys-fp-chapter:hover,
+html[data-theme="gray"] .noys-fp-transcript-cue:hover,
+html[data-theme="gray"] .noys-fp-ep:hover {
+  background: rgba(70, 78, 90, 0.09) !important;
+}
+
+html[data-theme="gray"] .noys-fp-chapter.is-active,
+html[data-theme="gray"] .noys-fp-transcript-cue.is-active {
+  background: rgba(255, 226, 75, 0.34) !important;
+  color: #292d34 !important;
+}
+
+html[data-theme="gray"] .noys-fp-chapter-time,
+html[data-theme="gray"] .noys-fp-transcript-cue-time,
+html[data-theme="gray"] .noys-fp-chapters-status,
+html[data-theme="gray"] .noys-fp-transcript-status,
+html[data-theme="gray"] .noys-fp-list-title,
+html[data-theme="gray"] .noys-fp-ep-date {
+  color: #626a75 !important;
+}
