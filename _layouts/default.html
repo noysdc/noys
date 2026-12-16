@@ -682,7 +682,7 @@
     }
 
     function fpParseSrt(source) {
-      return String(source || '').replace(/\r/g, '').trim().split(/\n{2,}/).map(function (block) {
+      return String(source || '').replace(/^\uFEFF/, '').replace(/\r/g, '').trim().split(/\n{2,}/).map(function (block) {
         var lines = block.split('\n');
         var timeIndex = -1, start = null, end = null;
         for (var i = 0; i < lines.length; i++) {
