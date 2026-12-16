@@ -13,7 +13,7 @@ test("Telegram article schedule forecast allows two slots on each eligible Tehra
   const first = nextTelegramArticleSlot(afterTuesday);
   assert.equal(new Date(first * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "next slot should be Wednesday 18:00 Tehran");
   const second = nextTelegramArticleSlot(first);
-  assert.equal(new Date(second * 1000).toISOString(), "2026-12-09T14:35:00.000Z", "second daily slot should remain on Wednesday");
+  assert.equal(new Date(second * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "both daily articles share the Wednesday 18:00 Tehran batch");
 });
 
 
