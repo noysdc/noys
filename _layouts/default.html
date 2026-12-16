@@ -852,7 +852,7 @@
           if (start == null) start = item.start;
           var seconds = typeof start === 'number' ? start : parseTime(start);
           return { startTime: seconds, title: String(item.title || item.name || '').trim() };
-        }).filter(function (item) { return isFinite(item.startTime) && item.startTime >= 0 && item.title; })
+        }).filter(function (item) { return item.startTime !== null && item.startTime !== undefined && isFinite(item.startTime) && item.startTime >= 0 && item.title; })
           .sort(function (a, b) { return a.startTime - b.startTime; });
       }
       function chaptersFromDescription(description) {
