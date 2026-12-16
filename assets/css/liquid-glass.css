@@ -1315,7 +1315,7 @@ html[data-theme="gray"] {
   --nh-text: #f3f4f6;
   --nh-muted: #e0e4e9;
   --nh-shadow: 0 8px 24px rgba(20, 24, 31, 0.24);
-  --nh-logo-filter: brightness(0);
+  --nh-logo-filter: brightness(0) invert(1);
 }
 
 html[data-theme="gray"] {
