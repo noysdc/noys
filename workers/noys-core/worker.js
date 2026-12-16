@@ -2698,11 +2698,13 @@ function isTelegramArticleScheduleWindow(date = new Date()) {
 }
 
 const TELEGRAM_MAX_ATTEMPTS = 5;
-function isTelegramAutoPublishableEntry(item) {
-  if (!item || item.kind !== "article") return false;
-  const url = String(item.url || "").replace(/\/$/, "");
-  const title = String(item.title || "").normalize("NFC").replace(/[\s‌]+/g, " ").trim();
-  return url !== "https://noysdc.ir/about-me" && !title.startsWith("سلب مسئولیت و درباره");
+function telegramInitialQueueStatus(item, hadLedgerBeforeRun, hadPodcastLedgerBeforeRun, selected = false) {
+  if (selected) return "pending";
+  if (!hadLedgerBeforeRun) return "baseline";
+  // If article rows predate the podcast ledger, baseline the currently visible
+  // podcast archive once. New episodes after that seed remain auto-publishable.
+  if (item?.kind === "podcast" && !hadPodcastLedgerBeforeRun) return "baseline";
+  return "pending";
 }
 function isTelegramRetryExhaustedForAllDestinations(rows) {
   return Array.isArray(rows) && rows.length > 0 && rows.every(row =>
@@ -2768,9 +2770,8 @@ async function runTelegramPublisher(env, options = {}) {
 
   const now = Math.floor(Date.now() / 1000);
   const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, uncertain: 0, already_sent: 0, deferred: 0, retry_exhausted: 0, test_url: requestedUrl || null, destination_results: [] };
-  // Automatic Telegram publishing is article-only. Podcast episodes remain
-  // available through the existing explicit /publish command and admin action.
-  const entries = manual ? [selectedItem] : feed.filter(isTelegramAutoPublishableEntry).slice().reverse();
+  const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
+    .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
   const resultByDestination = new Map();
   const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
   const destinationIds = destinations.map(destination => destination.id);
@@ -2787,11 +2788,12 @@ async function runTelegramPublisher(env, options = {}) {
     resultByDestination.set(destination.id, result);
     const ledger = byDestination.get(destination.id);
     const hadLedgerBeforeRun = ledger.size > 0;
-    const seedItems = manual && !hadLedgerBeforeRun ? feed : entries;
+    const hadPodcastLedgerBeforeRun = [...ledger.values()].some(row => row.entry_kind === "podcast");
+    const seedItems = manual && hadLedgerBeforeRun && hadPodcastLedgerBeforeRun ? entries : feed;
     for (const item of seedItems) {
       if (ledger.has(item.key)) continue;
       const selected = !!(manual && selectedItem && item.key === selectedItem.key);
-      const status = selected ? "pending" : hadLedgerBeforeRun ? "pending" : "baseline";
+      const status = telegramInitialQueueStatus(item, hadLedgerBeforeRun, hadPodcastLedgerBeforeRun, selected);
       inserts.push(env.DB.prepare(
         "INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)"
       ).bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind));
