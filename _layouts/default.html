@@ -46,7 +46,8 @@
     {%- if ep.audio and ep.audio != "" and noys_pl_dup == false -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }}}
+      {%- assign noys_pl_episode_id = ep.audio | split: '/episode/' | last | split: '/' | first -%}
+      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }},"description":{{ ep.description | default: ep.summary | jsonify }}{% if ep.audio contains '/episode/' and noys_pl_episode_id != "" %},"chapterUrl":{{ 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/rabt-chapters/' | append: noys_pl_episode_id | append: '.json' | jsonify }}{% endif %}}
     {%- endif -%}
   {%- endfor -%}
   {%- for p in site.posts -%}
@@ -54,7 +55,7 @@
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
       {%- assign noys_pl_episode_id = p.podcast_audio | split: '/episode/' | last | split: '/' | first -%}
-      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }},"contentId":{{ p.url | jsonify }}{% if p.podcast_subtitle and p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"subtitleUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_pl_episode_id | append: '.srt' | jsonify }}{% endif %}}
+      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }},"contentId":{{ p.url | jsonify }},"description":{{ p.content | jsonify }}{% if p.podcast_subtitle and p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"subtitleUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_pl_episode_id | append: '.srt' | jsonify }}{% endif %}{% if p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"chapterUrl":{{ 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/rabt-chapters/' | append: noys_pl_episode_id | append: '.json' | jsonify }}{% endif %}}
     {%- endif -%}
   {%- endfor -%}
   {%- for ep in site.data.podcasts -%}
@@ -307,6 +308,39 @@
     .noys-fp-ep-date { font-size: 11px; color: #999; }
     .noys-fp-ep-state { flex: 0 0 14px; font-size: 12px; color: #555; text-align: center; }
     .noys-fp-ep:focus-visible { outline: 2px solid #555; outline-offset: 2px; }
+
+    /* ===== توضیحات اپیزود و آرک‌های روایی ===== */
+    .noys-fp-description, .noys-fp-chapters { margin: 12px 0 0; text-align: right; direction: rtl; }
+    .noys-fp-description-toggle, .noys-fp-chapters-toggle {
+      display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid #ddd; border-radius: 999px; background: #f7f7f7;
+      color: #292929; padding: 8px 13px; font: inherit; font-size: 12px;
+      font-weight: 700; cursor: pointer;
+    }
+    .noys-fp-description-toggle:hover, .noys-fp-chapters-toggle:hover { background: #fff6bd; border-color: #e5d36b; }
+    .noys-fp-description-panel, .noys-fp-chapters-panel {
+      margin-top: 9px; border: 1px solid #e7e2c9; border-radius: 10px;
+      background: #fffef9; padding: 12px; text-align: right;
+      max-height: 260px; overflow-y: auto; font-size: 12px; line-height: 2;
+    }
+    .noys-fp-description-panel[hidden], .noys-fp-chapters-panel[hidden] { display: none; }
+    .noys-fp-description-panel h2, .noys-fp-description-panel h3, .noys-fp-description-panel h4 {
+      margin: 12px 0 6px; color: #292929; line-height: 1.8;
+    }
+    .noys-fp-description-panel p { margin: 0 0 9px; }
+    .noys-fp-description-panel ul, .noys-fp-description-panel ol { padding-inline-start: 22px; margin: 6px 0 10px; }
+    .noys-fp-description-panel blockquote { margin: 8px 0; padding: 6px 10px; border-inline-start: 3px solid #e2ce50; background: #faf8ed; }
+    .noys-fp-description-panel a { color: #526b91; text-decoration: underline; }
+    .noys-fp-chapters-status { display: block; margin: 8px 2px; color: #888; font-size: 11px; }
+    .noys-fp-chapter {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      border: 0; border-radius: 8px; background: transparent; color: #444;
+      padding: 8px; margin: 0 0 3px; font: inherit; font-size: 12px;
+      text-align: right; cursor: pointer;
+    }
+    .noys-fp-chapter:hover { background: #f4f0dc; }
+    .noys-fp-chapter.is-active { background: #fff2a8; color: #222; font-weight: 700; box-shadow: inset -3px 0 #d6a629; }
+    .noys-fp-chapter-time { flex: 0 0 48px; direction: ltr; text-align: left; color: #999; font-size: 10px; font-variant-numeric: tabular-nums; }
 
     /* ===== متن همگام با صدای پادکست ===== */
     .noys-fp-transcript { margin: 12px 0 0; text-align: right; direction: rtl; }
@@ -604,7 +638,7 @@
         if (!b) return;
         var ep = fpEpisodes[parseInt(b.getAttribute('data-i'), 10)];
         if (!ep) return;
-        window.NOYS_PLAY_PODCAST({ audio: ep.audio, title: ep.title, cover: ep.cover, contentId: ep.contentId, subtitleUrl: ep.subtitleUrl });
+        window.NOYS_PLAY_PODCAST({ audio: ep.audio, title: ep.title, cover: ep.cover, contentId: ep.contentId, subtitleUrl: ep.subtitleUrl, description: ep.description, chapterUrl: ep.chapterUrl });
       });
       fpMarkActive();
     }
@@ -798,7 +832,195 @@
       return section;
     }
 
-    function fpBuildAudio(src, contentId, subtitleUrl) {
+    function fpCreateEpisodeMetadataLoader(url) {
+      var promise = null;
+      return function () {
+        if (!url) return Promise.resolve(null);
+        if (!promise) {
+          promise = fetch(url, { mode: 'cors', cache: 'no-cache' })
+            .then(function (response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              return response.json();
+            })
+            .catch(function () { return null; });
+        }
+        return promise;
+      };
+    }
+
+    function fpBuildDescription(source, metadataLoader) {
+      if ((!source || !String(source).trim()) && !metadataLoader) return null;
+      var section = document.createElement('section');
+      section.className = 'noys-fp-description';
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'noys-fp-description-toggle';
+      toggle.textContent = '▤ نمایش توضیحات اپیزود';
+      toggle.setAttribute('aria-expanded', 'false');
+      var panel = document.createElement('div');
+      panel.className = 'noys-fp-description-panel';
+      panel.hidden = true;
+
+      function renderSafeDescription(html) {
+        panel.innerHTML = '';
+        if (!html || !String(html).trim()) {
+          panel.textContent = 'توضیحات این اپیزود در دسترس نیست.';
+          return;
+        }
+        var parsed = new DOMParser().parseFromString(String(html), 'text/html');
+        var allowed = { P:1, H2:1, H3:1, H4:1, UL:1, OL:1, LI:1, BLOCKQUOTE:1, STRONG:1, B:1, EM:1, I:1, A:1, BR:1, HR:1, CODE:1, PRE:1 };
+        function copySafe(node, parent) {
+          if (node.nodeType === 3) { parent.appendChild(document.createTextNode(node.nodeValue)); return; }
+          if (node.nodeType !== 1) return;
+          var tag = node.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'VIDEO' || tag === 'AUDIO') return;
+          if (!allowed[tag]) {
+            Array.prototype.forEach.call(node.childNodes, function (child) { copySafe(child, parent); });
+            return;
+          }
+          var clean = document.createElement(tag.toLowerCase());
+          if (tag === 'A') {
+            var href = node.getAttribute('href') || '';
+            try {
+              var safeUrl = new URL(href, window.location.origin);
+              if (safeUrl.protocol === 'http:' || safeUrl.protocol === 'https:' || safeUrl.protocol === 'mailto:') {
+                clean.setAttribute('href', safeUrl.href);
+                if (safeUrl.protocol !== 'mailto:') { clean.setAttribute('target', '_blank'); clean.setAttribute('rel', 'noopener noreferrer'); }
+              }
+            } catch (e) {}
+          }
+          Array.prototype.forEach.call(node.childNodes, function (child) { copySafe(child, clean); });
+          parent.appendChild(clean);
+        }
+        Array.prototype.forEach.call(parsed.body.childNodes, function (node) { copySafe(node, panel); });
+      }
+
+      renderSafeDescription(source || '');
+      var loadedFromRss = false;
+      toggle.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        var open = !panel.hidden;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.textContent = open ? '▤ پنهان کردن توضیحات اپیزود' : '▤ نمایش توضیحات اپیزود';
+        if (open && metadataLoader && !loadedFromRss) {
+          toggle.disabled = true;
+          metadataLoader().then(function (data) {
+            if (data && data.description && data.description.trim()) {
+              renderSafeDescription(data.description);
+              loadedFromRss = true;
+            }
+          }).finally(function () { toggle.disabled = false; });
+        }
+        if (open) requestAnimationFrame(noysRefreshFPScrollbar);
+      });
+      section.appendChild(toggle);
+      section.appendChild(panel);
+      return section;
+    }
+
+    function fpBuildChapters(audioEl, metadataLoader) {
+      if (!metadataLoader) return null;
+      var section = document.createElement('section');
+      section.className = 'noys-fp-chapters';
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'noys-fp-chapters-toggle';
+      toggle.textContent = '☷ فهرست چپترها';
+      toggle.setAttribute('aria-expanded', 'false');
+      var panel = document.createElement('div');
+      panel.className = 'noys-fp-chapters-panel';
+      panel.hidden = true;
+      var status = document.createElement('span');
+      status.className = 'noys-fp-chapters-status';
+      status.textContent = 'چپترها هنگام باز کردن دریافت می‌شوند.';
+      panel.appendChild(status);
+      section.appendChild(toggle);
+      section.appendChild(panel);
+
+      var chapters = [];
+      var buttons = [];
+      var loaded = false;
+      var loading = false;
+      var active = -1;
+
+      function formatTime(seconds) {
+        var total = Math.max(0, Math.floor(seconds));
+        var h = Math.floor(total / 3600);
+        var m = Math.floor((total % 3600) / 60);
+        var sec = total % 60;
+        return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec : m + ':' + (sec < 10 ? '0' : '') + sec;
+      }
+      function updateActive() {
+        if (!chapters.length) return;
+        var time = audioEl.currentTime || 0;
+        var next = -1;
+        for (var i = 0; i < chapters.length; i++) {
+          if (time >= chapters[i].startTime && (i === chapters.length - 1 || time < chapters[i + 1].startTime)) next = i;
+          else if (time < chapters[i].startTime) break;
+        }
+        if (next === active) return;
+        if (active >= 0 && buttons[active]) buttons[active].classList.remove('is-active');
+        active = next;
+        if (active >= 0 && buttons[active]) buttons[active].classList.add('is-active');
+      }
+      function render() {
+        panel.innerHTML = '';
+        chapters.forEach(function (chapter, index) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'noys-fp-chapter';
+          var time = document.createElement('span');
+          time.className = 'noys-fp-chapter-time';
+          time.textContent = formatTime(chapter.startTime);
+          var title = document.createElement('span');
+          title.textContent = chapter.title;
+          button.appendChild(time);
+          button.appendChild(title);
+          button.addEventListener('click', function () {
+            audioEl.currentTime = chapter.startTime;
+            var promise = audioEl.play();
+            if (promise && promise.catch) promise.catch(function () {});
+            updateActive();
+          });
+          panel.appendChild(button);
+          buttons[index] = button;
+        });
+        if (!chapters.length) {
+          var empty = document.createElement('span');
+          empty.className = 'noys-fp-chapters-status';
+          empty.textContent = 'برای این اپیزود چپتر معتبری در توضیحات RSS یا مخزن پیدا نشد.';
+          panel.appendChild(empty);
+        }
+        updateActive();
+      }
+      function load() {
+        if (loaded || loading) return;
+        loading = true;
+        metadataLoader().then(function (data) {
+          var source = data && Array.isArray(data.chapters) ? data.chapters : [];
+          chapters = source.map(function (item) {
+            return { startTime: Number(item.startTime), title: String(item.title || '').trim() };
+          }).filter(function (item) { return isFinite(item.startTime) && item.startTime >= 0 && item.title; })
+            .sort(function (a, b) { return a.startTime - b.startTime; });
+          loaded = true;
+          render();
+        }).catch(function () {
+          panel.textContent = 'اطلاعات اپیزود فعلاً در دسترس نیست.';
+        }).finally(function () { loading = false; });
+      }
+      toggle.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        var open = !panel.hidden;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.textContent = open ? '☷ پنهان کردن چپترها' : '☷ فهرست چپترها';
+        if (open) { load(); requestAnimationFrame(noysRefreshFPScrollbar); }
+      });
+      audioEl.addEventListener('timeupdate', updateActive);
+      audioEl.addEventListener('seeked', updateActive);
+      return section;
+    }
+
+    function fpBuildAudio(src, contentId, subtitleUrl, description, chapterUrl) {
       var wrap = document.createElement('div');
       wrap.style.cssText = 'padding:14px;direction:rtl;text-align:center;';
 
@@ -884,6 +1106,11 @@
       wrap.appendChild(audioEl);
       wrap.appendChild(msg);
       wrap.appendChild(fpBuildTools());
+      var metadataLoader = fpCreateEpisodeMetadataLoader(chapterUrl);
+      var descriptionSection = fpBuildDescription(description, metadataLoader);
+      if (descriptionSection) wrap.appendChild(descriptionSection);
+      var chapterSection = fpBuildChapters(audioEl, metadataLoader);
+      if (chapterSection) wrap.appendChild(chapterSection);
       var transcriptSection = fpBuildTranscript(audioEl, subtitleUrl);
       if (transcriptSection) wrap.appendChild(transcriptSection);
       if (fpAudio) { fpAudio.pause(); }
@@ -934,7 +1161,7 @@
       }
       fpCurrentSrc = src;
       fpCurrentContentId = opts.contentId || '/podcast/';
-      fpBuildAudio(src, fpCurrentContentId, opts.subtitleUrl || '');
+      fpBuildAudio(src, fpCurrentContentId, opts.subtitleUrl || '', opts.description || '', opts.chapterUrl || '');
       fpMarkActive();
     };
 

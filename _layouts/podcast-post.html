@@ -39,8 +39,10 @@ layout: main
         audio: {{ page.podcast_audio | jsonify }},
         title: {{ page.title | jsonify }},
         cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify }},
-        contentId: {{ page.url | jsonify }}{% if page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
-        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}
+        contentId: {{ page.url | jsonify }},
+        description: decodeURIComponent({{ content | uri_escape | jsonify }}){% if page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        chapterUrl: {{ 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/rabt-chapters/' | append: noys_episode_id | append: '.json' | jsonify }}{% endif %}
       })'
     >▶ پخش در پلیر NOYS{% if page.podcast_subtitle %} و نمایش متن{% endif %}</button>
   {% endif %}
