@@ -17,7 +17,7 @@ function filenameKey(value) {
     .replace(/[^a-z0-9\u0600-\u06ff]+/g,"-").replace(/^-|-$/g,"");
 }
 function enclosureUrl(item) {
-  const match=item.match(/<enclosure\\b[^>]*\\burl=["']([^"']+)["']/i);
+  const match=item.match(/<enclosure\b[^>]*\burl=["']([^"']+)["']/i);
   return match ? decodeXml(match[1]) : "";
 }
 function enclosureFilename(item) {
@@ -37,7 +37,7 @@ function episodeIdentifier(item) {
       if(episodeIndex>=0 && parts[episodeIndex+1]) return filenameKey(parts[episodeIndex+1]);
     } catch {}
   }
-  const guid=item.match(/<guid\\b[^>]*>([\\s\\S]*?)<\\/guid>/i);
+  const guid=item.match(/<guid\b[^>]*>([\s\S]*?)<\/guid>/i);
   if(guid) {
     const guidValue=decodeXml(guid[1]).trim();
     if(guidValue) return filenameKey(guidValue.split("/").filter(Boolean).pop());
