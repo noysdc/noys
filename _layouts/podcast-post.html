@@ -41,6 +41,17 @@ layout: main
       })'
     >▶ پخش این اپیزود</button>
     {% endif %}
+
+    {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
+      {% assign noys_subtitle_filename = noys_episode_id | append: '.srt' %}
+      {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_subtitle_filename %}
+      {% assign noys_subtitle_file = site.static_files | where: 'name', noys_subtitle_filename | first %}
+      {% if noys_subtitle_file %}
+      <p class="podcast-subtitle-download">
+        <a href="{{ noys_subtitle_path | relative_url }}" download>دانلود زیرنویس فارسی (SRT)</a>
+      </p>
+      {% endif %}
+    {% endif %}
   {% endif %}
 
   {% include ad-slot.html slot="podcast-page" %}
@@ -139,6 +150,17 @@ layout: main
     margin: 0 auto 26px;
     padding: 10px 24px;
     font-size: 15px;
+  }
+
+  .podcast-subtitle-download {
+    text-align: right;
+    margin: -12px 0 24px;
+    font-size: 14px;
+  }
+
+  .podcast-subtitle-download a {
+    color: #263959;
+    text-decoration: underline;
   }
 
   .podcast-episode-shownotes {
