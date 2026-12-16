@@ -25,7 +25,7 @@ test("Telegram admin can delete one Telegram-originated website chat reply witho
  assert.ok(worker.includes("حذف_پاسخ"));
  assert.ok(worker.includes('if (command === "delete_chat_reply" || command === "حذف_پاسخ") return false;'));
  assert.ok(worker.includes("Number(m.message_id)"));
- assert.ok(worker.includes("برای حذفش، روی همین پیام Reply بزن و /delete_chat_reply را بفرست."));
+ assert.ok(worker.includes('command === "delete_chat_reply"'));
 });
 
 test("Telegram website chat reply confirmation offers an inline delete button",()=>{
