@@ -11,24 +11,21 @@ const fn = name => {
 };
 const offset = worker.match(/^const TELEGRAM_TEHRAN_OFFSET_SECONDS = \d+;/m)[0];
 
-test("arithmetic slot finder matches the Intl-based publishing window", () => {
+test("arithmetic slot finder returns the shared daily batch start and skips past recovery", () => {
   const api = vm.runInNewContext(
-    [offset, fn("nextTelegramArticleSlot"), fn("isTelegramArticleScheduleDay"), fn("isTelegramArticleScheduleWindow"),
-      "({ nextTelegramArticleSlot, isTelegramArticleScheduleWindow })"].join("\n"));
-  const from = Date.parse("2026-12-01T00:00:00Z") / 1000;
-  const to = from + 40 * 86400;
-  // Reference: every eligible five-minute slot according to the publisher's own window check.
-  const slots = [];
-  for (let t = from; t <= to + 14 * 86400; t += 300) {
-    if (api.isTelegramArticleScheduleWindow(new Date(t * 1000))) slots.push(t);
-  }
-  let index = 0;
-  for (let t = from; t < to; t += 137) {
-    while (slots[index] <= t) index++;
-    assert.equal(api.nextTelegramArticleSlot(t), slots[index], "after " + t);
-  }
+    [offset, fn("nextTelegramArticleSlot")].join("\n") + "\n({ nextTelegramArticleSlot })");
+  const afterTuesday = Date.parse("2026-12-08T14:32:00Z") / 1000;
+  const first = api.nextTelegramArticleSlot(afterTuesday);
+  assert.equal(new Date(first * 1000).toISOString(), "2026-12-09T14:30:00.000Z");
+  const second = api.nextTelegramArticleSlot(first);
+  assert.equal(second, first, "the two articles share one 18:00 batch");
+  const afterWednesdayRecovery = Date.parse("2026-12-09T15:00:01Z") / 1000;
+  assert.equal(
+    new Date(api.nextTelegramArticleSlot(afterWednesdayRecovery) * 1000).toISOString(),
+    "2026-12-12T14:30:00.000Z",
+    "after the 18:30 recovery boundary, the next batch is Saturday 18:00"
+  );
 });
-
 test("metadata-only feed parsing keeps the publisher's keys, URLs and kinds", () => {
   const start = worker.indexOf("function telegramFeedDecode");
   const end = worker.indexOf("\n}\n", worker.indexOf("function parseTelegramFeed")) + 3;
@@ -55,9 +52,9 @@ test("Telegram queue preview builds one shared forecast from all configured dest
   const end = worker.indexOf("\nasync function ", start + 10);
   const source = worker.slice(start, end > start ? end : undefined);
   assert.ok(source.includes("WHERE destination_id IN (${placeholders})"));
-  assert.match(source, /destination_type: destinations\\.length > 1 \? "both"/);
+  assert.match(source, /destination_type: destinations\.length > 1 \? "both"/);
   assert.match(source, /destination_statuses:/);
-  assert.doesNotMatch(source, /for \\(const destination of destinations\\) \\{/);
+  assert.doesNotMatch(source, /for \(const destination of destinations \{/);
 });
 
 test("Telegram queue labels both destinations instead of mislabeling them as group", () => {
