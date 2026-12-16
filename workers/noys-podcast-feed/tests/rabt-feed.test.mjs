@@ -29,3 +29,14 @@ test("enhanced feed preserves audio and adds transcript, chapter and SRT caption
   assert.match(output, /type="application\/srt" language="fa" rel="captions"/);
   assert.match(output, /<guid>stable-guid<\/guid>/);
 });
+
+test("generic Rabt play.mp3 enclosure uses the stable episode UUID for companion URLs", () => {
+  const episodeId = "a4d6d79e-63f1-45c0-bce6-a8d383c86319";
+  const xml = `<rss version="2.0"><channel><title>NOYS</title><item><title>Episode 03</title><enclosure url="https://play.rabt.host/podcast/show/episode/${episodeId}/play.mp3"/><guid>${episodeId}</guid></item></channel></rss>`;
+  const output = transformRabtFeed(xml, {
+    transcripts: [],
+    chapters: [],
+    subtitles: [{ key: episodeId, content: "1\\n00:00:00,000 --> 00:00:02,000\\nمتن\\n" }]
+  }, "https://podcast.example");
+  assert.match(output, new RegExp(`/noys/subtitles/${episodeId}\\.srt`));
+});
