@@ -16,8 +16,7 @@ permalink: /podcast/feed.xml
       {% if post.podcast_audio and post.podcast_audio != "" %}
         {% assign noys_episode_id = post.podcast_audio | split: '/episode/' | last | split: '/' | first %}
         {% assign noys_subtitle_filename = noys_episode_id | append: '.srt' %}
-        {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_subtitle_filename %}
-        {% assign noys_subtitle_file = site.static_files | where: 'name', noys_subtitle_filename | first %}
+        
     <item>
       <title>{{ post.title | xml_escape }}</title>
       <link>{{ post.url | absolute_url }}</link>
@@ -25,8 +24,8 @@ permalink: /podcast/feed.xml
       <pubDate>{{ post.date | date_to_rfc822 }}</pubDate>
       <description>{{ post.description | default: post.excerpt | strip_html | xml_escape }}</description>
       <enclosure url="{{ post.podcast_audio | xml_escape }}" type="audio/mpeg" />
-      {% if noys_subtitle_file %}
-      <podcast:transcript url="{{ noys_subtitle_path | absolute_url }}" type="application/srt" language="fa" />
+      {% if post.podcast_subtitle %}
+      <podcast:transcript url="{{ 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/subtitles/' | append: noys_subtitle_filename }}" type="application/srt" language="fa" />
       {% endif %}
     </item>
       {% endif %}

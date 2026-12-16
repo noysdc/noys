@@ -42,15 +42,12 @@ layout: main
     >▶ پخش این اپیزود</button>
     {% endif %}
 
-    {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
+    {% if page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
       {% assign noys_subtitle_filename = noys_episode_id | append: '.srt' %}
-      {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_subtitle_filename %}
-      {% assign noys_subtitle_file = site.static_files | where: 'name', noys_subtitle_filename | first %}
-      {% if noys_subtitle_file %}
+      {% assign noys_subtitle_path = 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/subtitles/' | append: noys_subtitle_filename %}
       <p class="podcast-subtitle-download">
-        <a href="{{ noys_subtitle_path | relative_url }}" download>دانلود زیرنویس فارسی (SRT)</a>
+        <a href="{{ noys_subtitle_path }}" download>دانلود زیرنویس فارسی (SRT)</a>
       </p>
-      {% endif %}
     {% endif %}
   {% endif %}
 
