@@ -3,7 +3,7 @@ layout: post
 title: "سیلک‌رود؛ تاریخچه بازاری که تجارت زیرزمینی را به اینترنت آورد"
 description: "از راه‌اندازی در ۲۰۱۱ تا توقیف در ۲۰۱۳ و تولد نسخه دوم؛ تاریخچه سیلک‌رود، فناوری‌های به‌کاررفته، سازوکار اعتماد و دلیل اثرگذاری آن بر بازارهای دارک‌نت."
 date: 2026-12-16
-img: magazine/silk-road/noys-silk-road-cover.webp
+img: magazine/noys-silk-road/noys-silk-road-cover.webp
 fig-caption: لپ‌تاپ ضبط‌شده از راس اولبریکت؛ یکی از شواهد پرونده سیلک‌رود
 country: US
 country_name: ایالات متحده
