@@ -12,7 +12,7 @@ assert.ok(start >= 0 && end > start, "Telegram publisher block must remain prese
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
   return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, isTelegramAutoPublishableEntry, isTelegramRetryExhaustedForAllDestinations, TELEGRAM_MAX_ATTEMPTS })",
-    { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
+    { ORIGIN: "https://noysdc.ir", URL, AbortSignal, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
@@ -222,6 +222,42 @@ test("metadata-only feed parsing keeps the Atom summary without parsing full con
   const [item] = parseTelegramFeed(atom, { metadataOnly: true });
   assert.equal(item.excerpt, "معرفی کوتاه پرونده.");
   assert.equal(item.image, "");
+});
+
+
+test("ambiguous Telegram transport failure never falls back to a second send", async () => {
+  let calls = 0;
+  const { sendTelegramPublication } = loadPublisher(async () => {
+    calls++;
+    throw new Error("simulated network timeout");
+  });
+  await assert.rejects(
+    sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "channel" },
+      { title: "عنوان", excerpt: "متن", url: articleUrl, image: "https://noysdc.ir/cover.webp", kind: "article" }),
+    error => error.deliveryUncertain === true
+  );
+  assert.equal(calls, 1);
+});
+test("Telegram rate limits preserve retry_after instead of attempting a second photo/text send", async () => {
+  let calls = 0;
+  const { sendTelegramPublication } = loadPublisher(async () => {
+    calls++;
+    return new Response(JSON.stringify({ ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 37 } }), { status: 429 });
+  });
+  await assert.rejects(
+    sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "channel" },
+      { title: "عنوان", excerpt: "متن", url: articleUrl, image: "", kind: "article" }),
+    error => error.retryAfter === 37
+  );
+  assert.equal(calls, 1);
+});
+test("publisher performs one bulk ledger read and batches new ledger rows", () => {
+  const publisherStart = worker.indexOf("async function runTelegramPublisher");
+  const publisherEnd = worker.indexOf("\\nconst MANAGED_AD_PLACEMENTS", publisherStart);
+  const source = worker.slice(publisherStart, publisherEnd);
+  assert.match(source, /SELECT destination_id,entry_key,status,updated_at,attempts/);
+  assert.match(source, /env\\.DB\\.batch\\(inserts\\.slice/);
+  assert.doesNotMatch(source, /SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=\\?/);
 });
 
 test("D1 backup uses the authenticated Cloudflare export API and does not store dumps in the repository", () => {
