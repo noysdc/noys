@@ -257,6 +257,17 @@ test("Telegram rate limits preserve retry_after instead of attempting a second p
   );
   assert.equal(calls, 1);
 });
+test("scheduled D1 automations run in separate five-minute Cron invocations", () => {
+  const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  for (const cron of ["*/5 * * * *", "1-59/5 * * * *", "2-59/5 * * * *"]) assert.ok(config.includes(cron));
+  assert.ok(worker.includes('cron === "1-59/5 * * * *"'));
+  assert.ok(worker.includes('cron === "2-59/5 * * * *"'));
+  assert.ok(worker.includes('runTelegramPublisher(env)'));
+  assert.ok(worker.includes('createSubstackAutoDraft(env)'));
+  assert.ok(worker.includes('discoverNewDistributionContent(env)'));
+  assert.ok(!worker.includes("Promise.all([telegramTask, substackTask, distributionTask])"));
+});
+
 test("publisher performs one bulk ledger read and batches new ledger rows", () => {
   const publisherStart = worker.indexOf("async function runTelegramPublisher");
   const publisherEnd = worker.indexOf("\\nconst MANAGED_AD_PLACEMENTS", publisherStart);
