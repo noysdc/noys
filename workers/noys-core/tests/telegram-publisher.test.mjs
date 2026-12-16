@@ -11,7 +11,7 @@ assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
-  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, isTelegramAutoPublishableEntry, isTelegramRetryExhaustedForAllDestinations, TELEGRAM_MAX_ATTEMPTS })",
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, telegramInitialQueueStatus, isTelegramRetryExhaustedForAllDestinations, TELEGRAM_MAX_ATTEMPTS })",
     { ORIGIN: "https://noysdc.ir", URL, AbortSignal, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
@@ -205,11 +205,14 @@ test("Telegram publication claim is atomic and reports a lost race", async () =>
   assert.match(calls[0], /status='sent'/);
 });
 
-test("automatic Telegram publishing is article-only; podcasts remain manual", () => {
-  const { isTelegramAutoPublishableEntry } = loadPublisher(async () => {});
-  assert.equal(isTelegramAutoPublishableEntry({ kind: "article", url: articleUrl, title: "مقاله" }), true);
-  assert.equal(isTelegramAutoPublishableEntry({ kind: "podcast", url: articleUrl, title: "اپیزود" }), false);
-  assert.equal(isTelegramAutoPublishableEntry({ kind: "article", url: "https://noysdc.ir/about-me", title: "درباره" }), false);
+test("untracked podcast archive is baselined once while future episodes remain auto-publishable", () => {
+  const { telegramInitialQueueStatus } = loadPublisher(async () => {});
+  const episode = { kind: "podcast" }, article = { kind: "article" };
+  assert.equal(telegramInitialQueueStatus(episode, true, false), "baseline");
+  assert.equal(telegramInitialQueueStatus(episode, true, true), "pending");
+  assert.equal(telegramInitialQueueStatus(article, true, false), "pending");
+  assert.equal(telegramInitialQueueStatus(episode, false, false), "baseline");
+  assert.equal(telegramInitialQueueStatus(episode, true, false, true), "pending");
 });
 test("retry-exhausted articles do not block the next daily slot", () => {
   const { isTelegramRetryExhaustedForAllDestinations } = loadPublisher(async () => {});
