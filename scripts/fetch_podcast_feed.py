@@ -99,11 +99,11 @@ class DescriptionTextParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag.lower() == "br" or tag.lower() in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag):
         if tag.lower() in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_data(self, data):
         self.parts.append(data)
@@ -116,16 +116,16 @@ def chapters_from_description(source):
     parser = DescriptionTextParser()
     parser.feed(source or "")
     parser.close()
-    plain = parser.get_text().replace("\\r", "")
+    plain = parser.get_text().replace("\r", "")
     digit_map = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
     chapters = []
     pattern = re.compile(
-        r"^\\s*(?:[-*+•]\\s*)?(?:[\\[(]\\s*)?"
-        r"(?P<time>(?:\\d{1,2}:)?\\d{1,2}:\\d{2}(?:[.,]\\d{1,3})?)"
-        r"(?:\\s*[\\])])?\\s*(?:[|｜–—-]|:)?\\s+(?P<title>.+?)\\s*$"
+        r"^\s*(?:[-*+•]\s*)?(?:[\[(]\s*)?"
+        r"(?P<time>(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)"
+        r"(?:\s*[\])])?\s*(?:[|｜–—-]|:)?\s+(?P<title>.+?)\s*$"
     )
-    for raw_line in re.split(r"[\\r\\n]+", plain):
-        line = re.sub(r"\\s+", " ", raw_line.translate(digit_map)).strip()
+    for raw_line in re.split(r"[\r\n]+", plain):
+        line = re.sub(r"\s+", " ", raw_line.translate(digit_map)).strip()
         match = pattern.match(line)
         if not match:
             continue
