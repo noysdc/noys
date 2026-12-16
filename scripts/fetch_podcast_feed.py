@@ -179,6 +179,11 @@ def main():
         if len(desc) > 220:
             desc = desc[:217].rstrip() + "…"
 
+        chapters = read_feed_chapters(it)
+        chapter_source = "chapters-json" if chapters else "description"
+        if not chapters:
+            chapters = chapters_from_description(raw_desc)
+
         episode = {
             "title": title,
             "date": date,
@@ -189,13 +194,21 @@ def main():
             "description": raw_desc,
             "episodeId": episode_id,
             "guid": text(it.find("guid")),
-            "chapters": read_feed_chapters(it) or chapters_from_description(raw_desc),
+            "chapters": chapters,
             "img": img,
             "audio": audio,
             "link": link,
         }
         if episode_id and episode_id in subtitle_ids:
             episode["subtitleUrl"] = "https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/" + episode_id + ".srt"
+        print(
+            "RSS episode:",
+            title,
+            "| id:", episode_id or "missing",
+            "| description chars:", len(raw_desc),
+            "| chapters:", len(chapters), "(" + chapter_source + ")",
+            "| SRT:", "found" if "subtitleUrl" in episode else "not found",
+        )
         episodes.append(episode)
 
     if not episodes:
