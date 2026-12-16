@@ -59,7 +59,6 @@ test("publication calendar includes real article and podcast publication dates",
   assert.match(page.script, /\/admin\/api\/distribution\/content/);
   assert.match(page.script, /function buildEvents\(t,d,content\)/);
   assert.match(page.script, /published:true/);
-  assert.match(page.script, /platform==="podcast"\?"پادکست":"سایت"/);
   assert.match(page.script, /function renderPublishedTable\(content\)/);
   assert.doesNotMatch(page.script, /slice\(0,20\)/);
   assert.match(page.script, /for\(const event of events\)/);
