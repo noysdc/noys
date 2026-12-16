@@ -170,7 +170,7 @@ permalink: /podcast/
             audio: {{ ep.audio | jsonify | escape }},
             title: {{ ep.title | jsonify | escape }},
             cover: {{ ep.img | jsonify | escape }},
-            contentId: {{ ep.link | default: ep.title | slugify | prepend: "/podcast/episodes/" | jsonify | escape }},
+            contentId: {{ ep.title | slugify | prepend: "/podcast/episodes/" | jsonify | escape }},
             description: {{ ep.description | default: ep.desc | jsonify | escape }}{% if ep.episodeId and ep.episodeId != "" %},
             episodeId: {{ ep.episodeId | jsonify | escape }},
             rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
