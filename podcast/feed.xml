@@ -1,0 +1,35 @@
+---
+layout: null
+permalink: /podcast/feed.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>{{ site.title | xml_escape }} — پادکست</title>
+    <link>{{ '/podcast/' | absolute_url }}</link>
+    <description>{{ site.description | strip_html | xml_escape }}</description>
+    <language>fa</language>
+    <atom:link href="{{ '/podcast/feed.xml' | absolute_url }}" rel="self" type="application/rss+xml" />
+    {% assign podcast_posts = site.posts | where_exp: "post", "post.categories contains 'podcast'" %}
+    {% for post in podcast_posts %}
+      {% if post.podcast_audio and post.podcast_audio != "" %}
+        {% assign noys_episode_id = post.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+        {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_episode_id | append: '.srt' %}
+        {% assign noys_subtitle_file = site.static_files | where: 'path', noys_subtitle_path | first %}
+    <item>
+      <title>{{ post.title | xml_escape }}</title>
+      <link>{{ post.url | absolute_url }}</link>
+      <guid isPermaLink="true">{{ post.url | absolute_url }}</guid>
+      <pubDate>{{ post.date | date_to_rfc822 }}</pubDate>
+      <description>{{ post.description | default: post.excerpt | strip_html | xml_escape }}</description>
+      <enclosure url="{{ post.podcast_audio | xml_escape }}" type="audio/mpeg" />
+      {% if noys_subtitle_file %}
+      <podcast:transcript url="{{ noys_subtitle_path | absolute_url }}" type="application/srt" language="fa" />
+      {% endif %}
+    </item>
+      {% endif %}
+    {% endfor %}
+  </channel>
+</rss>
