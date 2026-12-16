@@ -2573,13 +2573,23 @@ async function telegramApiRequest(env, method, payload) {
   let response;
   try {
     response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
     });
   } catch (error) {
-    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null };
+    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null, uncertain: true };
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.ok) return { ok: false, error: String(result?.description || "Telegram API error").slice(0, 300), error_code: result?.error_code || null, status: response.status };
+  if (!response.ok || !result?.ok) return {
+    ok: false,
+    error: String(result?.description || "Telegram API error").slice(0, 300),
+    error_code: result?.error_code || null,
+    retry_after: Number(result?.parameters?.retry_after || 0),
+    status: response.status,
+    uncertain: response.status >= 500
+  };
   return { ok: true, result: result.result || true, status: response.status };
 }
 async function telegramApi(env, method, payload) {
