@@ -38,6 +38,7 @@
       <div class="noys-hero-episode-actions">
         {% if noys_ep.podcast_audio and noys_ep.podcast_audio != "" %}
         {% assign noys_episode_id = noys_ep.podcast_audio | split: '/episode/' | last | split: '/' | first %}
+        {% assign noys_feed_episode = site.data.podcasts_feed | where: "episodeId", noys_episode_id | first %}
         <button class="noys-btn noys-btn-primary" type="button"
           onclick='NOYS_PLAY_PODCAST({
             audio: {{ noys_ep.podcast_audio | jsonify }},
@@ -47,9 +48,10 @@
             description: {{ noys_ep.description | default: noys_ep.excerpt | default: noys_ep.content | jsonify }}{% if noys_ep.podcast_audio contains '/episode/' and noys_episode_id != "" %},
             episodeId: {{ noys_episode_id | jsonify }},
             rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
-            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}{% if noys_ep.podcast_subtitle and noys_ep.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}{% if noys_feed_episode.subtitleUrl %},
+            subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify }}{% elsif noys_ep.podcast_subtitle and noys_ep.podcast_audio contains '/episode/' and noys_episode_id != "" %},
             subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}
-          })'>▶ پخش اپیزود</button>
+          })'>▶ پخش اپیزود{% if noys_feed_episode.subtitleUrl or noys_ep.podcast_subtitle %} و نمایش متن{% endif %}</button>
         {% endif %}
         <a class="noys-btn" href="{{ '/podcast/' | relative_url }}">همه‌ی اپیزودها</a>
       </div>
