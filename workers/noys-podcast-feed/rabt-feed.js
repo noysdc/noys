@@ -181,7 +181,7 @@ export async function handleRabtFeed(request,env,route,origin) {
 }
 export async function handleRabtCompanion(request,env,route) {
   if(request.method!=="GET" && request.method!=="HEAD") return new Response("Method Not Allowed",{status:405,headers:{Allow:"GET, HEAD"}});
-  const {transcripts,chapters}=await loadRabtCompanions(env);
+  const {transcripts,chapters,subtitles}=await loadRabtCompanions(env);
   const key=filenameKey(route.episodeId);
   if(route.type==="transcript") {
     const file=transcripts.find(x=>x.key===key);
@@ -190,7 +190,7 @@ export async function handleRabtCompanion(request,env,route) {
     return new Response(request.method==="HEAD"?null:body,{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"public, max-age=300","access-control-allow-origin":"*"}});
   }
   if(route.type==="subtitle") {
-    const file=(await loadRabtCompanions(env)).subtitles.find(x=>x.key===key);
+    const file=subtitles.find(x=>x.key===key);
     if(!file) return new Response("Subtitle not found",{status:404});
     return new Response(request.method==="HEAD"?null:file.content,{headers:{"content-type":"application/x-subrip; charset=utf-8","cache-control":"public, max-age=300","access-control-allow-origin":"*","x-content-type-options":"nosniff"}});
   }
