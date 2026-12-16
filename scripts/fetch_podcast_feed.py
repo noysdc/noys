@@ -10,6 +10,7 @@ import html
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urljoin
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
@@ -67,7 +68,7 @@ def read_feed_chapters(item):
     if not url:
         return []
     try:
-        payload = json.loads(fetch(url).decode("utf-8-sig"))
+        payload = json.loads(fetch(urljoin(FEED_URL, url)).decode("utf-8-sig"))
         items = payload.get("chapters", payload) if isinstance(payload, dict) else payload
         if not isinstance(items, list):
             return []
@@ -119,10 +120,8 @@ def main():
         img_el = it.find("itunes:image", NS)
         img = (img_el.get("href", "") if img_el is not None else "") or ch_img
         link = text(it.find("link"))
-        raw_desc = text(it.find("description"))
-        if not raw_desc:
-            encoded = local_name(it, "encoded")
-            raw_desc = text(encoded)
+        encoded = local_name(it, "encoded")
+        raw_desc = text(encoded) or text(it.find("description"))
 
         desc = strip_tags(raw_desc)
         if len(desc) > 220:
