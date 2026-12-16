@@ -47,7 +47,7 @@
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
       {%- assign noys_pl_episode_id = ep.audio | split: '/episode/' | last | split: '/' | first -%}
-      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }},"description":{{ ep.description | default: ep.summary | jsonify }}{% if ep.audio contains '/episode/' and noys_pl_episode_id != "" %},"episodeId":{{ noys_pl_episode_id | jsonify }},"rssFeedUrl":"https://api.rabt.host/podcasts/f341ce22-a0e2-40fe-9ae1-d53b166c753b/rss","chapterFallbackUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_pl_episode_id | append: '.md' | jsonify }}{% endif %}}
+      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }},"description":{{ ep.description | default: ep.summary | jsonify }}{% if ep.audio contains '/episode/' and noys_pl_episode_id != "" %},"episodeId":{{ noys_pl_episode_id | jsonify }},"rssFeedUrl":{{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},"chapterFallbackUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_pl_episode_id | append: '.md' | jsonify }}{% if ep.subtitleUrl %},"subtitleUrl":{{ ep.subtitleUrl | jsonify }}{% endif %}{% endif %}}
     {%- endif -%}
   {%- endfor -%}
   {%- for p in site.posts -%}
@@ -55,7 +55,7 @@
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
       {%- assign noys_pl_episode_id = p.podcast_audio | split: '/episode/' | last | split: '/' | first -%}
-      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }},"contentId":{{ p.url | jsonify }},"description":{{ p.content | jsonify }}{% if p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"episodeId":{{ noys_pl_episode_id | jsonify }},"rssFeedUrl":"https://api.rabt.host/podcasts/f341ce22-a0e2-40fe-9ae1-d53b166c753b/rss","chapterFallbackUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_pl_episode_id | append: '.md' | jsonify }}{% endif %}{% if p.podcast_subtitle and p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"subtitleUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_pl_episode_id | append: '.srt' | jsonify }}{% endif %}}
+      {"title":{{ p.title | strip | jsonify }},"audio":{{ p.podcast_audio | jsonify }},"cover":{% if p.img %}{{ p.img | prepend: '/assets/img/' | relative_url | jsonify }}{% else %}""{% endif %},"date":{{ p.date | date: '%Y/%m/%d' | jsonify }},"contentId":{{ p.url | jsonify }},"description":{{ p.description | default: p.excerpt | default: p.content | jsonify }}{% if p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"episodeId":{{ noys_pl_episode_id | jsonify }},"rssFeedUrl":{{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},"chapterFallbackUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_pl_episode_id | append: '.md' | jsonify }}{% endif %}{% if p.podcast_subtitle and p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"subtitleUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_pl_episode_id | append: '.srt' | jsonify }}{% endif %}{% if p.podcast_subtitle and p.podcast_audio contains '/episode/' and noys_pl_episode_id != "" %},"subtitleUrl":{{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_pl_episode_id | append: '.srt' | jsonify }}{% endif %}}
     {%- endif -%}
   {%- endfor -%}
   {%- for ep in site.data.podcasts -%}
@@ -310,7 +310,10 @@
     .noys-fp-ep:focus-visible { outline: 2px solid #555; outline-offset: 2px; }
 
     /* ===== توضیحات اپیزود و آرک‌های روایی ===== */
-    .noys-fp-description, .noys-fp-chapters { margin: 12px 0 0; text-align: right; direction: rtl; }
+    .noys-fp-actionbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:8px; margin-top:12px; direction:rtl; }
+    .noys-fp-panels { width:100%; }
+    .noys-fp-panels > div { width:100%; box-sizing:border-box; }
+    .noys-fp-description, .noys-fp-chapters, .noys-fp-transcript { margin:0; text-align:right; direction:rtl; }
     .noys-fp-description-toggle, .noys-fp-chapters-toggle {
       display: inline-flex; align-items: center; gap: 7px;
       border: 1px solid #ddd; border-radius: 999px; background: #f7f7f7;
@@ -832,11 +835,14 @@
       return section;
     }
 
-    function fpCreateEpisodeMetadataLoader(feedUrl, episodeId, fallbackUrl) {
+    function fpCreateEpisodeMetadataLoader(feedUrl, episodeId, fallbackUrl, audioUrl) {
       var promise = null;
       function parseTime(value) {
-        var m = String(value || '').trim().match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/);
-        if (!m) return null;
+        var m = String(value || '').trim().replace(',', '.').match(/^(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?$/);
+        if (!m) {
+          var numeric = Number(value);
+          return isFinite(numeric) && String(value).trim() !== '' ? numeric : null;
+        }
         return (Number(m[1] || 0) * 3600) + (Number(m[2]) * 60) + Number(m[3]) + (Number(('' + (m[4] || '0')).padEnd(3, '0')) / 1000);
       }
       function normalizeChapters(items) {
@@ -849,11 +855,16 @@
           .sort(function (a, b) { return a.startTime - b.startTime; });
       }
       function chaptersFromDescription(description) {
-        var doc = new DOMParser().parseFromString(String(description || ''), 'text/html');
+        var source = String(description || '')
+          .replace(/<br\\s*\\/?\\s*>/gi, '\\n')
+          .replace(/<\\/(?:p|div|li|h[1-6])\\s*>/gi, '\\n');
+        var doc = new DOMParser().parseFromString(source, 'text/html');
+        var plain = (doc.body.textContent || '').replace(/\\r/g, '');
         var found = [];
-        Array.prototype.forEach.call(doc.querySelectorAll('p, li, div, h2, h3, h4'), function (node) {
-          var line = (node.textContent || '').replace(/\s+/g, ' ').trim();
-          var m = line.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[|｜–—-]|:)\s*(.+)$/);
+        plain.split(/\\n+/).forEach(function (rawLine) {
+          var line = rawLine.replace(/\\s+/g, ' ').trim();
+          var m = line.match(/^(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s*(?:[|｜–—-]|:)\\s*(.+)$/);
+          if (!m) m = line.match(/^(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s+(.+)$/);
           if (!m) return;
           var seconds = parseTime(m[1]);
           if (seconds !== null) found.push({ startTime: seconds, title: m[2].trim() });
@@ -862,8 +873,8 @@
       }
       function chaptersFromMarkdown(markdown) {
         var found = [];
-        String(markdown || '').split(/\r?\n/).forEach(function (line) {
-          var m = line.match(/^\s*(?:[-*+]\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:[|｜–—-]|:)\s*(.+?)\s*$/);
+        String(markdown || '').split(/\\r?\\n/).forEach(function (line) {
+          var m = line.match(/^\\s*(?:[-*+•]\\s*)?(\\d{1,2}:\\d{2}(?::\\d{2})?)\\s*(?:[|｜–—-]|:)\\s*(.+?)\\s*$/);
           if (!m) return;
           var seconds = parseTime(m[1]);
           if (seconds !== null) found.push({ startTime: seconds, title: m[2].trim() });
@@ -878,30 +889,23 @@
       }
       function loadRss() {
         if (!feedUrl || !episodeId) return Promise.resolve(null);
-        return fetch(feedUrl, { mode: 'cors', cache: 'no-cache' })
-          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-          .then(function (xmlText) {
-            var xml = new DOMParser().parseFromString(xmlText, 'application/xml');
-            if (xml.querySelector('parsererror')) throw new Error('Invalid RSS XML');
-            var item = Array.prototype.slice.call(xml.getElementsByTagName('item')).find(function (candidate) {
-              var enclosure = candidate.querySelector('enclosure');
-              var guid = candidate.querySelector('guid');
-              return (enclosure && (enclosure.getAttribute('url') || '').indexOf(episodeId) !== -1) ||
-                (guid && (guid.textContent || '').indexOf(episodeId) !== -1);
+        return fetch(feedUrl, { credentials: 'same-origin', cache: 'no-cache' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (episodes) {
+            if (!Array.isArray(episodes)) return null;
+            var item = episodes.find(function (candidate) {
+              var id = String(candidate.episodeId || candidate.episode_id || '');
+              var audio = String(candidate.audio || '');
+              var guid = String(candidate.guid || '');
+              return (id && id === episodeId) ||
+                (audioUrl && audio === audioUrl) ||
+                (episodeId && (audio.indexOf(episodeId) !== -1 || guid.indexOf(episodeId) !== -1));
             });
             if (!item) return null;
-            var descriptionNode = item.querySelector('description') || item.getElementsByTagNameNS('*', 'encoded')[0] || null;
-            var description = descriptionNode ? (descriptionNode.textContent || '').trim() : '';
-            var chapters = chaptersFromDescription(description);
-            var chapterNode = item.getElementsByTagNameNS('*', 'chapters')[0] || null;
-            var chapterUrl = chapterNode && (chapterNode.getAttribute('url') || chapterNode.getAttribute('href'));
-            var remote = chapterUrl ? fetch(new URL(chapterUrl, feedUrl).href, { mode: 'cors', cache: 'no-cache' })
-              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-              .then(function (data) { return normalizeChapters(data.chapters || data); })
-              .catch(function () { return []; }) : Promise.resolve([]);
-            return remote.then(function (remoteChapters) {
-              return { description: description, chapters: remoteChapters.length ? remoteChapters : chapters };
-            });
+            var description = String(item.description || item.rawDescription || item.desc || '').trim();
+            var chapters = normalizeChapters(item.chapters);
+            if (!chapters.length) chapters = chaptersFromDescription(description);
+            return { description: description, chapters: chapters };
           });
       }
       return function () {
@@ -965,19 +969,19 @@
       }
 
       renderSafeDescription(source || '');
-      var loadedFromRss = false;
+      var metadataLoaded = false;
       toggle.addEventListener('click', function () {
         panel.hidden = !panel.hidden;
         var open = !panel.hidden;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         toggle.textContent = open ? '▤ پنهان کردن توضیحات اپیزود' : '▤ نمایش توضیحات اپیزود';
-        if (open && metadataLoader && !loadedFromRss) {
+        if (open && metadataLoader && !metadataLoaded) {
           toggle.disabled = true;
           metadataLoader().then(function (data) {
-            if (data && data.description && data.description.trim()) {
-              renderSafeDescription(data.description);
-              loadedFromRss = true;
-            }
+            if (data && data.description && data.description.trim()) renderSafeDescription(data.description);
+            metadataLoaded = true;
+          }).catch(function () {
+            metadataLoaded = true;
           }).finally(function () { toggle.disabled = false; });
         }
         if (open) requestAnimationFrame(noysRefreshFPScrollbar);
@@ -1091,7 +1095,7 @@
 
     function fpBuildAudio(src, contentId, subtitleUrl, description, rssFeedUrl, episodeId, chapterFallbackUrl) {
       var wrap = document.createElement('div');
-      wrap.style.cssText = 'padding:14px;direction:rtl;text-align:center;';
+      wrap.style.cssText = 'padding:14px;direction:rtl;text-align:right;';
 
       var audioEl = document.createElement('audio');
       audioEl.controls = true;
@@ -1175,13 +1179,25 @@
       wrap.appendChild(audioEl);
       wrap.appendChild(msg);
       wrap.appendChild(fpBuildTools());
-      var metadataLoader = fpCreateEpisodeMetadataLoader(rssFeedUrl, episodeId, chapterFallbackUrl);
+      var metadataLoader = fpCreateEpisodeMetadataLoader(rssFeedUrl, episodeId, chapterFallbackUrl, src);
       var descriptionSection = fpBuildDescription(description, metadataLoader);
-      if (descriptionSection) wrap.appendChild(descriptionSection);
       var chapterSection = fpBuildChapters(audioEl, metadataLoader);
-      if (chapterSection) wrap.appendChild(chapterSection);
       var transcriptSection = fpBuildTranscript(audioEl, subtitleUrl);
-      if (transcriptSection) wrap.appendChild(transcriptSection);
+      var sections = [descriptionSection, chapterSection, transcriptSection].filter(Boolean);
+      if (sections.length) {
+        var actionBar = document.createElement('div');
+        actionBar.className = 'noys-fp-actionbar';
+        var panels = document.createElement('div');
+        panels.className = 'noys-fp-panels';
+        sections.forEach(function (section) {
+          var toggle = section.querySelector('button');
+          var panel = section.querySelector('.noys-fp-description-panel, .noys-fp-chapters-panel, .noys-fp-transcript-panel');
+          if (toggle) actionBar.appendChild(toggle);
+          if (panel) panels.appendChild(panel);
+        });
+        wrap.appendChild(actionBar);
+        wrap.appendChild(panels);
+      }
       if (fpAudio) { fpAudio.pause(); }
       fpEnsureLayout();
       fpNow.innerHTML = '';
