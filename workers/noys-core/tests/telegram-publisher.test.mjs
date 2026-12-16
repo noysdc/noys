@@ -12,7 +12,7 @@ assert.ok(start >= 0 && end > start, "Telegram publisher block must remain prese
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
   return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, TELEGRAM_MAX_ATTEMPTS })",
-    { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console, TELEGRAM_TEHRAN_OFFSET_SECONDS: Number(worker.match(/^const TELEGRAM_TEHRAN_OFFSET_SECONDS = (\\d+);/m)?.[1]) });
+    { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console, TELEGRAM_TEHRAN_OFFSET_SECONDS: Number(worker.match(/^const TELEGRAM_TEHRAN_OFFSET_SECONDS = (\d+);/m)?.[1]) });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
@@ -211,7 +211,8 @@ test("D1 backup uses the authenticated Cloudflare export API and does not store 
   assert.match(backup, /output_format: "polling"/);
   assert.match(backup, /current_bookmark: payload\.bookmark/);
   assert.match(backup, /signed_url/);
-  assert.match(backup, /expiresAt: Math.floor\\(Date.now\\(\\) \\/ 1000\\) \\+ 30 \\* 60/);\n  assert.match(backup, /payload\\.expiresAt <= Math.floor\\(Date.now\\(\\) \\/ 1000\\)/);
+  assert.match(backup, /expiresAt: Math.floor\(Date.now\(\) \/ 1000\) \+ 30 \* 60/);
+  assert.match(backup, /payload\.expiresAt <= Math.floor\(Date.now\(\) \/ 1000\)/);
   assert.match(worker, /path === "\/admin\/api\/backup\/start"/);
   assert.match(worker, /path === "\/admin\/api\/backup\/poll"/);
   assert.doesNotMatch(backup, /NOYS_D1_BACKUP_PASSPHRASE/);
