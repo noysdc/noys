@@ -11,7 +11,7 @@ assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
-  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, TELEGRAM_MAX_ATTEMPTS })",
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, isTelegramAutoPublishableEntry, isTelegramRetryExhaustedForAllDestinations, TELEGRAM_MAX_ATTEMPTS })",
     { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
@@ -204,6 +204,26 @@ test("Telegram publication claim is atomic and reports a lost race", async () =>
   assert.match(calls[0], /updated_at<=\?/);
   assert.match(calls[0], /status='sent'/);
 });
+
+test("automatic Telegram publishing is article-only; podcasts remain manual", () => {
+  const { isTelegramAutoPublishableEntry } = loadPublisher(async () => {});
+  assert.equal(isTelegramAutoPublishableEntry({ kind: "article", url: articleUrl, title: "مقاله" }), true);
+  assert.equal(isTelegramAutoPublishableEntry({ kind: "podcast", url: articleUrl, title: "اپیزود" }), false);
+  assert.equal(isTelegramAutoPublishableEntry({ kind: "article", url: "https://noysdc.ir/about-me", title: "درباره" }), false);
+});
+test("retry-exhausted articles do not block the next daily slot", () => {
+  const { isTelegramRetryExhaustedForAllDestinations } = loadPublisher(async () => {});
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "failed", attempts: 5 }, { status: "failed", attempts: 5 }]), true);
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "failed", attempts: 5 }, { status: "pending", attempts: 0 }]), false);
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "baseline", attempts: 0 }, { status: "sent", attempts: 1 }]), true);
+});
+test("metadata-only feed parsing keeps the Atom summary without parsing full content", () => {
+  const { parseTelegramFeed } = loadPublisher(async () => {});
+  const [item] = parseTelegramFeed(atom, { metadataOnly: true });
+  assert.equal(item.excerpt, "معرفی کوتاه پرونده.");
+  assert.equal(item.image, "");
+});
+
 test("D1 backup uses the authenticated Cloudflare export API and does not store dumps in the repository", () => {
   const backup = readFileSync(new URL("../backup.js", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
