@@ -2699,7 +2699,10 @@ function isTelegramArticleScheduleWindow(date = new Date()) {
 
 const TELEGRAM_MAX_ATTEMPTS = 5;
 function isTelegramAutoPublishableEntry(item) {
-  return !!item && item.kind === "article" && !isTelegramAutoExcludedArticle(item);
+  if (!item || item.kind !== "article") return false;
+  const url = String(item.url || "").replace(/\/$/, "");
+  const title = String(item.title || "").normalize("NFC").replace(/[\s‌]+/g, " ").trim();
+  return url !== "https://noysdc.ir/about-me" && !title.startsWith("سلب مسئولیت و درباره");
 }
 function isTelegramRetryExhaustedForAllDestinations(rows) {
   return Array.isArray(rows) && rows.length > 0 && rows.every(row =>
