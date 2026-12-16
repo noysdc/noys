@@ -44,7 +44,7 @@ jobs:
             if [ -f _data/podcasts_feed.json ]; then
               cp _data/podcasts_feed.json assets/data/podcasts_feed.json
             else
-              printf '[]\\n' > assets/data/podcasts_feed.json
+              printf '[]\n' > assets/data/podcasts_feed.json
             fi
           }
 
