@@ -46,7 +46,8 @@
     {%- if ep.audio and ep.audio != "" and noys_pl_dup == false -%}
       {%- if noys_pl_n > 0 -%},{%- endif -%}
       {%- assign noys_pl_n = noys_pl_n | plus: 1 -%}
-      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }},"description":{{ ep.description | default: ep.summary | jsonify }}}
+      {%- assign noys_pl_episode_id = ep.audio | split: '/episode/' | last | split: '/' | first -%}
+      {"title":{{ noys_pl_t | jsonify }},"audio":{{ ep.audio | jsonify }},"cover":{{ ep.img | default: "" | jsonify }},"date":{{ ep.date | jsonify }},"contentId":{{ noys_pl_t | slugify | prepend: "/podcast/episodes/" | jsonify }},"description":{{ ep.description | default: ep.summary | jsonify }}{% if ep.audio contains '/episode/' and noys_pl_episode_id != "" %},"chapterUrl":{{ 'https://noys-podcast-rss.younes-shojaei.workers.dev/noys/rabt-chapters/' | append: noys_pl_episode_id | append: '.json' | jsonify }}{% endif %}}
     {%- endif -%}
   {%- endfor -%}
   {%- for p in site.posts -%}
