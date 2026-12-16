@@ -13,7 +13,7 @@ test("Telegram article schedule forecast allows two slots on each eligible Tehra
   const first = nextTelegramArticleSlot(afterTuesday);
   assert.equal(new Date(first * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "next slot should be Wednesday 18:00 Tehran");
   const second = nextTelegramArticleSlot(first);
-  assert.equal(new Date(second * 1000).toISOString(), "2026-12-09T14:35:00.000Z", "second daily slot should remain on Wednesday");
+  assert.equal(new Date(second * 1000).toISOString(), "2026-12-09T14:30:00.000Z", "both daily articles share the Wednesday 18:00 Tehran batch");
 });
 
 
@@ -38,8 +38,13 @@ function makeDb() {
           return null;
         },
         async all() {
-          if (sql.includes("SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,sent_at FROM telegram_publications")) {
-            return { results: [...rows.values()].filter(row => values.includes(row.destination_id)).map(row => ({ destination_id: row.destination_id, entry_key: row.entry_key, status: row.status, updated_at: row.updated_at, attempts: row.attempts, entry_kind: row.entry_kind, sent_at: row.sent_at })) };
+          if (sql.includes("SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind")) {
+            return { results: [...rows.values()].filter(row => values.includes(row.destination_id)).map(row => ({
+              destination_id: row.destination_id, entry_key: row.entry_key, status: row.status,
+              updated_at: row.updated_at, attempts: row.attempts, entry_kind: row.entry_kind,
+              last_error: row.last_error || null, poll_sent_at: row.poll_sent_at || null,
+              sent_at: row.sent_at || null, created_at: row.created_at
+            })) };
           }
           if (sql.includes("SELECT entry_key,sent_at FROM telegram_publications")) {
             return { results: [...rows.values()].filter(row => values.includes(row.destination_id) && row.entry_kind === "article" && row.status === "sent").map(row => ({ entry_key: row.entry_key, sent_at: row.sent_at })) };

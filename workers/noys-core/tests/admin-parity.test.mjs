@@ -29,7 +29,7 @@ test("system health page checks D1 tables, webhook and actual destination permis
   assert.ok(source.includes('async function healthTelegramApiRequest(env, method, payload)'));
   assert.ok(source.includes('healthTelegramApiRequest(env, "getWebhookInfo", {})'));
   assert.ok(source.includes('async function healthTelegramDestination(env, dest)'));
-  assert.ok(source.includes('healthTelegramDestination(env, { id: String(id), type })'));
+  assert.ok(source.includes('healthTelegramDestination(env, { id: normalizeTelegramDestinationId(id), type })'));
   assert.ok(source.includes('healthTelegramApiRequest(env, "getChatMember",'));
   assert.ok(source.includes("getChatMember"));
 });

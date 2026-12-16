@@ -1381,13 +1381,25 @@ async function telegramApiRequest(env, method, payload) {
   let response;
   try {
     response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
     });
   } catch (error) {
-    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null };
+    // A timeout/network failure is ambiguous: Telegram may have accepted the
+    // message before the response was lost. Never auto-retry it blindly.
+    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null, uncertain: true };
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.ok) return { ok: false, error: String(result?.description || "Telegram API error").slice(0, 300), error_code: result?.error_code || null, status: response.status };
+  if (!response.ok || !result?.ok) return {
+    ok: false,
+    error: String(result?.description || "Telegram API error").slice(0, 300),
+    error_code: result?.error_code || null,
+    retry_after: Number(result?.parameters?.retry_after || 0),
+    status: response.status,
+    uncertain: response.status >= 500
+  };
   return { ok: true, result: result.result || true, status: response.status };
 }
 async function telegramApi(env, method, payload) {
@@ -2561,13 +2573,23 @@ async function telegramApiRequest(env, method, payload) {
   let response;
   try {
     response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
     });
   } catch (error) {
-    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null };
+    return { ok: false, error: String(error?.message || error).slice(0, 300), status: null, uncertain: true };
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.ok) return { ok: false, error: String(result?.description || "Telegram API error").slice(0, 300), error_code: result?.error_code || null, status: response.status };
+  if (!response.ok || !result?.ok) return {
+    ok: false,
+    error: String(result?.description || "Telegram API error").slice(0, 300),
+    error_code: result?.error_code || null,
+    retry_after: Number(result?.parameters?.retry_after || 0),
+    status: response.status,
+    uncertain: response.status >= 500
+  };
   return { ok: true, result: result.result || true, status: response.status };
 }
 async function telegramApi(env, method, payload) {
@@ -2610,14 +2632,17 @@ function parseTelegramFeed(xml,options={}){
   let url="";try{const u=new URL(telegramFeedDecode(lm?lm[1]:id),ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))url=u.href}catch(_){}
   if(!title||!url)continue;
   const cats=[...e.matchAll(/<category\b[^>]*\bterm=["']([^"']+)["'][^>]*\/?>/gi)].map(m=>telegramFeedDecode(m[1]).toLowerCase());
+  // Cron only needs the short Atom summary. Parsing every full article body
+  // on each five-minute tick can exceed the Workers Free CPU budget.
   const content=options.metadataOnly?"":telegramFeedDecode(telegramFeedTag(e,"content"));
-  const summary=options.metadataOnly?"":telegramFeedDecode(telegramFeedTag(e,"summary"));
+  const summary=telegramFeedDecode(telegramFeedTag(e,"summary"));
   const fullText=telegramFeedPlainText(content);
   const summaryText=telegramFeedPlainText(summary);
-  // Prefer the article body from Jekyll Feed (excerpt_only: false); use summary only when content is empty or boilerplate.
   const sourceText=fullText.length>=100?fullText:summaryText;
   const excerpt=telegramFeedClip(sourceText,680);
-  const im=content.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
+  let im=(content||summary).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+  if(!im && options.metadataOnly) im=telegramFeedTag(e,"content").match(/(?:<img|&lt;img)\b[^>]*\bsrc=["']([^"']+)["']/i);
+  let image="";
   if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))image=u.href}catch(_){}
   const key=id||url;if(seen.has(url))continue;seen.add(url);
   parsed.push({key,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
@@ -2642,18 +2667,26 @@ async function sendTelegramPoll(env, chatId, item) {
  if (!result.ok) throw new Error("sendPoll: " + result.error);
  return result.result;
 }
+function telegramDeliveryError(method, outcome) {
+ const error = new Error(method + ": " + outcome.error);
+ error.deliveryUncertain = outcome.uncertain === true;
+ error.retryAfter = Number(outcome.retry_after || 0);
+ return error;
+}
 async function sendTelegramPublication(env,dest,item){
  const text=telegramPublicationText(item,dest.type);
  if(item.image&&text.length<=1024){
   const photo=await telegramApiRequest(env,"sendPhoto",{chat_id:dest.id,photo:item.image,caption:text});
   if(photo.ok)return {method:"sendPhoto"};
+  // A timeout, server error or rate limit must not trigger a second send.
+  if(photo.uncertain || photo.error_code===429)throw telegramDeliveryError("sendPhoto",photo);
   const fallback=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
   if(fallback.ok)return {method:"sendMessage",photo_fallback:true};
-  throw new Error("sendPhoto: "+photo.error+"; sendMessage: "+fallback.error);
+  throw telegramDeliveryError("sendMessage",fallback);
  }
  if(text.length>4096)throw new Error("متن معرفی از محدودیت یک پیام تلگرام بیشتر است.");
  const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
- if(!message.ok)throw new Error("sendMessage: "+message.error);
+ if(!message.ok)throw telegramDeliveryError("sendMessage",message);
  return {method:"sendMessage"};
 }
 function isTelegramArticleScheduleDay(date = new Date()) {
@@ -2677,6 +2710,24 @@ function isTelegramArticleScheduleWindow(date = new Date()) {
 }
 
 const TELEGRAM_MAX_ATTEMPTS = 5;
+function telegramInitialQueueStatus(item, hadLedgerBeforeRun, hadPodcastLedgerBeforeRun, selected = false) {
+  if (selected) return "pending";
+  if (!hadLedgerBeforeRun) return "baseline";
+  // If article rows predate the podcast ledger, baseline the currently visible
+  // podcast archive once. New episodes after that seed remain auto-publishable.
+  if (item?.kind === "podcast" && !hadPodcastLedgerBeforeRun) return "baseline";
+  return "pending";
+}
+function isTelegramRetryExhaustedForAllDestinations(rows) {
+  return Array.isArray(rows) && rows.length > 0 && rows.every(row =>
+    row && (
+      row.status === "baseline" ||
+      row.status === "sent" ||
+      ((row.status === "failed" || row.status === "sending") && Number(row.attempts || 0) >= TELEGRAM_MAX_ATTEMPTS) ||
+      (row.status === "failed" && String(row.last_error || "").includes("[delivery-uncertain]"))
+    )
+  );
+}
 function telegramRetryDelaySeconds(attempts) {
   const count = Math.max(1, Number(attempts) || 1);
   return Math.min(15 * 60 * (2 ** (count - 1)), 6 * 60 * 60);
@@ -2707,12 +2758,11 @@ async function runTelegramPublisher(env, options = {}) {
     if (manual) throw new Error("هیچ مقصد تلگرامی برای انتشار تنظیم نشده است.");
     return { skipped: "no_destinations" };
   }
-
   const response = await fetch(ORIGIN + "/feed.xml", {
     headers: { "accept": "application/atom+xml, application/xml, text/xml", "user-agent": "NOYS-Telegram-Publisher/1.0" }
   });
   if (!response.ok) throw new Error("NOYS RSS feed returned HTTP " + response.status);
-  const feed = parseTelegramFeed(await response.text());
+  const feed = parseTelegramFeed(await response.text(), { metadataOnly: !manual });
   if (!feed.length) throw new Error("NOYS RSS feed contains no publishable entries.");
 
   let requestedUrl = "";
@@ -2731,75 +2781,73 @@ async function runTelegramPublisher(env, options = {}) {
   if (requestedUrl && !selectedItem) throw new Error(manual ? "این لینک در فید فعلی نویز پیدا نشد." : "TELEGRAM_TEST_URL was not found in the current NOYS feed.");
 
   const now = Math.floor(Date.now() / 1000);
-  const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, already_sent: 0, deferred: 0, retry_exhausted: 0, test_url: requestedUrl || null, destination_results: [] };
-
+  const summary = { manual, destinations: destinations.length, entries: feed.length, sent: 0, baseline: 0, failed: 0, uncertain: 0, already_sent: 0, deferred: 0, retry_exhausted: 0, test_url: requestedUrl || null, destination_results: [] };
   const entries = (selectedItem ? [selectedItem] : feed).slice().reverse()
     .sort((a, b) => (a.kind === "podcast" ? 0 : 1) - (b.kind === "podcast" ? 0 : 1));
   const resultByDestination = new Map();
-  // Initialize every destination ledger before deriving the shared article slots.
+  const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
+  const destinationIds = destinations.map(destination => destination.id);
+  const entryKeys = [...new Set(feed.map(item => item.key))];
+  const destinationPlaceholders = destinationIds.map(() => "?").join(",");
+  const entryPlaceholders = entryKeys.map(() => "?").join(",");
+  const ledgerResult = await env.DB.prepare(
+    "SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,last_error,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id IN (" + destinationPlaceholders + ") AND entry_key IN (" + entryPlaceholders + ")"
+  ).bind(...destinationIds, ...entryKeys).all();
+  for (const row of ledgerResult.results || []) byDestination.get(row.destination_id)?.set(row.entry_key, row);
+
+  const inserts = [];
   for (const destination of destinations) {
-    const result = { type: destination.type, status: "pending", sent: 0, failed: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, retry_exhausted: 0, error: null };
+    const result = { type: destination.type, status: "pending", sent: 0, failed: 0, uncertain: 0, already_sent: 0, baseline: 0, in_progress: 0, deferred: 0, retry_exhausted: 0, error: null };
     summary.destination_results.push(result);
     resultByDestination.set(destination.id, result);
-    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM telegram_publications WHERE destination_id=?").bind(destination.id).first();
-    if (!Number(count?.total || 0)) {
-      for (const item of feed) {
-        const selected = !!(selectedItem && item.key === selectedItem.key);
-        const status = selected ? "pending" : "baseline";
-        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)")
-          .bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind).run();
-        if (status === "baseline") { summary.baseline++; result.baseline++; }
-      }
+    const ledger = byDestination.get(destination.id);
+    const hadLedgerBeforeRun = ledger.size > 0;
+    const hadPodcastLedgerBeforeRun = [...ledger.values()].some(row => row.entry_kind === "podcast");
+    const seedItems = selectedItem && !hadLedgerBeforeRun ? feed : (manual && hadLedgerBeforeRun && hadPodcastLedgerBeforeRun ? entries : feed);
+    for (const item of seedItems) {
+      if (ledger.has(item.key)) continue;
+      const selected = !!(selectedItem && item.key === selectedItem.key);
+      const status = telegramInitialQueueStatus(item, hadLedgerBeforeRun, hadPodcastLedgerBeforeRun, selected);
+      inserts.push(env.DB.prepare(
+        "INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)"
+      ).bind(destination.id, destination.type, item.key, item.url, item.title, status, now, now, item.kind));
+      ledger.set(item.key, { destination_id: destination.id, entry_key: item.key, status, attempts: 0, updated_at: now, entry_kind: item.kind, last_error: null, poll_sent_at: null, sent_at: null, created_at: now });
+      if (status === "baseline") { summary.baseline++; result.baseline++; }
     }
   }
+  if (typeof env.DB.batch === "function") {
+    for (let offset = 0; offset < inserts.length; offset += 80) await env.DB.batch(inserts.slice(offset, offset + 80));
+  } else {
+    for (const statement of inserts) await statement.run();
+  }
 
+  const sentToday = new Set();
+  const todayTehran = telegramTehranDate(now);
+  for (const ledger of byDestination.values()) {
+    for (const row of ledger.values()) {
+      if (row.entry_kind === "article" && row.status === "sent" && telegramTehranDate(Number(row.sent_at || 0)) === todayTehran) sentToday.add(row.entry_key);
+    }
+  }
   const sharedArticleKeys = new Set();
   if (!manual) {
-    const destinationIds = destinations.map(destination => destination.id);
-    const placeholders = destinationIds.map(() => "?").join(",");
-    const [ledgerRows, sentRows] = await Promise.all([
-      env.DB.prepare(`SELECT destination_id,entry_key,status,updated_at,attempts,entry_kind,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders})`).bind(...destinationIds).all(),
-      env.DB.prepare(`SELECT entry_key,sent_at FROM telegram_publications WHERE destination_id IN (${placeholders}) AND entry_kind='article' AND status='sent'`).bind(...destinationIds).all()
-    ]);
-    const byDestination = new Map(destinations.map(destination => [destination.id, new Map()]));
-    for (const row of ledgerRows.results || []) byDestination.get(row.destination_id)?.set(row.entry_key, row);
-    const todayTehran = telegramTehranDate(now);
-    const sentToday = new Set((sentRows.results || [])
-      .filter(row => telegramTehranDate(Number(row.sent_at || 0)) === todayTehran)
-      .map(row => row.entry_key));
     for (const item of entries) {
       if (item.kind !== "article" || isTelegramAutoExcludedArticle(item)) continue;
-      const statuses = destinations.map(destination => byDestination.get(destination.id).get(item.key)?.status || "pending");
+      const rows = destinations.map(destination => byDestination.get(destination.id).get(item.key));
+      const statuses = rows.map(row => row?.status || "pending");
       if (statuses.every(status => status === "sent" || status === "baseline")) continue;
-      if (sentToday.has(item.key) || sentToday.size + [...sharedArticleKeys].filter(key => !sentToday.has(key)).length < 2) {
-        sharedArticleKeys.add(item.key);
-      }
+      if (isTelegramRetryExhaustedForAllDestinations(rows)) continue;
+      const alreadySelected = [...sharedArticleKeys].filter(key => !sentToday.has(key)).length;
+      if (sentToday.has(item.key) || sentToday.size + alreadySelected < 2) sharedArticleKeys.add(item.key);
     }
   }
 
   for (const destination of destinations) {
     const forceResend = forceResendDestinations.includes(destination.type);
     const result = resultByDestination.get(destination.id);
+    const ledger = byDestination.get(destination.id);
     for (const item of entries) {
-      if (!manual && isTelegramAutoExcludedArticle(item)) {
-        await env.DB.prepare("UPDATE telegram_publications SET status='baseline',last_error=NULL,updated_at=? WHERE destination_id=? AND entry_key=? AND status IN ('pending','failed')")
-          .bind(now, destination.id, item.key).run();
-        continue;
-      }
-      let row = await env.DB.prepare("SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=? AND entry_key=?")
-        .bind(destination.id, item.key).first();
-
-      if (!row) {
-        await env.DB.prepare("INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,'pending',0,?,?,?)")
-          .bind(destination.id, destination.type, item.key, item.url, item.title, now, now, item.kind).run();
-        row = { status: "pending", attempts: 0, updated_at: now, entry_kind: item.kind, poll_sent_at: null, sent_at: null };
-      }
-
-      if (row.entry_kind === "unknown" || !row.entry_kind) {
-        await env.DB.prepare("UPDATE telegram_publications SET entry_kind=? WHERE destination_id=? AND entry_key=?")
-          .bind(item.kind, destination.id, item.key).run();
-        row.entry_kind = item.kind;
-      }
+      const row = ledger.get(item.key);
+      if (!row) continue;
       if (row.status === "sent" && item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
         try {
           await sendTelegramPoll(env, destination.id, item);
@@ -2810,7 +2858,6 @@ async function runTelegramPublisher(env, options = {}) {
           console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
         }
       }
-
       if (row.status === "sent" && !forceResend) {
         summary.already_sent++; result.already_sent++;
         continue;
@@ -2826,8 +2873,6 @@ async function runTelegramPublisher(env, options = {}) {
         }
       }
       if (!manual && item.kind === "article" && !isTelegramArticleScheduleWindow()) {
-        // Automatic articles are sent only during the configured Tehran publishing window.
-        // Missed articles stay pending and take the next eligible day's two slots, oldest first.
         summary.deferred++; result.deferred++;
         continue;
       }
@@ -2837,11 +2882,13 @@ async function runTelegramPublisher(env, options = {}) {
       }
       if (!manual && (row.status === "failed" || row.status === "sending")) {
         const attempts = Number(row.attempts || 0);
-        if (attempts >= TELEGRAM_MAX_ATTEMPTS) {
+        if (attempts >= TELEGRAM_MAX_ATTEMPTS || (row.status === "failed" && String(row.last_error || "").includes("[delivery-uncertain]"))) {
           summary.retry_exhausted++; result.retry_exhausted++;
           continue;
         }
-        if (now - Number(row.updated_at || 0) < telegramRetryDelaySeconds(attempts)) {
+        const retryAfterMatch = String(row.last_error || "").match(/\[retry_after=(\d+)\]/);
+        const retryDelay = Math.max(telegramRetryDelaySeconds(attempts), Number(retryAfterMatch?.[1] || 0));
+        if (now - Number(row.updated_at || 0) < retryDelay) {
           if (row.status === "sending") result.in_progress++;
           else { summary.deferred++; result.deferred++; }
           continue;
@@ -2851,22 +2898,27 @@ async function runTelegramPublisher(env, options = {}) {
         result.in_progress++;
         continue;
       }
-
       const claimed = await claimTelegramPublication(env.DB, destination.id, item.key, now, manual && forceResend);
       if (!claimed) {
         result.in_progress++;
         continue;
       }
+      row.status = "sending";
+      row.attempts = Number(row.attempts || 0) + 1;
+      row.updated_at = now;
       try {
         await sendTelegramPublication(env, destination, item);
         await env.DB.prepare("UPDATE telegram_publications SET status='sent',last_error=NULL,sent_at=?,updated_at=?,entry_kind=? WHERE destination_id=? AND entry_key=? AND status='sending' AND updated_at=?")
           .bind(now, now, item.kind, destination.id, item.key, now).run();
-
+        row.status = "sent";
+        row.sent_at = now;
+        row.entry_kind = item.kind;
         if (item.kind === "podcast" && destination.type === "group" && !row.poll_sent_at) {
           try {
             await sendTelegramPoll(env, destination.id, item);
             await env.DB.prepare("UPDATE telegram_publications SET poll_sent_at=? WHERE destination_id=? AND entry_key=?")
               .bind(now, destination.id, item.key).run();
+            row.poll_sent_at = now;
           } catch (pollError) {
             console.error("NOYS Telegram episode poll failed", destination.type, item.url, String(pollError));
           }
@@ -2874,13 +2926,19 @@ async function runTelegramPublisher(env, options = {}) {
         summary.sent++; result.sent++;
       } catch (error) {
         const message = String(error?.message || error).slice(0, 500);
+        const uncertain = error?.deliveryUncertain === true;
+        const retryAfter = Math.max(0, Number(error?.retryAfter || 0));
+        const storedError = (uncertain ? "[delivery-uncertain] " : "") + message + (retryAfter ? " [retry_after=" + retryAfter + "]" : "");
         await env.DB.prepare("UPDATE telegram_publications SET status='failed',last_error=?,updated_at=? WHERE destination_id=? AND entry_key=? AND status='sending' AND updated_at=?")
-          .bind(message, now, destination.id, item.key, now).run();
-        summary.failed++; result.failed++; result.error = message;
+          .bind(storedError, now, destination.id, item.key, now).run();
+        row.status = "failed";
+        row.last_error = storedError;
+        summary.failed++; result.failed++;
+        if (uncertain) { summary.uncertain++; result.uncertain++; }
+        result.error = message;
         console.error("NOYS Telegram publication failed", destination.type, item.url, message);
       }
     }
-
     result.status = result.failed ? (result.sent ? "partial" : "failed")
       : result.sent ? "sent"
       : result.already_sent ? "already_sent"
@@ -2941,15 +2999,22 @@ async function publicAdAsset(env,id){if(!/^[0-9a-f-]{36}$/i.test(id))return new 
 
 export default {
   async scheduled(controller, env, ctx) {
-    const telegramTask = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
-    const substackTask = createSubstackAutoDraft(env).then(result => {
-      if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
-      else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
-    }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
-    const distributionTask = discoverNewDistributionContent(env).then(result => {
-      if (result && (result.discovered_items || result.baseline_items)) console.info("NOYS distribution discovery", JSON.stringify(result));
-    }).catch(error => console.error("NOYS scheduled distribution discovery failed", String(error)));
-    const task = Promise.all([telegramTask, substackTask, distributionTask]);
+    const cron = String(controller?.cron || "*/5 * * * *");
+    let task;
+    if (cron === "1-59/5 * * * *") {
+      task = createSubstackAutoDraft(env).then(result => {
+        if (result && result.created) console.info("NOYS Substack automatic draft created", result.id, result.source_url);
+        else if (result && result.skipped && result.skipped !== "cadence_not_due") console.info("NOYS Substack draft check", result.skipped);
+      }).catch(error => console.error("NOYS scheduled Substack draft creation failed", String(error)));
+    } else if (cron === "2-59/5 * * * *") {
+      task = discoverNewDistributionContent(env).then(result => {
+        if (result && (result.discovered_items || result.baseline_items)) console.info("NOYS distribution discovery", JSON.stringify(result));
+      }).catch(error => console.error("NOYS scheduled distribution discovery failed", String(error)));
+    } else {
+      // Telegram owns the original five-minute trigger. Unknown/missing cron
+      // identifiers safely default to Telegram rather than combining D1 jobs.
+      task = runTelegramPublisher(env).catch(error => console.error("NOYS scheduled Telegram publishing failed", String(error)));
+    }
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
     else await task;
   },

@@ -11,8 +11,8 @@ assert.ok(helperStart >= 0 && helperEnd > helperStart, "Telegram API helper must
 assert.ok(start >= 0 && end > start, "Telegram publisher block must remain present");
 const publisherSource = worker.slice(helperStart, helperEnd) + "\n" + worker.slice(start, end);
 function loadPublisher(fetchImpl) {
-  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, TELEGRAM_MAX_ATTEMPTS })",
-    { ORIGIN: "https://noysdc.ir", URL, fetch: fetchImpl, console });
+  return vm.runInNewContext(publisherSource + "\n;({ parseTelegramFeed, telegramPublicationText, sendTelegramPublication, sendTelegramPoll, telegramRetryDelaySeconds, claimTelegramPublication, telegramInitialQueueStatus, isTelegramRetryExhaustedForAllDestinations, TELEGRAM_MAX_ATTEMPTS })",
+    { ORIGIN: "https://noysdc.ir", URL, AbortSignal, fetch: fetchImpl, console });
 }
 const articleUrl = "https://noysdc.ir/example-story/";
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
@@ -65,10 +65,10 @@ test("Telegram forecast batches both daily articles at 18:00 and treats 18:30 on
   const start = worker.indexOf("function nextTelegramArticleSlot");
   const end = worker.indexOf("\nfunction isTelegramAutoExcludedArticle", start);
   assert.ok(start >= 0 && end > start, "preview slot helper must remain present");
-  const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\nnextTelegramArticleSlot", { Date });
+  const nextSlot = vm.runInNewContext(worker.slice(start, end) + "\nnextTelegramArticleSlot", { Date, TELEGRAM_TEHRAN_OFFSET_SECONDS: Number(worker.match(/^const TELEGRAM_TEHRAN_OFFSET_SECONDS = (\d+);/m)?.[1]) });
   const mondayAt1800 = Date.parse("2026-12-14T14:30:00Z"); // 18:00 Tehran
-  assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z")), mondayAt1800);
-  assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z")), Date.parse("2026-12-16T14:30:00Z"));
+  assert.equal(nextSlot(Date.parse("2026-12-14T14:32:00Z") / 1000) * 1000, mondayAt1800);
+  assert.equal(nextSlot(Date.parse("2026-12-14T15:00:01Z") / 1000) * 1000, Date.parse("2026-12-16T14:30:00Z"));
   assert.match(worker, /nextTelegramArticleSlot\(endOfDailyWindow \+ 1\)/);
   assert.match(worker, /daily_article_limit: 2/);
 });
@@ -177,10 +177,13 @@ test("feed parser handles more than the former 40-entry cap", () => {
   }).join("");
   assert.equal(parseTelegramFeed(`<feed>${entries}</feed>`).length, 45);
 });
-test("automatic first-run baseline never queues the old article archive", () => {
-  assert.match(worker, /const status = selected \? "pending" : "baseline";/);
+test("first-run and legacy podcast ledgers are baselined without suppressing future episodes", () => {
+  const { telegramInitialQueueStatus } = loadPublisher(async () => {});
+  assert.equal(telegramInitialQueueStatus({ kind: "article" }, false, false), "baseline");
+  assert.equal(telegramInitialQueueStatus({ kind: "podcast" }, true, false), "baseline");
+  assert.equal(telegramInitialQueueStatus({ kind: "podcast" }, true, true), "pending");
+  assert.equal(telegramInitialQueueStatus({ kind: "article" }, true, false), "pending");
   assert.match(worker, /if \(manual && selectedItem && item\.key === selectedItem\.key\)/);
-  assert.doesNotMatch(worker, /selected \|\| item\.kind === "article" \? "pending" : "baseline"/);
 });
 test("Telegram retries use exponential backoff and a five-attempt automatic ceiling", () => {
   const { telegramRetryDelaySeconds, TELEGRAM_MAX_ATTEMPTS } = loadPublisher(async () => {});
@@ -204,6 +207,77 @@ test("Telegram publication claim is atomic and reports a lost race", async () =>
   assert.match(calls[0], /updated_at<=\?/);
   assert.match(calls[0], /status='sent'/);
 });
+
+test("untracked podcast archive is baselined once while future episodes remain auto-publishable", () => {
+  const { telegramInitialQueueStatus } = loadPublisher(async () => {});
+  const episode = { kind: "podcast" }, article = { kind: "article" };
+  assert.equal(telegramInitialQueueStatus(episode, true, false), "baseline");
+  assert.equal(telegramInitialQueueStatus(episode, true, true), "pending");
+  assert.equal(telegramInitialQueueStatus(article, true, false), "pending");
+  assert.equal(telegramInitialQueueStatus(episode, false, false), "baseline");
+  assert.equal(telegramInitialQueueStatus(episode, true, false, true), "pending");
+});
+test("retry-exhausted articles do not block the next daily slot", () => {
+  const { isTelegramRetryExhaustedForAllDestinations } = loadPublisher(async () => {});
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "failed", attempts: 5 }, { status: "failed", attempts: 5 }]), true);
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "failed", attempts: 5 }, { status: "pending", attempts: 0 }]), false);
+  assert.equal(isTelegramRetryExhaustedForAllDestinations([{ status: "baseline", attempts: 0 }, { status: "sent", attempts: 1 }]), true);
+});
+test("metadata-only feed parsing keeps the Atom summary without parsing full content", () => {
+  const { parseTelegramFeed } = loadPublisher(async () => {});
+  const [item] = parseTelegramFeed(atom, { metadataOnly: true });
+  assert.equal(item.excerpt, "معرفی کوتاه پرونده.");
+  assert.equal(item.image, "https://noysdc.ir/assets/story.webp");
+});
+
+
+test("ambiguous Telegram transport failure never falls back to a second send", async () => {
+  let calls = 0;
+  const { sendTelegramPublication } = loadPublisher(async () => {
+    calls++;
+    throw new Error("simulated network timeout");
+  });
+  await assert.rejects(
+    sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "channel" },
+      { title: "عنوان", excerpt: "متن", url: articleUrl, image: "https://noysdc.ir/cover.webp", kind: "article" }),
+    error => error.deliveryUncertain === true
+  );
+  assert.equal(calls, 1);
+});
+test("Telegram rate limits preserve retry_after instead of attempting a second photo/text send", async () => {
+  let calls = 0;
+  const { sendTelegramPublication } = loadPublisher(async () => {
+    calls++;
+    return new Response(JSON.stringify({ ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 37 } }), { status: 429 });
+  });
+  await assert.rejects(
+    sendTelegramPublication({ TELEGRAM_BOT_TOKEN: "test" }, { id: "-1001", type: "channel" },
+      { title: "عنوان", excerpt: "متن", url: articleUrl, image: "", kind: "article" }),
+    error => error.retryAfter === 37
+  );
+  assert.equal(calls, 1);
+});
+test("scheduled D1 automations run in separate five-minute Cron invocations", () => {
+  const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  for (const cron of ["*/5 * * * *", "1-59/5 * * * *", "2-59/5 * * * *"]) assert.ok(config.includes(cron));
+  assert.ok(worker.includes('cron === "1-59/5 * * * *"'));
+  assert.ok(worker.includes('cron === "2-59/5 * * * *"'));
+  assert.ok(worker.includes('runTelegramPublisher(env)'));
+  assert.ok(worker.includes('createSubstackAutoDraft(env)'));
+  assert.ok(worker.includes('discoverNewDistributionContent(env)'));
+  assert.ok(!worker.includes("Promise.all([telegramTask, substackTask, distributionTask])"));
+});
+
+test("publisher performs one bulk ledger read and batches new ledger rows", () => {
+  const publisherStart = worker.indexOf("async function runTelegramPublisher");
+  const publisherEnd = worker.indexOf("\\nconst MANAGED_AD_PLACEMENTS", publisherStart);
+  const source = worker.slice(publisherStart, publisherEnd);
+  assert.match(source, /SELECT destination_id,entry_key,status,updated_at,attempts/);
+  assert.match(source, /AND entry_key IN/);
+  assert.ok(source.includes("env.DB.batch(inserts.slice"));
+  assert.doesNotMatch(source, /SELECT status,attempts,updated_at,entry_kind,poll_sent_at,sent_at,created_at FROM telegram_publications WHERE destination_id=\\?/);
+});
+
 test("D1 backup uses the authenticated Cloudflare export API and does not store dumps in the repository", () => {
   const backup = readFileSync(new URL("../backup.js", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
@@ -211,7 +285,8 @@ test("D1 backup uses the authenticated Cloudflare export API and does not store 
   assert.match(backup, /output_format: "polling"/);
   assert.match(backup, /current_bookmark: payload\.bookmark/);
   assert.match(backup, /signed_url/);
-  assert.match(backup, /expires_in: 3600/);
+  assert.match(backup, /expiresAt: Math.floor\(Date.now\(\) \/ 1000\) \+ 30 \* 60/);
+  assert.match(backup, /payload\.expiresAt <= Math.floor\(Date.now\(\) \/ 1000\)/);
   assert.match(worker, /path === "\/admin\/api\/backup\/start"/);
   assert.match(worker, /path === "\/admin\/api\/backup\/poll"/);
   assert.doesNotMatch(backup, /NOYS_D1_BACKUP_PASSPHRASE/);

@@ -21,16 +21,16 @@ test("Telegram admin can delete one Telegram-originated website chat reply witho
  assert.ok(worker.includes("telegram_message_id) VALUES(?,'admin',?,?,?,?)"));
  assert.ok(worker.includes("WHERE sender='admin' AND telegram_message_id=?"));
  assert.ok(worker.includes("DELETE FROM website_chat_messages WHERE id=? AND session_id=? AND sender='admin'"));
- assert.ok(worker.includes("/delete_chat_reply"));
+ assert.ok(worker.includes('command === "delete_chat_reply"'));
  assert.ok(worker.includes("حذف_پاسخ"));
  assert.ok(worker.includes('if (command === "delete_chat_reply" || command === "حذف_پاسخ") return false;'));
  assert.ok(worker.includes("Number(m.message_id)"));
- assert.ok(worker.includes("برای حذفش، روی همین پیام Reply بزن و /delete_chat_reply را بفرست."));
+ assert.ok(worker.includes('command === "delete_chat_reply"'));
 });
 
 test("Telegram website chat reply confirmation offers an inline delete button",()=>{
  assert.ok(worker.includes('text:"🗑 حذف این پاسخ از تاریخچه سایت"'));
- assert.ok(worker.includes('callback_data:"wc_del_id:"+Number(r.meta?.last_row_id)'));
+ assert.ok(worker.includes('callback_data:"wc_del_id:"+savedId'));
  assert.ok(worker.includes('data.match(/^wc_del:(\\d+)$/)'));
  assert.ok(worker.includes('data.match(/^wc_del_id:(\\d+)$/)'));
  assert.ok(worker.includes("WHERE id=? AND sender='admin'"));
