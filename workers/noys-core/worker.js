@@ -2640,7 +2640,9 @@ function parseTelegramFeed(xml,options={}){
   const summaryText=telegramFeedPlainText(summary);
   const sourceText=fullText.length>=100?fullText:summaryText;
   const excerpt=telegramFeedClip(sourceText,680);
-  const im=(content||summary).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);let image="";
+  let im=(content||summary).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+  if(!im && options.metadataOnly) im=telegramFeedTag(e,"content").match(/(?:<img|&lt;img)\b[^>]*\bsrc=["']([^"']+)["']/i);
+  let image="";
   if(im)try{const u=new URL(im[1],ORIGIN);if(u.protocol==="https:"&&(u.hostname==="noysdc.ir"||u.hostname.endsWith(".noysdc.ir")))image=u.href}catch(_){}
   const key=id||url;if(seen.has(url))continue;seen.add(url);
   parsed.push({key,url,title:title.slice(0,240),excerpt,image,kind:cats.includes("podcast")?"podcast":"article"});
@@ -2799,10 +2801,10 @@ async function runTelegramPublisher(env, options = {}) {
     const ledger = byDestination.get(destination.id);
     const hadLedgerBeforeRun = ledger.size > 0;
     const hadPodcastLedgerBeforeRun = [...ledger.values()].some(row => row.entry_kind === "podcast");
-    const seedItems = manual && hadLedgerBeforeRun && hadPodcastLedgerBeforeRun ? entries : feed;
+    const seedItems = selectedItem && !hadLedgerBeforeRun ? feed : (manual && hadLedgerBeforeRun && hadPodcastLedgerBeforeRun ? entries : feed);
     for (const item of seedItems) {
       if (ledger.has(item.key)) continue;
-      const selected = !!(manual && selectedItem && item.key === selectedItem.key);
+      const selected = !!(selectedItem && item.key === selectedItem.key);
       const status = telegramInitialQueueStatus(item, hadLedgerBeforeRun, hadPodcastLedgerBeforeRun, selected);
       inserts.push(env.DB.prepare(
         "INSERT OR IGNORE INTO telegram_publications(destination_id,destination_type,entry_key,entry_url,entry_title,status,attempts,created_at,updated_at,entry_kind) VALUES(?,?,?,?,?,?,0,?,?,?)"
@@ -2827,6 +2829,7 @@ async function runTelegramPublisher(env, options = {}) {
   const sharedArticleKeys = new Set();
   if (!manual) {
     for (const item of entries) {
+      if (item.kind !== "article" || isTelegramAutoExcludedArticle(item)) continue;
       const rows = destinations.map(destination => byDestination.get(destination.id).get(item.key));
       const statuses = rows.map(row => row?.status || "pending");
       if (statuses.every(status => status === "sent" || status === "baseline")) continue;
