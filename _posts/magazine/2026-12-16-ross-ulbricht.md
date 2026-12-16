@@ -77,6 +77,12 @@ series_part: 1
 ![لپ‌تاپ متعلق به راس اولبریکت که FBI در جریان پرونده سیلک‌رود ضبط کرد](https://upload.wikimedia.org/wikipedia/commons/7/7c/November_2020_Ross_William_Ulbricht%27s_Laptop_%2850586804768%29.jpg)
 *لپ‌تاپ ضبط‌شده از اولبریکت؛ عکس از FBI، در مالکیت عمومی ایالات متحده. [مشاهده مشخصات و مجوز تصویر](https://commons.wikimedia.org/wiki/File:November_2020_Ross_William_Ulbricht%27s_Laptop_(50586804768).jpg).*
 
+### ویدیو: نگاهی به پرونده سیلک‌رود
+
+در این گزارش ویدیویی از شبکه Channel 4، ماجرای بازار سیلک‌رود و روند شناسایی گرداننده آن مرور می‌شود:
+
+<iframe width="100%" height="420" src="https://www.youtube.com/embed/8V_-F-5aQVw" title="Silk Road: buying drugs from the web's illicit marketplace — Channel 4 News" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
 دو روز بعد، در ۲ اکتبر ۲۰۱۳، سیلک‌رود از دسترس خارج شد و پیام توقیف دولتی جای صفحه اصلی آن را گرفت. با این حال، بسته‌شدن سایت به معنای پایان بازارهای دارک‌نت نبود. نسخه دوم سیلک‌رود چند هفته بعد راه‌اندازی شد و بازارهای رقیب نیز تلاش کردند کاربران و فروشندگان را جذب کنند.
 
 ### دادگاه و حکم حبس ابد
