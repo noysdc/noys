@@ -43,8 +43,9 @@ layout: main
     {% endif %}
 
     {% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %}
-      {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_episode_id | append: '.srt' %}
-      {% assign noys_subtitle_file = site.static_files | where: 'path', noys_subtitle_path | first %}
+      {% assign noys_subtitle_filename = noys_episode_id | append: '.srt' %}
+      {% assign noys_subtitle_path = '/podcast/subtitles/' | append: noys_subtitle_filename %}
+      {% assign noys_subtitle_file = site.static_files | where: 'name', noys_subtitle_filename | first %}
       {% if noys_subtitle_file %}
       <p class="podcast-subtitle-download">
         <a href="{{ noys_subtitle_path | relative_url }}" download>دانلود زیرنویس فارسی (SRT)</a>
