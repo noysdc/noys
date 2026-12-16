@@ -37,11 +37,18 @@
       <a class="noys-hero-episode-title" href="{{ noys_ep.url | relative_url }}">{{ noys_ep.title }}</a>
       <div class="noys-hero-episode-actions">
         {% if noys_ep.podcast_audio and noys_ep.podcast_audio != "" %}
+        {% assign noys_episode_id = noys_ep.podcast_audio | split: '/episode/' | last | split: '/' | first %}
         <button class="noys-btn noys-btn-primary" type="button"
           onclick='NOYS_PLAY_PODCAST({
             audio: {{ noys_ep.podcast_audio | jsonify }},
             title: {{ noys_ep.title | jsonify }},
-            cover: {{ noys_ep.img | prepend: "/assets/img/" | relative_url | jsonify }}
+            cover: {{ noys_ep.img | prepend: "/assets/img/" | relative_url | jsonify }},
+            contentId: {{ noys_ep.url | jsonify }},
+            description: {{ noys_ep.description | default: noys_ep.excerpt | default: noys_ep.content | jsonify }}{% if noys_ep.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+            episodeId: {{ noys_episode_id | jsonify }},
+            rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify }},
+            chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify }}{% endif %}{% if noys_ep.podcast_subtitle and noys_ep.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+            subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify }}{% endif %}
           })'>▶ پخش اپیزود</button>
         {% endif %}
         <a class="noys-btn" href="{{ '/podcast/' | relative_url }}">همه‌ی اپیزودها</a>
