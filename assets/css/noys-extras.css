@@ -990,3 +990,188 @@ html[data-theme="gray"] .noys-series-page .noys-series-card {
 @media (prefers-reduced-motion: reduce) {
   .noys-series-card-list.is-horizontal > li > a { transition: none; }
 }
+
+
+/* =========================================================
+   NOYS — اصلاح نهایی آرشیو پرونده‌ها
+   کارت‌های افقی واقعی، کاور کامل، تراز مرکزی و تبلیغ مستقل
+   ========================================================= */
+.noys-series-page {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1040px !important;
+  margin-inline: auto !important;
+  padding-inline: 0;
+  float: none !important;
+  clear: both;
+}
+.noys-series-page > h1,
+.noys-series-page > .noys-series-page-lead {
+  width: 100%;
+  text-align: center !important;
+  margin-inline: auto !important;
+}
+.noys-series-page > .noys-ad-slot {
+  display: block !important;
+  position: relative !important;
+  float: none !important;
+  clear: both !important;
+  width: min(700px, calc(100% - 24px)) !important;
+  max-width: 700px !important;
+  margin: 18px auto 24px !important;
+  inset-inline: auto !important;
+  transform: none !important;
+}
+.noys-series-page .noys-series-card {
+  display: block !important;
+  box-sizing: border-box !important;
+  float: none !important;
+  clear: both !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto 16px !important;
+  padding: 16px 18px 13px !important;
+  text-align: right;
+  transform: none;
+}
+.noys-series-page .noys-series-card:hover {
+  transform: none !important;
+}
+.noys-series-page .noys-series-card-head {
+  display: block;
+  width: 100%;
+  text-align: right;
+}
+.noys-series-page .noys-series-card-head h2,
+.noys-series-page .noys-series-card-head h1,
+.noys-series-page .noys-series-card-desc {
+  text-align: right !important;
+}
+.noys-series-page .noys-series-card-desc {
+  max-width: 900px;
+  font-size: 14px;
+  line-height: 2;
+  opacity: .9;
+}
+.noys-series-page .noys-series-card-list.is-horizontal {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: clamp(230px, 27%, 280px) !important;
+  grid-template-rows: 1fr !important;
+  align-items: stretch !important;
+  justify-content: start;
+  direction: rtl !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  list-style: none !important;
+  margin: 10px 0 2px !important;
+  padding: 4px 2px 14px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  gap: 12px !important;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  scroll-snap-align: start;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a {
+  position: relative;
+  display: flex !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  padding: 9px !important;
+  border: 1px solid rgba(128,128,128,.24);
+  border-radius: 12px;
+  background: rgba(128,128,128,.07);
+  color: inherit;
+  text-align: right !important;
+  text-decoration: none !important;
+  transform: none !important;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a::before {
+  content: counter(noys-series) !important;
+  position: absolute !important;
+  top: 15px !important;
+  inset-inline-start: 15px !important;
+  z-index: 2;
+  display: block;
+  width: 27px !important;
+  height: 27px !important;
+  line-height: 27px !important;
+  border-radius: 50%;
+  background: #fff200 !important;
+  color: #111 !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  font-weight: 800;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a > img {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 8px;
+  background: rgba(128,128,128,.10);
+}
+.noys-series-page .noys-series-card-list.is-horizontal .noys-series-card-item-title {
+  display: -webkit-box !important;
+  min-height: 0 !important;
+  max-height: 5.4em;
+  overflow: hidden !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px !important;
+  font-weight: 650;
+  line-height: 1.9 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere;
+}
+.noys-series-page .noys-series-card-more {
+  margin-top: 9px !important;
+}
+@media (max-width: 768px) {
+  .noys-series-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 0 !important;
+  }
+  .noys-series-page .noys-series-card {
+    padding: 13px 11px 11px !important;
+    margin-bottom: 12px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal {
+    grid-auto-columns: min(78vw, 270px) !important;
+    gap: 9px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal > li > a {
+    padding: 8px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal .noys-series-card-item-title {
+    font-size: 13px !important;
+    line-height: 1.9 !important;
+  }
+}

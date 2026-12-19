@@ -22,7 +22,7 @@
       {% if noys_sp %}
       <li>
         <a href="{{ noys_sp.url | relative_url }}">
-          {% if noys_sp.img %}<img src="{{ noys_sp.img | prepend: '/assets/img/' | relative_url }}" alt="" loading="lazy" width="320" height="180">{% endif %}
+          {% if noys_sp.img %}<img src="{{ noys_sp.img | prepend: '/assets/img/' | relative_url }}" alt="{{ noys_sp.title | escape }}" loading="lazy" decoding="async" width="640" height="360">{% endif %}
           <span class="noys-series-card-item-title">{{ noys_sp.title }}</span>
         </a>
       </li>
