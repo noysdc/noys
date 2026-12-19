@@ -1629,3 +1629,95 @@ html[data-theme="gray"] .tag-list a { color:#4d5560 !important; }
     padding: 5px !important;
   }
 }
+
+
+/* =========================================================
+   GRAY MODE — soft grey surfaces across the whole site.
+   Keep the gray theme distinct from white mode without changing
+   the existing light or dark themes.
+   ========================================================= */
+html[data-theme="gray"] .posts-list > .post,
+html[data-theme="gray"] .content-box > .post,
+html[data-theme="gray"] .podcast-card,
+html[data-theme="gray"] .article-page .wrap-content,
+html[data-theme="gray"] .podcast-container,
+html[data-theme="gray"] .noys-floating-player,
+html[data-theme="gray"] .sidebar-fixed,
+html[data-theme="gray"] body .sidebar,
+html[data-theme="gray"] .sidebar-topics,
+html[data-theme="gray"] .sidebar-podcast,
+html[data-theme="gray"] .noys-floatnav-inner,
+html[data-theme="gray"] .noys-search-panel,
+html[data-theme="gray"] .about p,
+html[data-theme="gray"] .article-page .page-cover-image figure figcaption {
+  background-color: #d9dde3 !important;
+  color: #343941 !important;
+  border-color: #c6ccd5 !important;
+  box-shadow: 0 3px 14px rgba(40, 47, 58, .075);
+}
+html[data-theme="gray"] .posts-list > .post {
+  background-image: linear-gradient(#d9dde3, #d9dde3), var(--noys-shine-gradient) !important;
+}
+html[data-theme="gray"] .podcast-card {
+  background-image: linear-gradient(#d9dde3, #d9dde3), var(--noys-shine-gradient) !important;
+}
+html[data-theme="gray"] .noys-search-input-wrap,
+html[data-theme="gray"] .sidebar-topics .topics-list li a,
+html[data-theme="gray"] .noys-reader-btn,
+html[data-theme="gray"] .noys-nav-search-btn,
+html[data-theme="gray"] .noys-theme-toggle,
+html[data-theme="gray"] .podcast-play-btn,
+html[data-theme="gray"] .noys-pagination-btn,
+html[data-theme="gray"] .noys-pagination-count {
+  background-color: #cfd4dc !important;
+  color: #343941 !important;
+  border-color: #bcc4ce !important;
+}
+html[data-theme="gray"] .noys-search-result,
+html[data-theme="gray"] .noys-search-result:hover {
+  background: #cfd4dc !important;
+  border-color: #c2c9d2 !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-search-input-wrap input,
+html[data-theme="gray"] #noysSearchInput {
+  color: #343941 !important;
+}
+
+
+/* GRAY THEME — کارت‌ها کمی تیره‌تر از پس‌زمینه؛ خود پس‌زمینه دست‌نخورده */
+html[data-theme="gray"] .posts-list > .post,
+html[data-theme="gray"] .content-box > .post,
+html[data-theme="gray"] .podcast-card,
+html[data-theme="gray"] .article-page .wrap-content,
+html[data-theme="gray"] .podcast-container,
+html[data-theme="gray"] .noys-floating-player,
+html[data-theme="gray"] .sidebar-fixed,
+html[data-theme="gray"] body .sidebar,
+html[data-theme="gray"] .sidebar-topics,
+html[data-theme="gray"] .sidebar-podcast,
+html[data-theme="gray"] .noys-floatnav-inner,
+html[data-theme="gray"] .noys-search-panel,
+html[data-theme="gray"] .about p,
+html[data-theme="gray"] .article-page .page-cover-image figure figcaption,
+html[data-theme="gray"] .noys-ad-link {
+  background-color: #d5d9e0 !important;
+  color: #343941 !important;
+  border-color: #c3cad4 !important;
+}
+html[data-theme="gray"] .posts-list > .post,
+html[data-theme="gray"] .podcast-card {
+  background-image: linear-gradient(#d5d9e0,#d5d9e0),var(--noys-shine-gradient) !important;
+}
+html[data-theme="gray"] .podcast-play-btn,
+html[data-theme="gray"] .noys-pagination-btn,
+html[data-theme="gray"] .noys-pagination-count,
+html[data-theme="gray"] .noys-search-input-wrap,
+html[data-theme="gray"] .sidebar-topics .topics-list li a,
+html[data-theme="gray"] .noys-reader-btn,
+html[data-theme="gray"] .noys-nav-search-btn,
+html[data-theme="gray"] .noys-theme-toggle {
+  background-color: #cbd1da !important;
+  color: #343941 !important;
+  border-color: #b9c2ce !important;
+}

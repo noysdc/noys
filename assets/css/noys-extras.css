@@ -810,3 +810,536 @@
     padding: 8px 10px;
   }
 }
+
+
+/* =========================================================
+   NOYS — بازطراحی فهرست پرونده‌ها
+   کارت‌های یکپارچه، فاصله‌ی کمتر و نوار افقیِ قسمت‌ها
+   ========================================================= */
+.noys-series-page {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.noys-series-page > h1,
+.noys-series-page > .noys-series-page-lead {
+  text-align: center;
+}
+.noys-series-page > .noys-series-page-lead {
+  margin-bottom: 18px;
+}
+.noys-series-page .noys-series-card {
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 18px 20px 14px;
+  border: 1px solid rgba(128,128,128,.28);
+  border-radius: 16px;
+  background: rgba(128,128,128,.055);
+  box-shadow: 0 4px 16px rgba(0,0,0,.045);
+}
+.noys-series-card-type {
+  display: inline-block;
+  margin: 0 0 7px;
+  padding: 3px 9px;
+  border: 1px solid rgba(128,128,128,.28);
+  border-radius: 999px;
+  font-size: 11px;
+  opacity: .8;
+}
+.noys-series-page .noys-series-card-head h2,
+.noys-series-page .noys-series-card-head h1 {
+  margin: 0 0 5px;
+  font-size: clamp(18px,2.1vw,22px);
+  line-height: 1.75;
+}
+.noys-series-page .noys-series-card-desc {
+  margin: 0 0 7px;
+  max-width: 850px;
+  font-size: 13px;
+  line-height: 1.9;
+  opacity: .78;
+}
+.noys-series-page .noys-series-card-count {
+  margin: 0 0 10px;
+  padding: 2px 9px;
+  font-size: 11px;
+}
+.noys-series-card-list.is-horizontal {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 3px 2px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.noys-series-card-list.is-horizontal > li {
+  flex: 0 0 clamp(210px, 28%, 270px);
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.noys-series-card-list.is-horizontal > li > a {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgba(128,128,128,.22);
+  border-radius: 11px;
+  background: rgba(128,128,128,.055);
+  transition: border-color .18s ease, background .18s ease;
+}
+.noys-series-card-list.is-horizontal > li > a:hover {
+  border-color: rgba(190,170,0,.65);
+  background: rgba(128,128,128,.11);
+}
+.noys-series-card-list.is-horizontal > li > a::before {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  line-height: 25px;
+  border-radius: 50%;
+  background: #fff200;
+  color: #111;
+  font-size: 12px;
+}
+.noys-series-card-list.is-horizontal img {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.noys-series-card-list.is-horizontal .noys-series-card-item-title {
+  display: -webkit-box;
+  min-height: 3.6em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.noys-series-page .noys-series-card-more {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.noys-series-page .noys-series-card:not(.is-compact) {
+  margin-top: 16px;
+  padding: 20px;
+}
+.noys-series-card:not(.is-compact) .noys-series-card-list > li {
+  margin-bottom: 10px;
+}
+.noys-series-card:not(.is-compact) .noys-series-card-list img {
+  flex: 0 0 120px;
+  width: 120px;
+  height: 68px;
+  object-fit: cover;
+}
+html[data-theme="dark"] .noys-series-page .noys-series-card {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.13);
+  box-shadow: 0 5px 20px rgba(0,0,0,.16);
+}
+html[data-theme="gray"] .noys-series-page .noys-series-card {
+  background: #f8f9fb;
+  border-color: #d5d9e0;
+}
+@media (max-width: 768px) {
+  .noys-series-page { max-width: 100%; }
+  .noys-series-page .noys-series-card {
+    margin-bottom: 12px;
+    padding: 14px 12px 11px;
+    border-radius: 13px;
+  }
+  .noys-series-card-list.is-horizontal {
+    gap: 9px;
+    margin-inline: -2px;
+  }
+  .noys-series-card-list.is-horizontal > li {
+    flex-basis: min(76vw, 245px);
+  }
+  .noys-series-card-list.is-horizontal img {
+    aspect-ratio: 16 / 9;
+  }
+  .noys-series-page .noys-series-card-head h2,
+  .noys-series-page .noys-series-card-head h1 {
+    font-size: 18px;
+  }
+  .noys-series-page .noys-series-card-desc {
+    font-size: 12px;
+  }
+  .noys-series-card:not(.is-compact) .noys-series-card-list img {
+    flex-basis: 88px;
+    width: 88px;
+    height: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noys-series-card-list.is-horizontal > li > a { transition: none; }
+}
+
+
+/* =========================================================
+   NOYS — اصلاح نهایی آرشیو پرونده‌ها
+   کارت‌های افقی واقعی، کاور کامل، تراز مرکزی و تبلیغ مستقل
+   ========================================================= */
+.noys-series-page {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1040px !important;
+  margin-inline: auto !important;
+  padding-inline: 0;
+  float: none !important;
+  clear: both;
+}
+.noys-series-page > h1,
+.noys-series-page > .noys-series-page-lead {
+  width: 100%;
+  text-align: center !important;
+  margin-inline: auto !important;
+}
+.noys-series-page > .noys-ad-slot {
+  display: block !important;
+  position: relative !important;
+  float: none !important;
+  clear: both !important;
+  width: min(700px, calc(100% - 24px)) !important;
+  max-width: 700px !important;
+  margin: 18px auto 24px !important;
+  inset-inline: auto !important;
+  transform: none !important;
+}
+.noys-series-page .noys-series-card {
+  display: block !important;
+  box-sizing: border-box !important;
+  float: none !important;
+  clear: both !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto 16px !important;
+  padding: 16px 18px 13px !important;
+  text-align: right;
+  transform: none;
+}
+.noys-series-page .noys-series-card:hover {
+  transform: none !important;
+}
+.noys-series-page .noys-series-card-head {
+  display: block;
+  width: 100%;
+  text-align: right;
+}
+.noys-series-page .noys-series-card-head h2,
+.noys-series-page .noys-series-card-head h1,
+.noys-series-page .noys-series-card-desc {
+  text-align: right !important;
+}
+.noys-series-page .noys-series-card-desc {
+  max-width: 900px;
+  font-size: 14px;
+  line-height: 2;
+  opacity: .9;
+}
+.noys-series-page .noys-series-card-list.is-horizontal {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: clamp(230px, 27%, 280px) !important;
+  grid-template-rows: 1fr !important;
+  align-items: stretch !important;
+  justify-content: start;
+  direction: rtl !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  list-style: none !important;
+  margin: 10px 0 2px !important;
+  padding: 4px 2px 14px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  gap: 12px !important;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  scroll-snap-align: start;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a {
+  position: relative;
+  display: flex !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  padding: 9px !important;
+  border: 1px solid rgba(128,128,128,.24);
+  border-radius: 12px;
+  background: rgba(128,128,128,.07);
+  color: inherit;
+  text-align: right !important;
+  text-decoration: none !important;
+  transform: none !important;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a::before {
+  content: counter(noys-series) !important;
+  position: absolute !important;
+  top: 15px !important;
+  inset-inline-start: 15px !important;
+  z-index: 2;
+  display: block;
+  width: 27px !important;
+  height: 27px !important;
+  line-height: 27px !important;
+  border-radius: 50%;
+  background: #fff200 !important;
+  color: #111 !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  font-weight: 800;
+}
+.noys-series-page .noys-series-card-list.is-horizontal > li > a > img {
+  display: block !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 8px;
+  background: rgba(128,128,128,.10);
+}
+.noys-series-page .noys-series-card-list.is-horizontal .noys-series-card-item-title {
+  display: -webkit-box !important;
+  min-height: 0 !important;
+  max-height: 5.4em;
+  overflow: hidden !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px !important;
+  font-weight: 650;
+  line-height: 1.9 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere;
+}
+.noys-series-page .noys-series-card-more {
+  margin-top: 9px !important;
+}
+@media (max-width: 768px) {
+  .noys-series-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 0 !important;
+  }
+  .noys-series-page .noys-series-card {
+    padding: 13px 11px 11px !important;
+    margin-bottom: 12px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal {
+    grid-auto-columns: min(78vw, 270px) !important;
+    gap: 9px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal > li > a {
+    padding: 8px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal .noys-series-card-item-title {
+    font-size: 13px !important;
+    line-height: 1.9 !important;
+  }
+}
+
+
+/* NOYS — کنترل اسکرول پرونده‌ها؛ بدون نوار مرورگر */
+.noys-series-page .noys-series-scroll-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.noys-series-page .noys-series-card-list.is-horizontal {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+}
+.noys-series-page .noys-series-card-list.is-horizontal::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.noys-series-page .noys-series-card-list.is-horizontal:active {
+  cursor: grabbing;
+}
+.noys-series-page .noys-series-scroll-control {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(128,128,128,.35);
+  border-radius: 50%;
+  background: rgba(255,255,255,.94);
+  color: #202020;
+  box-shadow: 0 2px 12px rgba(0,0,0,.16);
+  font: inherit;
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background .15s ease, opacity .15s ease, box-shadow .15s ease;
+}
+.noys-series-page .noys-series-scroll-control.is-prev {
+  inset-inline-start: -13px;
+}
+.noys-series-page .noys-series-scroll-control.is-next {
+  inset-inline-end: -13px;
+}
+.noys-series-page .noys-series-scroll-control:hover {
+  background: #fff200;
+  box-shadow: 0 3px 14px rgba(0,0,0,.2);
+}
+.noys-series-page .noys-series-scroll-control:focus-visible {
+  outline: 3px solid rgba(255,242,0,.75);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .noys-series-page .noys-series-scroll-control {
+  background: #292d34;
+  color: #fff;
+  border-color: rgba(255,255,255,.25);
+}
+html[data-theme="dark"] .noys-series-page .noys-series-scroll-control:hover {
+  background: #fff200;
+  color: #111;
+}
+@media (max-width: 768px) {
+  .noys-series-page .noys-series-scroll-control {
+    display: none !important;
+  }
+  .noys-series-page .noys-series-scroll-wrap {
+    width: 100%;
+    overflow: visible;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-auto-columns: min(78vw, 270px) !important;
+    gap: 10px !important;
+    padding: 4px 1px 10px !important;
+    margin: 9px 0 0 !important;
+    scroll-padding-inline: 1px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal > li {
+    min-width: 0 !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal > li > a {
+    min-height: 100%;
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal > li > a > img {
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    object-fit: contain !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal .noys-series-card-item-title {
+    font-size: 13px !important;
+    line-height: 1.85 !important;
+    -webkit-line-clamp: 3;
+  }
+}
+@media (max-width: 380px) {
+  .noys-series-page .noys-series-card {
+    padding-inline: 9px !important;
+  }
+  .noys-series-page .noys-series-card-list.is-horizontal {
+    grid-auto-columns: 82vw !important;
+  }
+}
+
+
+/* GRAY MODE — پرونده‌ها و کارت‌های محتوایی با سطح خاکستری ملایم */
+html[data-theme="gray"] .noys-series-card {
+  background: #d9dde3 !important;
+  border-color: #c6ccd5 !important;
+  color: #343941 !important;
+  box-shadow: 0 3px 14px rgba(40,47,58,.075);
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a {
+  background: #cfd4dc !important;
+  border-color: #bcc4ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a > img {
+  background: #c4cad3 !important;
+}
+html[data-theme="gray"] .noys-series-nav,
+html[data-theme="gray"] .noys-series-nav-btn,
+html[data-theme="gray"] .noys-series-box,
+html[data-theme="gray"] .noys-search-result {
+  background: #d9dde3 !important;
+  border-color: #c6ccd5 !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-scroll-control {
+  background: #cfd4dc !important;
+  border-color: #bcc4ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-scroll-control:hover {
+  background: #fff200 !important;
+  color: #111 !important;
+}
+
+
+/* GRAY THEME — پرونده‌ها و کارت‌های افقی؛ بدون تغییر رنگ صفحه */
+html[data-theme="gray"] .noys-series-card,
+html[data-theme="gray"] .noys-series-nav,
+html[data-theme="gray"] .noys-series-nav-btn,
+html[data-theme="gray"] .noys-series-box {
+  background: #d5d9e0 !important;
+  border-color: #c3cad4 !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a,
+html[data-theme="gray"] .noys-series-scroll-control {
+  background: #cbd1da !important;
+  border-color: #b9c2ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a > img {
+  background: #c2c9d3 !important;
+}

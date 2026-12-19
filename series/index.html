@@ -11,7 +11,7 @@ permalink: /series/
 
   {% include ad-slot.html slot="case-page" %}
 
-  {% assign noys_series_pages = site.pages | where_exp: "item", "item.series_id" | sort: "series_order" %}
+  {% assign noys_series_pages = site.pages | where_exp: "item", "item.series_id" | sort: "series_order" | reverse %}
   {% for s in noys_series_pages %}
     {% include series-list.html series=s compact=true %}
   {% endfor %}
