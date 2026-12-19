@@ -2564,6 +2564,7 @@ async function handleCommentsRequest(request, env) {
 
 handleCommentsRequest.websiteChatAdminDashboard = websiteChatAdminDashboard;
 handleCommentsRequest.adminWebsiteChatApi = adminWebsiteChatApi;
+handleCommentsRequest.telegramAudit = telegramAudit;
 return handleCommentsRequest;
 })();
 
@@ -3178,7 +3179,7 @@ export default {
           targetDestinations: Array.isArray(body.destinations) ? body.destinations.filter(x => x === 'channel' || x === 'group') : undefined,
           forceResendDestinations: Array.isArray(body.force_resend_destinations) ? body.force_resend_destinations.filter(x => x === 'channel' || x === 'group') : []
         });
-        await telegramAudit(env, Date.now(), "manual_telegram_publish", null, null, "article", result.test_url, result.failed ? (result.sent ? "partial" : "failed") : (result.already_sent ? "already_sent" : "ok"), { sent: result.sent, failed: result.failed, already_sent: result.already_sent, destinations: (result.destination_results || []).map(x => ({ type: x.type, status: x.status, error: x.error ? x.error.slice(0, 180) : null })) });
+        await handleCommentsRequest.telegramAudit(env, Date.now(), "manual_telegram_publish", null, null, "article", result.test_url, result.failed ? (result.sent ? "partial" : "failed") : (result.already_sent ? "already_sent" : "ok"), { sent: result.sent, failed: result.failed, already_sent: result.already_sent, destinations: (result.destination_results || []).map(x => ({ type: x.type, status: x.status, error: x.error ? x.error.slice(0, 180) : null })) });
         return json({ ok: true, ...result });
       } catch (error) {
         console.error("NOYS manual Telegram publishing failed", String(error));
