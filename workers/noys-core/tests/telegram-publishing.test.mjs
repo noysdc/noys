@@ -4,10 +4,58 @@ import { test } from "node:test";
 
 const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 assert.ok(source.includes("async scheduled(controller, env, ctx)"));
-const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ publicationCalendarDashboard as buildPublicationCalendarDashboard \} from "\.\/calendar\.js";\s*/m, "const buildPublicationCalendarDashboard = () => new Response();\n").replace(/^import \{ PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE \} from "\.\/persian-date-picker\.js";\s*/m, "const PERSIAN_DATE_PICKER_SCRIPT = \"\"; const PERSIAN_DATE_PICKER_STYLE = \"\";\n").replace(/^import \{ handleBackupPoll, handleBackupStart, backupDashboard \} from "\.\/backup\.js";\s*/m, "const handleBackupPoll = async () => new Response(); const handleBackupStart = async () => new Response(); const backupDashboard = () => new Response();\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker; globalThis.__noysTestNextTelegramArticleSlot = nextTelegramArticleSlot;\n";
+const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ publicationCalendarDashboard as buildPublicationCalendarDashboard \} from "\.\/calendar\.js";\s*/m, "const buildPublicationCalendarDashboard = () => new Response();\n").replace(/^import \{ PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE \} from "\.\/persian-date-picker\.js";\s*/m, "const PERSIAN_DATE_PICKER_SCRIPT = \"\"; const PERSIAN_DATE_PICKER_STYLE = \"\";\n").replace(/^import \{ handleBackupPoll, handleBackupStart, backupDashboard \} from "\.\/backup\.js";\s*/m, "const handleBackupPoll = async () => new Response(); const handleBackupStart = async () => new Response(); const backupDashboard = () => new Response();\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker; globalThis.__noysTestNextTelegramArticleSlot = nextTelegramArticleSlot; globalThis.__noysTestRunTelegramPublisher = runTelegramPublisher;\n";
 await import("data:text/javascript;base64," + Buffer.from(moduleSource).toString("base64"));
 const worker = globalThis.__noysTestWorker;
 const nextTelegramArticleSlot = globalThis.__noysTestNextTelegramArticleSlot;
+test("manual publishing can target one destination and explicitly resend it later", async () => {
+  const publish = globalThis.__noysTestRunTelegramPublisher;
+  const db = makeDb();
+  const selectedUrl = "https://noysdc.ir/manual-target-test/";
+  const xml = feed([entry(selectedUrl, "مقاله انتخابی", "article", "خلاصه انتخابی")]);
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url) === "https://noysdc.ir/feed.xml") return new Response(xml, { status: 200 });
+    calls.push({ url: String(url), payload: JSON.parse(options.body || "{}") });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 });
+  };
+  const env = {
+    DB: db, TELEGRAM_BOT_TOKEN: "test", TELEGRAM_AUTO_PUBLISH: "false",
+    TELEGRAM_CHANNEL_ID: "@noys-test", TELEGRAM_GROUP_ID: "-1001234567890"
+  };
+  try {
+    const first = await publish(env, { manual: true, entryUrl: selectedUrl, targetDestinations: ["channel"] });
+    assert.equal(first.sent, 1);
+    assert.deepEqual(first.destination_results.map(x => x.type), ["channel"]);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].payload.chat_id, "@noys-test");
+
+    const second = await publish(env, {
+      manual: true, entryUrl: selectedUrl,
+      targetDestinations: ["channel"], forceResendDestinations: ["channel"]
+    });
+    assert.equal(second.sent, 1);
+    assert.deepEqual(second.destination_results.map(x => x.type), ["channel"]);
+    assert.equal(calls.length, 2, "explicit resend should send one additional message only to the selected destination");
+    const rows = [...db.rows.values()];
+    assert.equal(rows.length, 1, "targeting one destination must not initialize or alter the other destination ledger");
+    assert.equal(rows[0].destination_type, "channel");
+    assert.equal(rows[0].status, "sent");
+    assert.equal(rows[0].attempts, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("calendar and Telegram queue expose direct per-article manual actions", () => {
+  const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  assert.match(source, /function actionCell\(row,url,destination="both"/);
+  assert.match(source, /ارسال خارج از نوبت/);
+  assert.match(source, /item\.status==="sent"\?"&resend=1"/);
+  assert.match(source, /\/admin\/api\/telegram\/manual-history/);
+});
+
 test("Telegram article schedule forecast allows two slots on each eligible Tehran day", () => {
   const afterTuesday = Math.floor(Date.parse("2026-12-08T14:00:00Z") / 1000);
   const first = nextTelegramArticleSlot(afterTuesday);
