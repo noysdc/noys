@@ -1323,3 +1323,23 @@ html[data-theme="gray"] .noys-series-scroll-control:hover {
   background: #fff200 !important;
   color: #111 !important;
 }
+
+
+/* GRAY THEME — پرونده‌ها و کارت‌های افقی؛ بدون تغییر رنگ صفحه */
+html[data-theme="gray"] .noys-series-card,
+html[data-theme="gray"] .noys-series-nav,
+html[data-theme="gray"] .noys-series-nav-btn,
+html[data-theme="gray"] .noys-series-box {
+  background: #d5d9e0 !important;
+  border-color: #c3cad4 !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a,
+html[data-theme="gray"] .noys-series-scroll-control {
+  background: #cbd1da !important;
+  border-color: #b9c2ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a > img {
+  background: #c2c9d3 !important;
+}
