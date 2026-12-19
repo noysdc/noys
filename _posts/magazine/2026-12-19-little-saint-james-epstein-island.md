@@ -4,7 +4,7 @@ title: "جزیرهٔ اپستین؛ پشت درهای بسته چه می‌گذ�
 description: "Little Saint James چگونه به نماد پروندهٔ جفری اپستین تبدیل شد؟ بررسی مالکیت جزیره، موقعیت جغرافیایی، اسناد قضایی و ادعاهای مطرح‌شده دربارهٔ سوءاستفاده‌ها."
 date: 2026-12-19
 permalink: /little-saint-james-epstein-island/
-img: magazine/epstein-series/little-saint-james-island-aerial-estate.webp
+img: magazine/epstein-case/little-saint-james-island-aerial-estate.webp
 fig-caption: "نمای هوایی جزیرهٔ Little Saint James در جزایر ویرجین آمریکا؛ تصویر آرشیوی."
 categories:
   - پرونده‌های ویژه
@@ -33,7 +33,7 @@ series_part: 2
 
 ## جزیره کجاست و اپستین چگونه مالک آن شد؟
 
-![نمای هوایی جزیرهٔ Little Saint James](/assets/img/magazine/epstein-series/little-saint-james-island-aerial-wide.webp)
+![نمای هوایی جزیرهٔ Little Saint James](/assets/img/magazine/epstein-case/little-saint-james-island-aerial-wide.webp)
 
 *نمای هوایی Little Saint James؛ یکی از املاک متعلق به اپستین در جزایر ویرجین آمریکا.*
 
@@ -51,7 +51,7 @@ Little Saint James حدود ۷۲ تا ۷۵ آکر مساحت دارد؛ یعنی
 
 ## جزیره چگونه اداره می‌شد؟
 
-![نقشهٔ موقعیت Little Saint James در جزایر ویرجین آمریکا](/assets/img/magazine/epstein-series/us-virgin-islands-little-saint-james-map.webp)
+![نقشهٔ موقعیت Little Saint James در جزایر ویرجین آمریکا](/assets/img/magazine/epstein-case/us-virgin-islands-little-saint-james-map.webp)
 
 *موقعیت جزیرهٔ Little Saint James در نزدیکی سنت توماس.*
 
@@ -113,7 +113,7 @@ Little Saint James یک خانهٔ تعطیلات ساده نبود. گزارش�
 
 ## شبکه فقط به جزیره محدود نبود
 
-![خانهٔ اپستین در منهتن](/assets/img/magazine/epstein-series/jeffrey-epstein-manhattan-townhouse.webp)
+![خانهٔ اپستین در منهتن](/assets/img/magazine/epstein-case/jeffrey-epstein-manhattan-townhouse.webp)
 
 *خانهٔ اپستین در منهتن؛ بخش‌هایی از پرونده به مکان‌هایی خارج از جزیره نیز مربوط می‌شوند.*
 

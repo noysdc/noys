@@ -4,7 +4,7 @@ title: "اپستین و ترامپ؛ رابطه‌ای قدیمی، اسنادی
 description: "بررسی رابطهٔ اجتماعی دونالد ترامپ و جفری اپستین، عکس‌ها و اسناد پرواز، مناقشه بر سر انتشار پرونده‌ها و مرز میان ارتباط مستند و اتهام اثبات‌نشده."
 date: 2026-12-19
 permalink: /trump-epstein-files-and-veto/
-img: magazine/epstein-series/jeffrey-epstein-donald-trump-social-photo.webp
+img: magazine/epstein-case/jeffrey-epstein-donald-trump-social-photo.webp
 fig-caption: "دونالد ترامپ و جفری اپستین در یک رویداد اجتماعی؛ ثبت یک ارتباط اجتماعی به‌تنهایی اثبات‌کنندهٔ مشارکت در جرم نیست."
 categories:
   - پرونده‌های ویژه
@@ -47,7 +47,7 @@ series_part: 3
 
 ## عکس‌ها و مهمانی‌ها چه چیزی را ثابت می‌کنند؟
 
-![عکس اجتماعی دونالد ترامپ و جفری اپستین](/assets/img/magazine/epstein-series/jeffrey-epstein-donald-trump-photo-alt.webp)
+![عکس اجتماعی دونالد ترامپ و جفری اپستین](/assets/img/magazine/epstein-case/jeffrey-epstein-donald-trump-photo-alt.webp)
 
 *عکس مشترک ترامپ و اپستین، وجود ارتباط اجتماعی را نشان می‌دهد؛ اما به‌تنهایی دلیلی بر اطلاع یا مشارکت در جرائم اپستین نیست.*
 
@@ -65,7 +65,7 @@ series_part: 3
 
 ## هواپیمای اپستین و نام ترامپ در فهرست پروازها
 
-![بخشی از اسناد ثبت پروازهای مرتبط با جفری اپستین](/assets/img/magazine/epstein-series/jeffrey-epstein-flight-log-document.webp)
+![بخشی از اسناد ثبت پروازهای مرتبط با جفری اپستین](/assets/img/magazine/epstein-case/jeffrey-epstein-flight-log-document.webp)
 
 *نمونه‌ای از اسناد پرواز منتشرشده؛ هر نام یا ثبت سفر باید در متن و زمینهٔ دقیق خودش بررسی شود.*
 
@@ -115,7 +115,7 @@ series_part: 3
 
 ## قانون نخست شفافیت اسناد اپستین
 
-![نمونه‌ای از اسناد قضایی و صفحات دارای بخش‌های پوشانده‌شده](/assets/img/magazine/epstein-series/jeffrey-epstein-redacted-court-documents.webp)
+![نمونه‌ای از اسناد قضایی و صفحات دارای بخش‌های پوشانده‌شده](/assets/img/magazine/epstein-case/jeffrey-epstein-redacted-court-documents.webp)
 
 *نمونه‌ای از اسناد قضایی با بخش‌های محرمانه یا پوشانده‌شده.*
 

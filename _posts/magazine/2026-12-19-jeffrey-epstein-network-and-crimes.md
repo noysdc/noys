@@ -4,7 +4,7 @@ title: "جفری اپستین؛ شبکهٔ سوءاستفاده چگونه شک�
 description: "زندگی جفری اپستین، مسیر ثروت و ارتباطاتش، روش جذب دختران نوجوان، نقش اطرافیان و توافق قضایی بحث‌برانگیز سال ۲۰۰۸؛ بررسی مستند یکی از بزرگ‌ترین پرونده‌های سوءاستفادهٔ جنسی آمریکا."
 date: 2026-12-19
 permalink: /jeffrey-epstein-network-and-crimes/
-img: magazine/epstein-series/epstein-network-cover.webp
+img: magazine/epstein-case/epstein-network-cover.webp
 fig-caption: "کاور روایی پروندهٔ جفری اپستین؛ تصویرسازی تحریریهٔ نویز."
 categories:
   - پرونده‌های ویژه
@@ -33,7 +33,7 @@ series_part: 1
 
 ## از بروکلین تا مدرسه‌ای برای فرزندان خانواده‌های ثروتمند
 
-![تصویری از جفری اپستین در سال‌های جوانی](/assets/img/magazine/epstein-series/jeffrey-epstein-young-portrait.webp)
+![تصویری از جفری اپستین در سال‌های جوانی](/assets/img/magazine/epstein-case/jeffrey-epstein-young-portrait.webp)
 
 *اپستین در سال‌های جوانی؛ تصویری آرشیوی از دوره‌ای پیش از ورود او به حلقه‌های مالی نیویورک.*
 
@@ -83,7 +83,7 @@ series_part: 1
 
 ## روش جذب قربانیان؛ ماساژ به‌عنوان پوشش
 
-![جفری اپستین و گیسلین مکسول در یک عکس اجتماعی](/assets/img/magazine/epstein-series/jeffrey-epstein-ghislaine-maxwell-photo.webp)
+![جفری اپستین و گیسلین مکسول در یک عکس اجتماعی](/assets/img/magazine/epstein-case/jeffrey-epstein-ghislaine-maxwell-photo.webp)
 
 *اپستین و گیسلین مکسول؛ مکسول بعدها در دادگاه فدرال به اتهام نقش داشتن در جذب و سوءاستفاده از دختران نوجوان محکوم شد.*
 
