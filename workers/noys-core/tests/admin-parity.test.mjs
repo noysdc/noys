@@ -45,6 +45,20 @@ test("no new D1 migration is introduced for the admin parity pages", () => {
   assert.ok(source.includes("telegram_admin_audit"));
 });
 
+test("manual Telegram publishing offers a searchable live archive article picker", () => {
+  assert.ok(source.includes('path === "/admin/api/telegram/articles" && request.method === "GET"'));
+  assert.ok(source.includes('fetch(ORIGIN + "/feed.xml"'));
+  assert.ok(source.includes('parseTelegramFeed(await response.text(), { metadataOnly: true })'));
+  assert.ok(source.includes('.filter(item => item.kind === "article")'));
+  assert.ok(source.includes('id="telegram-article-search"'));
+  assert.ok(source.includes('id="telegram-article-select"'));
+  assert.ok(source.includes('id="telegram-articles-refresh"'));
+  assert.ok(source.includes("loadArticles();"));
+  assert.ok(source.includes("showArticle(item)"));
+  assert.ok(source.includes("input.value=item.url"));
+  assert.ok(source.includes("id=\"telegram-publish-url\""));
+});
+
 test("manual publishing can explicitly resend an already-sent link without changing automatic deduplication", () => {
   assert.ok(source.includes("const forceResendDestinations = manual && Array.isArray(options.forceResendDestinations) ? options.forceResendDestinations : [];"));
   assert.ok(source.includes("const forceResend = forceResendDestinations.includes(destination.type)"));
