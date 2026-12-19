@@ -53,7 +53,7 @@ test("manual publishing can explicitly resend an already-sent link without chang
   assert.ok(source.includes("id=\"telegram-force-resend-channel\" type=\"checkbox\""));
   assert.ok(source.includes("id=\"telegram-force-resend-group\" type=\"checkbox\""));
   
-  assert.ok(source.includes("const destinations=[...(channel.checked?['channel']:[]),...(group.checked?['group']:[])]"));
+  assert.ok(source.includes("destinations=[...(channel.checked?['channel']:[]),...(group.checked?['group']:[])]"));
   assert.ok(source.includes("force_resend_destinations"));
   assert.ok(source.includes("targetDestinations: Array.isArray(body.destinations)"));
 });
