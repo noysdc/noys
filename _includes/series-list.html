@@ -17,6 +17,10 @@
     <p class="noys-series-card-desc">{{ noys_s.description }}</p>
     <span class="noys-series-card-count">{{ noys_count }} مطلب</span>
   </header>
+  {% if include.compact %}
+  <div class="noys-series-scroll-wrap">
+    <button class="noys-series-scroll-control is-prev" type="button" data-series-scroll="prev" aria-label="رفتن به مطالب قبلی" title="مطالب قبلی"><span aria-hidden="true">‹</span></button>
+  {% endif %}
   <ol class="noys-series-card-list{% if include.compact %} is-horizontal{% endif %}">
     {% for noys_sp in noys_sp_list %}
       {% if noys_sp %}
@@ -30,6 +34,28 @@
     {% endfor %}
   </ol>
   {% if include.compact %}
+    <button class="noys-series-scroll-control is-next" type="button" data-series-scroll="next" aria-label="رفتن به مطالب بعدی" title="مطالب بعدی"><span aria-hidden="true">›</span></button>
+  </div>
   <a class="noys-series-card-more" href="{{ '/series/' | append: noys_s.series_id | append: '/' | relative_url }}">مشاهده‌ی کل پرونده ←</a>
   {% endif %}
 </section>
+{% if include.compact %}
+<script>
+(function () {
+  if (window.noysSeriesScrollControlsReady) return;
+  window.noysSeriesScrollControlsReady = true;
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-series-scroll]');
+    if (!button) return;
+    var wrap = button.closest('.noys-series-scroll-wrap');
+    var track = wrap && wrap.querySelector('.noys-series-card-list.is-horizontal');
+    if (!track) return;
+    var distance = Math.max(220, Math.round(track.clientWidth * 0.78));
+    track.scrollBy({
+      left: button.getAttribute('data-series-scroll') === 'next' ? -distance : distance,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  });
+})();
+</script>
+{% endif %}
