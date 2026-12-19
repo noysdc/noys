@@ -35,7 +35,7 @@ test("system health page checks D1 tables, webhook and actual destination permis
 });
 
 test("health and queue APIs remain behind the shared admin session gate", () => {
-  const router = source.slice(source.indexOf("async fetch(request"), source.indexOf("async fetch(request") + 14000);
+  const router = source.slice(source.indexOf("async fetch(request"), source.indexOf("async fetch(request") + 18000);
   assert.ok(router.indexOf("const session = await currentSession(request, env)") < router.indexOf('path === "/admin/api/telegram/queue"'));
   assert.ok(router.indexOf("const session = await currentSession(request, env)") < router.indexOf('path === "/admin/api/health"'));
 });
@@ -53,7 +53,9 @@ test("manual publishing can explicitly resend an already-sent link without chang
   assert.ok(source.includes("id=\"telegram-force-resend-channel\" type=\"checkbox\""));
   assert.ok(source.includes("id=\"telegram-force-resend-group\" type=\"checkbox\""));
   
-  assert.ok(source.includes("force_resend_destinations:[...(document.getElementById('telegram-force-resend-channel').checked?['channel']:[]),...(document.getElementById('telegram-force-resend-group').checked?['group']:[])]"));
+  assert.ok(source.includes("destinations=[...(channel.checked?['channel']:[]),...(group.checked?['group']:[])]"));
+  assert.ok(source.includes("force_resend_destinations"));
+  assert.ok(source.includes("targetDestinations: Array.isArray(body.destinations)"));
 });
 
 test("analytics dashboard offers Persian YouTube-style chart modes with NOYS colors", () => {
