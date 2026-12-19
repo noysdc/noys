@@ -4,8 +4,8 @@ title: "کفاله؛ تاریخچه نظامی که کارگر مهاجر را �
 description: "کفاله از کجا آمد و چگونه کار می‌کند؟ ریشه‌های استعماری و نفتی نظام اسپانسری در خلیج فارس، سازوکار حقوقی و اداری آن، مصادیق سوءاستفاده، اصلاحات قطر و عربستان و شکاف میان قانون و اجرا."
 date: 2026-11-29
 slug: kafala-system-history
-img: magazine/kafala-system/cover.svg
-fig-caption: "نظام کفاله؛ پیوند میان اقامت، کار و اسپانسر"
+img: magazine/kafala-system/kafala-system-cover.webp
+fig-caption: "بازنمایی نمادین کارگر مهاجر در برابر ساختار اداری و اقتصادی کفاله."
 categories:
   - پرونده‌های ویژه
   - اقتصاد سایه
@@ -23,6 +23,11 @@ series_part: 3
 <figure>
   <img src="/assets/img/magazine/kafala-system/structure.svg" alt="ساختار نظام کفاله" loading="lazy">
   <figcaption>نمودار تحلیلی تهیه‌شده برای پرونده NOYS.</figcaption>
+</figure>
+
+<figure>
+  <img src="/assets/img/magazine/kafala-system/kafala-administrative-office.webp" alt="فضای اداری با پیشخوان‌ها و جداکننده‌های شیشه‌ای، نمادی از سازوکار اداری کفاله" loading="lazy">
+  <figcaption>بازنمایی نمادین فضای اداری مرتبط با نظام اسپانسری؛ نه تصویر یک اداره یا پرونده واقعی.</figcaption>
 </figure>
 
 # کفاله؛ وقتی اجازه‌ی زندگی و کار به یک نفر گره می‌خورد

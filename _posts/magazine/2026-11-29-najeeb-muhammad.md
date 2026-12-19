@@ -4,8 +4,8 @@ title: "نجیب محمد؛ مردی که از بیابان برگشت و داس
 description: "زندگی نجیب محمد از آراتوپوژای کرالا تا بیابان‌های عربستان و بازگشت؛ روایت خودش از ویزا، دو سال انزوا، فرار، بازداشت و سال‌های پس از آن، و مرز میان شهادت واقعی و رمان «روزهای بز»."
 date: 2026-11-29
 slug: najeeb-muhammad
-img: magazine/najeeb-muhammad/cover.svg
-fig-caption: "نجیب محمد و روایت مهاجرت کاری؛ میان زندگی واقعی و بازنمایی ادبی"
+img: magazine/najeeb-muhammad/najeeb-muhammad-cover.webp
+fig-caption: "بازسازی نمادین مسیر فرار و بازگشت؛ این تصویر، عکس واقعی نجیب محمد نیست."
 categories:
   - پرونده‌های ویژه
   - روایت‌های انسانی
@@ -24,6 +24,11 @@ series_part: 2
 <figure>
   <img src="/assets/img/magazine/najeeb-muhammad/timeline.svg" alt="خط زمانی زندگی نجیب محمد" loading="lazy">
   <figcaption>نمودار تحلیلی تهیه‌شده برای پرونده NOYS.</figcaption>
+</figure>
+
+<figure>
+  <img src="/assets/img/magazine/najeeb-muhammad/najeeb-desert-road.webp" alt="جاده‌ای خالی در دل بیابان، در بازنمایی نمادین مسیر مهاجرت و فرار نجیب محمد" loading="lazy">
+  <figcaption>بازنمایی نمادین مسیر بیابانی؛ تصویر مستند از سفر یا فرار نجیب محمد نیست.</figcaption>
 </figure>
 
 # نجیب محمد؛ مردی که به امید فروشندگی رفت و چوپان شد
