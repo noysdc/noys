@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 assert.ok(source.includes("async scheduled(controller, env, ctx)"));
-const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ publicationCalendarDashboard as buildPublicationCalendarDashboard \} from "\.\/calendar\.js";\s*/m, "const buildPublicationCalendarDashboard = () => new Response();\n").replace(/^import \{ PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE \} from "\.\/persian-date-picker\.js";\s*/m, "const PERSIAN_DATE_PICKER_SCRIPT = \"\"; const PERSIAN_DATE_PICKER_STYLE = \"\";\n").replace(/^import \{ handleBackupPoll, handleBackupStart, backupDashboard \} from "\.\/backup\.js";\s*/m, "const handleBackupPoll = async () => new Response(); const handleBackupStart = async () => new Response(); const backupDashboard = () => new Response();\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker; globalThis.__noysTestNextTelegramArticleSlot = nextTelegramArticleSlot; globalThis.__noysTestRunTelegramPublisher = runTelegramPublisher;\n";
+const moduleSource = source.replace(/^import \{ createSubstackAutoDraft, handleSubstackApi, substackDashboard \} from "\.\/substack\.js";\s*/m, "const createSubstackAutoDraft = async () => ({ skipped: \"test\" }); const handleSubstackApi = async () => new Response(); const substackDashboard = () => new Response();\n").replace(/^import \{ handleSocialApi, socialDashboard \} from "\.\/social\.js";\s*/m, "const handleSocialApi = async () => new Response(); const socialDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ discoverNewDistributionContent, handleDistributionApi, distributionDashboard \} from "\.\/distribution\.js";\s*/m, "const discoverNewDistributionContent = async () => ({ skipped: \"test\" }); const handleDistributionApi = async () => new Response(); const distributionDashboard = () => ({ content: \"\", script: \"\" });\n").replace(/^import \{ publicationCalendarDashboard as buildPublicationCalendarDashboard \} from "\.\/calendar\.js";\s*/m, "const buildPublicationCalendarDashboard = () => new Response();\n").replace(/^import \{ PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE \} from "\.\/persian-date-picker\.js";\s*/m, "const PERSIAN_DATE_PICKER_SCRIPT = \"\"; const PERSIAN_DATE_PICKER_STYLE = \"\";\n").replace(/^import \{ handleBackupPoll, handleBackupStart, backupDashboard \} from "\.\/backup\.js";\s*/m, "const handleBackupPoll = async () => new Response(); const handleBackupStart = async () => new Response(); const backupDashboard = () => new Response();\n").replace("export default {", "const worker = {") + "\nglobalThis.__noysTestWorker = worker; globalThis.__noysTestNextTelegramArticleSlot = nextTelegramArticleSlot; globalThis.__noysTestRunTelegramPublisher = runTelegramPublisher; globalThis.__noysTestTelegramPublicationText = telegramPublicationText;\n";
 await import("data:text/javascript;base64," + Buffer.from(moduleSource).toString("base64"));
 const worker = globalThis.__noysTestWorker;
 const nextTelegramArticleSlot = globalThis.__noysTestNextTelegramArticleSlot;
@@ -48,7 +48,23 @@ test("manual publishing can target one destination and explicitly resend it late
   }
 });
 
-test("calendar and Telegram queue expose direct per-article manual actions", () => {
+test("Telegram post title appears once in bold and is removed from the excerpt when duplicated", () => {
+  const format = globalThis.__noysTestTelegramPublicationText;
+  const item = {
+    kind: "article",
+    title: "عنوان مقاله",
+    excerpt: "عنوان مقاله\\nاین خلاصهٔ مقاله است.",
+    url: "https://noysdc.ir/example/"
+  };
+  const channel = format(item, "channel");
+  assert.equal((channel.match(/عنوان مقاله/g) || []).length, 1);
+  assert.match(channel, /<b>عنوان مقاله<\\/b>/);
+  assert.match(channel, /این خلاصهٔ مقاله است/);
+  assert.match(channel, /parse_mode/ === null ? /$^/ : /عنوان/);
+  const group = format(item, "group");
+  assert.equal((group.match(/عنوان مقاله/g) || []).length, 1);
+});
+\ntest("calendar and Telegram queue expose direct per-article manual actions", () => {
   const source = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
   assert.match(source, /function actionCell\(row,url,destination="both"/);
   assert.match(source, /ارسال خارج از نوبت/);
