@@ -2656,8 +2656,8 @@ function telegramHtmlEscape(value){
 function telegramPublicationText(item,type){
  const podcast=item.kind==="podcast",title=String(item.title||"مطلب تازه در نویز").trim(),rawExcerpt=String(item.excerpt||"").trim();
  // Article content can begin with its own H1, which duplicates the feed title.
- const excerpt=rawExcerpt.replace(/^\\s*/,"").startsWith(title)
-  ? rawExcerpt.slice(title.length).replace(/^\\s*(?:[|–—:：-]\\s*)?/,"").trim()
+ const excerpt=rawExcerpt.startsWith(title)
+  ? rawExcerpt.slice(title.length).replace(/^\s*(?:[|–—:：-]\s*)?/,"").trim()
   : rawExcerpt;
  const heading="<b>"+telegramHtmlEscape(title)+"</b>";
  const safeExcerpt=telegramHtmlEscape(excerpt);
