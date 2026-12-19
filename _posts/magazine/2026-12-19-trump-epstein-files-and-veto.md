@@ -5,7 +5,7 @@ description: "بررسی رابطهٔ اجتماعی دونالد ترامپ و 
 date: 2026-12-19
 permalink: /trump-epstein-files-and-veto/
 img: magazine/epstein-case/epstein-island-and-trump-dual-cover.webp
-fig-caption: "کاور پروندهٔ ارتباط دونالد ترامپ و جفری اپستین؛ برگرفته از تصویر eps (7) مجموعهٔ اولیه."
+fig-caption: "پروندهٔ ارتباط دونالد ترامپ و جفری اپستین"
 categories:
   - پرونده‌های ویژه
 tags:
