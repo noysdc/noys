@@ -1289,3 +1289,37 @@ html[data-theme="dark"] .noys-series-page .noys-series-scroll-control:hover {
     grid-auto-columns: 82vw !important;
   }
 }
+
+
+/* GRAY MODE — پرونده‌ها و کارت‌های محتوایی با سطح خاکستری ملایم */
+html[data-theme="gray"] .noys-series-card {
+  background: #d9dde3 !important;
+  border-color: #c6ccd5 !important;
+  color: #343941 !important;
+  box-shadow: 0 3px 14px rgba(40,47,58,.075);
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a {
+  background: #cfd4dc !important;
+  border-color: #bcc4ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-card-list.is-horizontal > li > a > img {
+  background: #c4cad3 !important;
+}
+html[data-theme="gray"] .noys-series-nav,
+html[data-theme="gray"] .noys-series-nav-btn,
+html[data-theme="gray"] .noys-series-box,
+html[data-theme="gray"] .noys-search-result {
+  background: #d9dde3 !important;
+  border-color: #c6ccd5 !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-scroll-control {
+  background: #cfd4dc !important;
+  border-color: #bcc4ce !important;
+  color: #343941 !important;
+}
+html[data-theme="gray"] .noys-series-scroll-control:hover {
+  background: #fff200 !important;
+  color: #111 !important;
+}
