@@ -4,8 +4,8 @@ title: "اپستین و ترامپ؛ رابطه‌ای قدیمی، اسنادی
 description: "بررسی رابطهٔ اجتماعی دونالد ترامپ و جفری اپستین، عکس‌ها و اسناد پرواز، مناقشه بر سر انتشار پرونده‌ها و مرز میان ارتباط مستند و اتهام اثبات‌نشده."
 date: 2026-12-19
 permalink: /trump-epstein-files-and-veto/
-img: magazine/epstein-case/jeffrey-epstein-donald-trump-social-photo.webp
-fig-caption: "دونالد ترامپ و جفری اپستین در یک رویداد اجتماعی؛ ثبت یک ارتباط اجتماعی به‌تنهایی اثبات‌کنندهٔ مشارکت در جرم نیست."
+img: magazine/epstein-case/epstein-island-and-trump-dual-cover.webp
+fig-caption: "کاور پروندهٔ ارتباط دونالد ترامپ و جفری اپستین؛ برگرفته از تصویر eps (7) مجموعهٔ اولیه."
 categories:
   - پرونده‌های ویژه
 tags:
