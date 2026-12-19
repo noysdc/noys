@@ -2663,8 +2663,8 @@ function telegramPublicationText(item,type){
  const safeExcerpt=telegramHtmlEscape(excerpt);
  const url=telegramHtmlEscape(item.url||"");
  const lines=type==="group"
-  ? [podcast?"🎧 اپیزود تازه در جمع نویز":"🧭 پرونده تازه برای گفت‌وگو","",heading,safeExcerpt,"",podcast?"شما کدام بخش این روایت را شنیدنی‌تر می‌دانید؟":"به نظرتان مهم‌ترین نکته یا پرسش این پرونده چیست؟","", "ادامه مطلب: "+url]
-  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",heading,safeExcerpt,"",podcast?"برای شنیدن روایت کامل: "+url:"برای خواندن متن کامل و جزئیات پرونده: "+url];
+  ? [podcast?"🎧 اپیزود تازه در جمع نویز":"🧭 پرونده تازه برای گفت‌وگو","",heading,"",safeExcerpt,"",podcast?"شما کدام بخش این روایت را شنیدنی‌تر می‌دانید؟":"به نظرتان مهم‌ترین نکته یا پرسش این پرونده چیست؟","", "ادامه مطلب: "+url]
+  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",heading,"",safeExcerpt,"",podcast?"برای شنیدن روایت کامل: "+url:"برای خواندن متن کامل و جزئیات پرونده: "+url];
  return lines.filter((line,index)=>line!==""||lines[index-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").slice(0,3900);
 }
 async function sendTelegramPoll(env, chatId, item) {

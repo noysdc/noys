@@ -59,9 +59,11 @@ test("Telegram post title appears once in bold and is removed from the excerpt w
   const channel = format(item, "channel");
   assert.equal((channel.match(/عنوان مقاله/g) || []).length, 1);
   assert.match(channel, /<b>عنوان مقاله<\/b>/);
+  assert.match(channel, /<b>عنوان مقاله<\/b>\n\nاین خلاصهٔ مقاله است/);
   assert.match(channel, /این خلاصهٔ مقاله است/);
   const group = format(item, "group");
   assert.equal((group.match(/عنوان مقاله/g) || []).length, 1);
+  assert.match(group, /<b>عنوان مقاله<\/b>\n\nاین خلاصهٔ مقاله است/);
 });
 
 test("calendar and Telegram queue expose direct per-article manual actions", () => {
