@@ -4,8 +4,8 @@ title: "روزهای بز؛ رمانی که رؤیای خلیج را به کاب
 description: "کتاب «روزهای بز» اثر بن‌یامین چگونه از شهادت یک کارگر مهاجر کرالایی ساخته شد؟ تفاوت شهادت، رمان و فیلم، جنجال اکران ۲۰۲۴ و پرسش‌هایی که این داستان درباره کفاله و کار مهاجر پیش می‌کشد."
 date: 2026-11-29
 slug: goat-days-book
-img: magazine/goat-days/cover.svg
-fig-caption: "روزهای بز؛ روایتی ادبی از مهاجرت، انزوا و کار اجباری"
+img: magazine/goat-days/goat-days-cover.webp
+fig-caption: "بازسازی نمادین فضای روایت «روزهای بز»؛ تصویر تولیدشده و نه عکس مستند نجیب محمد."
 categories:
   - پرونده‌های ویژه
   - کتاب و فرهنگ
@@ -24,6 +24,11 @@ series_part: 1
 <figure>
   <img src="/assets/img/magazine/goat-days/story-map.svg" alt="نمودار تکمیلی روزهای بز" loading="lazy">
   <figcaption>نمودار تحلیلی تهیه‌شده برای پرونده NOYS.</figcaption>
+</figure>
+
+<figure>
+  <img src="/assets/img/magazine/goat-days/goat-days-enclosure.webp" alt="محوطه سنگی محصور در چشم‌انداز بیابانی؛ بازنمایی نمادین فضای روایت روزهای بز" loading="lazy">
+  <figcaption>بازنمایی تصویری از فضای محصور نگهداری بزها؛ این تصویر عکس مستند محل یا نجیب محمد نیست.</figcaption>
 </figure>
 
 # روزهای بز؛ وقتی وعده کار به تبعید در بیابان رسید

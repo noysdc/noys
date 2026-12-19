@@ -4,8 +4,8 @@ title: "بازار ویزا؛ چگونه مهاجرت کاری به خلیج ف�
 description: "زنجیره‌ی فروش ویزا، آژانس‌های کاریابی، «ویزای آزاد»، جانشینی قرارداد و بدهی مهاجران از کرالا و جنوب آسیا تا خلیج فارس؛ و اینکه در مهاجرت کاری، قانونی و غیرقانونی چگونه به هم گره می‌خورند."
 date: 2026-11-29
 slug: gulf-visa-trade
-img: magazine/visa-trade/cover.svg
-fig-caption: "بازار ویزا؛ زنجیره‌ای از واسطه‌ها میان کارگر و کارفرما"
+img: magazine/visa-trade/gulf-visa-trade-cover.webp
+fig-caption: "بازسازی نمادین معامله‌گری و واسطه‌گری در بازار ویزای کار."
 categories:
   - پرونده‌های ویژه
   - اقتصاد سایه
@@ -24,6 +24,11 @@ series_part: 4
 <figure>
   <img src="/assets/img/magazine/visa-trade/chain.svg" alt="زنجیره‌ی واسطه‌ها در بازار ویزا" loading="lazy">
   <figcaption>نمودار تحلیلی تهیه‌شده برای پرونده NOYS.</figcaption>
+</figure>
+
+<figure>
+  <img src="/assets/img/magazine/visa-trade/gulf-visa-documents.webp" alt="مدارک و دفترهای اداری روی میز؛ بازنمایی نمادین اسناد بازار واسطه‌ای ویزا" loading="lazy">
+  <figcaption>بازنمایی نمادین اسناد و مدارک در زنجیره واسطه‌های ویزا؛ تصویر مربوط به پرونده واقعی مشخصی نیست.</figcaption>
 </figure>
 
 # بازار ویزا؛ کالایی که پیش از شروع کار خریده می‌شود
