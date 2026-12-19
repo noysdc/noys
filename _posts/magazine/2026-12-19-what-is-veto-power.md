@@ -4,7 +4,7 @@ title: "حق وتو چیست؟ پنج کشوری که می‌توانند جلو
 description: "حق وتو در شورای امنیت سازمان ملل چگونه کار می‌کند؟ از پنج عضو دائم و قواعد رأی‌گیری تا تفاوت رأی منفی و ممتنع، تاریخچه وتو و پیامدهای آن."
 date: 2026-12-19
 permalink: /veto-power/
-img: magazine/veto-power/f05276e1-49d6-47cd-b55e-ae1bd3557b5c.webp
+img: magazine/veto-power/un-security-council-veto-power-cover.webp
 fig-caption: نمایی نمادین از شورای امنیت سازمان ملل؛ نهادی که پنج عضو دائم آن از حق وتو برخوردارند.
 categories:
   - سیاست و روابط بین‌الملل
@@ -40,7 +40,7 @@ series_part: 4
 
 هر عضو شورا یک رأی دارد؛ اما ارزش عملی همه رأی‌ها در تصمیم‌های مهم یکسان نیست. تفاوت اصلی دقیقاً همین‌جاست: پنج عضو دائم، علاوه بر حق رأی، از امتیاز ویژه‌ای به نام حق وتو برخوردارند.
 
-![نمای مستقیم از صندلی‌ها و میز شورای امنیت سازمان ملل](/assets/img/magazine/veto-power/1280px-United_Nations_Headquarters_-_Security_Council_chamber,_straight-on_view.webp)
+![نمای مستقیم از صندلی‌ها و میز شورای امنیت سازمان ملل](/assets/img/magazine/veto-power/un-security-council-chamber-front-view.webp)
 
 *اتاق شورای امنیت سازمان ملل در مقر این سازمان در نیویورک. عکس: Jdforrester / Wikimedia Commons، مجوز CC BY 4.0.*
 
@@ -80,7 +80,7 @@ series_part: 4
 
 فرانسه پنجمین عضو دائم شورای امنیت است. حضور این کشور در جمع قدرت‌های دارای حق وتو، بازتاب جایگاه سیاسی و بین‌المللی آن در نظم پس از جنگ جهانی دوم است. فرانسه نیز در طول تاریخ شورا از این اختیار استفاده کرده، هرچند در برخی بحران‌ها موضعی متفاوت از دیگر اعضای دائم داشته است.
 
-![نمای زاویه‌دار از اتاق شورای امنیت سازمان ملل](/assets/img/magazine/veto-power/1280px-United_Nations_Headquarters_-_Security_Council_chamber,_angled_view_(cropped).webp)
+![نمای زاویه‌دار از اتاق شورای امنیت سازمان ملل](/assets/img/magazine/veto-power/un-security-council-chamber-angled-view.webp)
 
 *نمای دیگری از تالار شورای امنیت. عکس: Jdforrester / Wikimedia Commons، مجوز CC BY 4.0.*
 
@@ -151,7 +151,7 @@ series_part: 4
 
 برای مشاهده فهرست رسمی و داده‌های قابل دریافت، می‌توان به [پایگاه داده وتوهای شورای امنیت سازمان ملل از سال ۱۹۴۶](https://psdata.un.org/dataset/DPPA-SCVETOES) و [فهرست وتوهای کتابخانه داغ همرشولد](https://www.un.org/Depts/dhl/resguide/scact_veto_table_en.htm) مراجعه کرد. روش‌شناسی شمارش ۲۷۴ مورد و ۳۳۲ رأی نیز در [راهنمای مجموعه‌داده وتوها](https://magnuslundgren.org/unsc-vetoes/data/codebook) توضیح داده شده است.
 
-![نشست مجازی شورای امنیت سازمان ملل در دوران همه‌گیری کرونا](/assets/img/magazine/veto-power/1280px-Virtual_meeting_of_United_Nations_Security_Council.webp)
+![نشست مجازی شورای امنیت سازمان ملل در دوران همه‌گیری کرونا](/assets/img/magazine/veto-power/un-security-council-virtual-meeting-2020.webp)
 
 *جلسه مجازی شورای امنیت در سال ۲۰۲۰؛ حتی تغییر شکل برگزاری جلسات هم قواعد رأی‌گیری شورا را از میان نبرد. عکس: UN Photo / Wikimedia Commons.*
 
