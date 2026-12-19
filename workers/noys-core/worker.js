@@ -2696,7 +2696,7 @@ async function sendTelegramPublication(env,dest,item){
   throw telegramDeliveryError("sendMessage",fallback);
  }
  if(text.length>4096)throw new Error("متن معرفی از محدودیت یک پیام تلگرام بیشتر است.");
- const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
+ const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,parse_mode:"HTML",disable_web_page_preview:false});
  if(!message.ok)throw telegramDeliveryError("sendMessage",message);
  return {method:"sendMessage"};
 }
