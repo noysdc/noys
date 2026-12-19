@@ -2650,11 +2650,21 @@ function parseTelegramFeed(xml,options={}){
  }
  return parsed;
 }
+function telegramHtmlEscape(value){
+ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
 function telegramPublicationText(item,type){
- const podcast=item.kind==="podcast",title=item.title||"مطلب تازه در نویز",excerpt=String(item.excerpt||"").trim();
+ const podcast=item.kind==="podcast",title=String(item.title||"مطلب تازه در نویز").trim(),rawExcerpt=String(item.excerpt||"").trim();
+ // Article content can begin with its own H1, which duplicates the feed title.
+ const excerpt=rawExcerpt.startsWith(title)
+  ? rawExcerpt.slice(title.length).replace(/^\s*(?:[|–—:：-]\s*)?/,"").trim()
+  : rawExcerpt;
+ const heading="<b>"+telegramHtmlEscape(title)+"</b>";
+ const safeExcerpt=telegramHtmlEscape(excerpt);
+ const url=telegramHtmlEscape(item.url||"");
  const lines=type==="group"
-  ? [podcast?"🎧 اپیزود تازه در جمع نویز":"🧭 پرونده تازه برای گفت‌وگو","",title,excerpt,"",podcast?"شما کدام بخش این روایت را شنیدنی‌تر می‌دانید؟":"به نظرتان مهم‌ترین نکته یا پرسش این پرونده چیست؟","", "ادامه مطلب: "+item.url]
-  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",title,excerpt,"",podcast?"برای شنیدن روایت کامل: "+item.url:"برای خواندن متن کامل و جزئیات پرونده: "+item.url];
+  ? [podcast?"🎧 اپیزود تازه در جمع نویز":"🧭 پرونده تازه برای گفت‌وگو","",heading,safeExcerpt,"",podcast?"شما کدام بخش این روایت را شنیدنی‌تر می‌دانید؟":"به نظرتان مهم‌ترین نکته یا پرسش این پرونده چیست؟","", "ادامه مطلب: "+url]
+  : [podcast?"🎙 اپیزود تازه پادکست نویز":"📰 پرونده تازه در نویز","",heading,safeExcerpt,"",podcast?"برای شنیدن روایت کامل: "+url:"برای خواندن متن کامل و جزئیات پرونده: "+url];
  return lines.filter((line,index)=>line!==""||lines[index-1]!=="").join("\n").replace(/\n{3,}/g,"\n\n").slice(0,3900);
 }
 async function sendTelegramPoll(env, chatId, item) {
@@ -2677,16 +2687,16 @@ function telegramDeliveryError(method, outcome) {
 async function sendTelegramPublication(env,dest,item){
  const text=telegramPublicationText(item,dest.type);
  if(item.image&&text.length<=1024){
-  const photo=await telegramApiRequest(env,"sendPhoto",{chat_id:dest.id,photo:item.image,caption:text});
+  const photo=await telegramApiRequest(env,"sendPhoto",{chat_id:dest.id,photo:item.image,caption:text,parse_mode:"HTML"});
   if(photo.ok)return {method:"sendPhoto"};
   // A timeout, server error or rate limit must not trigger a second send.
   if(photo.uncertain || photo.error_code===429)throw telegramDeliveryError("sendPhoto",photo);
-  const fallback=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
+  const fallback=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,parse_mode:"HTML",disable_web_page_preview:false});
   if(fallback.ok)return {method:"sendMessage",photo_fallback:true};
   throw telegramDeliveryError("sendMessage",fallback);
  }
  if(text.length>4096)throw new Error("متن معرفی از محدودیت یک پیام تلگرام بیشتر است.");
- const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,disable_web_page_preview:false});
+ const message=await telegramApiRequest(env,"sendMessage",{chat_id:dest.id,text,parse_mode:"HTML",disable_web_page_preview:false});
  if(!message.ok)throw telegramDeliveryError("sendMessage",message);
  return {method:"sendMessage"};
 }
