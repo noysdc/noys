@@ -3,7 +3,7 @@
   عضویت از روی series: توی فرانت‌متر پست (و مشخصات صفحه‌ی پرونده) تشخیص داده میشه.
 {% endcomment %}
 {% include series-find.html %}
-{% if noys_series != "" %}
+{% if noys_series %}
 <div class="noys-series-box">
   <span class="noys-series-label"><i class="fa fa-bookmark" aria-hidden="true"></i> پرونده</span>
   <a class="noys-series-link" href="{{ noys_series.url | relative_url }}">{{ noys_series.title }}</a>
