@@ -1,0 +1,24 @@
+---
+layout: null
+permalink: /series-manager-index.json
+---
+{
+  "articles": [
+    {% assign noys_series_index_first = true %}
+    {% for p in site.posts %}
+      {% if p.path contains "_posts/magazine/" %}
+        {% unless noys_series_index_first %},{% endunless %}
+        {
+          "path": {{ p.path | jsonify }},
+          "title": {{ p.title | jsonify }},
+          "date": {{ p.date | date: "%Y-%m-%d" | jsonify }},
+          "url": {{ p.url | jsonify }},
+          "img": {{ p.img | default: "" | jsonify }},
+          "series": {{ p.series | default: "" | jsonify }},
+          "series_part": {{ p.series_part | default: 0 | plus: 0 }}
+        }
+        {% assign noys_series_index_first = false %}
+      {% endif %}
+    {% endfor %}
+  ]
+}
