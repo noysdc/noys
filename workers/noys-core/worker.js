@@ -4,7 +4,14 @@ import { discoverNewDistributionContent, handleDistributionApi, distributionDash
 import { publicationCalendarDashboard as buildPublicationCalendarDashboard } from "./calendar.js";
 import { PERSIAN_DATE_PICKER_SCRIPT, PERSIAN_DATE_PICKER_STYLE } from "./persian-date-picker.js";
 import { handleBackupPoll, handleBackupStart, backupDashboard } from "./backup.js";
-import { handleSeriesApi, seriesDashboard } from "./series-manager.js";
+async function handleSeriesApi(request, env, path) {
+  const manager = await import("./series-manager.js");
+  return manager.handleSeriesApi(request, env, path);
+}
+async function seriesDashboard(sectionPage) {
+  const manager = await import("./series-manager.js");
+  return manager.seriesDashboard(sectionPage);
+}
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
 const IP_LIMIT = 5;
