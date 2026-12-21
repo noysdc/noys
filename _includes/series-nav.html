@@ -2,7 +2,7 @@
   NOYS - ناوبری «قسمت قبلی / قسمت بعدی» پایین پست‌های هر سری
 {% endcomment %}
 {% include series-find.html %}
-{% if noys_series %}
+{% if page.series and noys_series %}
 <nav class="noys-series-nav" aria-label="ناوبری سری">
   <div class="noys-series-nav-head">
     پرونده: <a href="{{ noys_series.url | relative_url }}">{{ noys_series.title }}</a>
