@@ -20,5 +20,23 @@ permalink: /series-manager-index.json
         {% assign noys_series_index_first = false %}
       {% endif %}
     {% endfor %}
+  ],
+  "series": [
+    {% assign noys_series_pages = site.pages | where_exp: "item", "item.series_id" %}
+    {% assign noys_series_page_first = true %}
+    {% for p in noys_series_pages %}
+      {% unless noys_series_page_first %},{% endunless %}
+      {
+        "id": {{ p.series_id | jsonify }},
+        "path": {{ p.path | jsonify }},
+        "title": {{ p.title | jsonify }},
+        "description": {{ p.description | default: "" | jsonify }},
+        "type": {{ p.series_type | default: "" | jsonify }},
+        "order": {{ p.series_order | default: 0 | plus: 0 }},
+        "permalink": {{ p.url | jsonify }},
+        "img": {{ p.img | default: "" | jsonify }}
+      }
+      {% assign noys_series_page_first = false %}
+    {% endfor %}
   ]
 }
