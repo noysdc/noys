@@ -257,11 +257,11 @@ test("Telegram rate limits preserve retry_after instead of attempting a second p
   );
   assert.equal(calls, 1);
 });
-test("scheduled D1 automations run in separate five-minute Cron invocations", () => {
+test("scheduled D1 automations use the configured 15-minute, six-hour and daily Cron invocations", () => {
   const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  for (const cron of ["*/5 * * * *", "1-59/5 * * * *", "2-59/5 * * * *"]) assert.ok(config.includes(cron));
-  assert.ok(worker.includes('cron === "1-59/5 * * * *"'));
-  assert.ok(worker.includes('cron === "2-59/5 * * * *"'));
+  for (const cron of ["*/15 * * * *", "0 0 * * *", "0 */6 * * *"]) assert.ok(config.includes(cron));
+  assert.ok(worker.includes('cron === "0 0 * * *"'));
+  assert.ok(worker.includes('cron === "0 */6 * * *"'));
   assert.ok(worker.includes('runTelegramPublisher(env)'));
   assert.ok(worker.includes('createSubstackAutoDraft(env)'));
   assert.ok(worker.includes('discoverNewDistributionContent(env)'));
