@@ -7,7 +7,6 @@ Allow: /
 # مسیرهای داخلی Cloudflare (لینک email-protection در Search Console خطای 404 می‌داد)
 Disallow: /cdn-cgi/
 
-# فایل‌های کتاب (pdf/epub) صفحه نیستند و نباید ایندکس شوند
-Disallow: /assets/pdf/
+# فایل‌های قدیمی کتاب حذف شده‌اند؛ مسیرهای حذف‌شده باید برای مشاهده پاسخ 404 توسط موتورهای جست‌وجو قابل خزش باشند.
 
 Sitemap: {{ site.url }}{{ site.baseurl }}/sitemap.xml
