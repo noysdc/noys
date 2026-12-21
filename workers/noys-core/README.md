@@ -13,13 +13,14 @@ Cloudflare Worker for NOYS privacy-minimized analytics and the private administr
   - `TELEGRAM_CHAT_ID`: private destination chat ID for comment and contact notifications
   - `COMMENTS_ACTION_SECRET`: independent random secret used to sign time-limited Telegram moderation and contact-request action buttons/links
   - `TELEGRAM_WEBHOOK_SECRET`: independent secret sent by Telegram in the webhook request header
+  - `GITHUB_TOKEN`: (required for the admin dossier/series manager to create, edit, reorder, and delete series) fine-grained GitHub token restricted to `noysdc/noys` with Contents: Read and write; stored only as a Cloudflare Worker Secret
   - `GEMINI_API_KEY`: (required for AI social drafts) Google Gemini API key, stored only as a Cloudflare Worker Secret
   - `TELEGRAM_ADMIN_USER_ID`: (recommended) Telegram numeric user ID allowed to issue admin commands; chat ID is also checked
   - `TELEGRAM_CHANNEL_ID`, `TELEGRAM_GROUP_ID`: (plain Worker variables, not secrets) destination IDs for automatic announcements
   - `TELEGRAM_AUTO_PUBLISH`: (plain Worker variable, not a secret) set to `true` only after migration 0008 and destination permissions are ready
   - `GEMINI_MODEL`: (optional plain Worker variable) model name for social draft generation; defaults to `gemini-2.5-flash`
 
-Never put secret values in GitHub, source files, chat, or plaintext Worker variables.
+Never put secret values in GitHub, source files, chat, or plaintext Worker variables. For `GITHUB_TOKEN`, add it under Cloudflare Worker → Settings → Variables and Secrets → Add → Secret, using the exact name `GITHUB_TOKEN`; never paste the token into the repository or admin page.
 
 ## Database migrations
 Apply migrations in order, only to the dedicated NOYS D1 database:
