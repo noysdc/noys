@@ -103,6 +103,8 @@ layout: main
 
   </article>
 
+  <div class="noys-editorial-anchor" data-position="{{ visibleCounter }}" aria-hidden="true"></div>
+
   {% if visibleCounter == 4 %}
     {% include home-hero.html %}
   {% endif %}
@@ -116,6 +118,8 @@ layout: main
 
 </div>
 
+
+<script src="{{ '/assets/js/noys-editorial-boxes.js' | relative_url }}?v=20261227-01" defer></script>
 
 {% include pagination.html %}
 

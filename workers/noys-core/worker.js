@@ -1,4 +1,5 @@
 import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
+import { editorialBoxesDashboard, handleEditorialBoxesApi, publicEditorialBoxes } from "./editorial-boxes.js";
 import { handleSocialApi, socialDashboard } from "./social.js";
 import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "./distribution.js";
 import { publicationCalendarDashboard as buildPublicationCalendarDashboard } from "./calendar.js";
@@ -998,7 +999,7 @@ function adsDashboardWithAnalytics() {
 }
 
 
-const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/series/\"><span class=\"ico\">▤</span><span>پرونده‌ها</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف انتشار</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/backup/\"><span class=\"ico\">⇩</span><span>بکاپ دیتابیس</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span><span class=\"nav-badge\" data-notification=\"requests\" hidden></span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a><a href=\"/admin/chat/\"><span class=\"ico\">☏</span><span>چت فوری</span><span class=\"nav-badge\" data-notification=\"chat\" hidden></span></a></nav>";
+const ADMIN_NAV = "<nav class=\"nav\"><span class=\"nav-title\">مدیریت</span><a href=\"/admin/\"><span class=\"ico\">▦</span><span>نمای کلی</span></a><a href=\"/admin/ads/\"><span class=\"ico\">▣</span><span>تبلیغات</span></a><a href=\"/admin/content/\"><span class=\"ico\">◉</span><span>محتوا</span></a><a href=\"/admin/editorial-boxes/\"><span class=\"ico\">✦</span><span>پرسش‌ها و کوتاه‌نوشت‌ها</span></a><a href=\"/admin/series/\"><span class=\"ico\">▤</span><span>پرونده‌ها</span></a><a href=\"/admin/podcast/\"><span class=\"ico\">♫</span><span>پادکست</span></a><a href=\"/admin/sources/\"><span class=\"ico\">↗</span><span>منابع ورودی</span></a><a href=\"/admin/comments/\"><span class=\"ico\">✎</span><span>دیدگاه‌ها</span></a><a href=\"/admin/publishing/\"><span class=\"ico\">➤</span><span>انتشار تلگرام</span></a><a href=\"/admin/calendar/\"><span class=\"ico\">▦</span><span>تقویم انتشار</span></a><a href=\"/admin/queue/\"><span class=\"ico\">☷</span><span>صف انتشار</span></a><a href=\"/admin/substack/\"><span class=\"ico\">✎</span><span>Substack</span></a><a href=\"/admin/health/\"><span class=\"ico\">♥</span><span>سلامت سرویس‌ها</span></a><a href=\"/admin/backup/\"><span class=\"ico\">⇩</span><span>بکاپ دیتابیس</span></a><a href=\"/admin/requests/\"><span class=\"ico\">✉</span><span>صندوق درخواست‌ها</span><span class=\"nav-badge\" data-notification=\"requests\" hidden></span></a><a href=\"/admin/social/\"><span class=\"ico\">◎</span><span>شبکه‌های اجتماعی</span></a><a href=\"/admin/chat/\"><span class=\"ico\">☏</span><span>چت فوری</span><span class=\"nav-badge\" data-notification=\"chat\" hidden></span></a></nav>";
 
 function adminNotificationScript() {
   return `<style>.nav a{position:relative}.nav-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-inline-start:auto;border:1px solid rgba(255,242,0,.42);border-radius:999px;background:rgba(255,242,0,.13);color:#fff200;font:700 10px/1 Vazirmatn,'Tahoma',sans-serif;font-variant-numeric:tabular-nums}</style><script>(()=>{const links={chat:document.querySelector('[data-notification="chat"]'),requests:document.querySelector('[data-notification="requests"]')};let busy=false;function paint(key,count){const el=links[key];if(!el)return;const n=Math.max(0,Number(count)||0);el.hidden=!n;el.textContent=n>99?'۹۹+':new Intl.NumberFormat('fa-IR').format(n);el.setAttribute('aria-label',n+' مورد خوانده‌نشده')}async function refresh(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/admin/api/notifications',{credentials:'same-origin',cache:'no-store'});if(r.status===401)return;if(!r.ok)throw Error('notifications unavailable');const d=await r.json();paint('chat',d.chat_unread);paint('requests',d.requests_unread)}catch(_){}finally{busy=false}}async function mark(section){try{await fetch('/admin/api/notifications/read',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({section}),cache:'no-store'});refresh()}catch(_){}}const path=location.pathname.endsWith('/')?location.pathname.slice(0,-1):location.pathname;if(path==='/admin/chat')mark('chat');refresh();setInterval(refresh,12000);document.addEventListener('visibilitychange',refresh);})();</script>`;
@@ -3094,6 +3095,7 @@ export default {
     if (path === "/api/v1/analytics/page-view") return analyticsPageView(request, env);
     if (path === "/api/v1/analytics/event") return analyticsEvent(request, env);
     if(path==="/api/v1/ads/placement"&&request.method==="GET")return publicAdPlacement(url,env);
+    if (path === "/api/v1/editorial-boxes" && request.method === "GET") return publicEditorialBoxes(request, env);
     if(path.startsWith("/api/v1/ads/assets/")&&request.method==="GET")return publicAdAsset(env,decodeURIComponent(path.slice("/api/v1/ads/assets/".length)));
     if (path === "/api/v1/internal/ads/monthly" && request.method === "GET") {
       if (!env.ADS_REPORT_SECRET) return json({ error: "Advertising report integration is not configured." }, 503);
@@ -3246,6 +3248,7 @@ export default {
         return json({ error: "خواندن تاریخچه ارسال دستی ناموفق بود: " + String(error?.message || error).slice(0, 180) }, 503, { "cache-control": "no-store" });
       }
     }
+    if (path.startsWith("/admin/api/editorial-boxes")) return handleEditorialBoxesApi(request, env, path);
     if(path.startsWith("/admin/api/ads/"))return adminAdsApi(request,env,path);
     if (path === "/admin/api/analytics/export" && request.method === "GET") return analyticsCsvExport(request, env, "overview");
     if (path === "/admin/api/analytics/ads-export" && request.method === "GET") return analyticsCsvExport(request, env, "ads");
@@ -3279,6 +3282,7 @@ export default {
     if (path === "/admin" || path === "/admin/") return html(dashboardWithAnalytics());
     if (path === "/admin/ads" || path === "/admin/ads/") return html(adsDashboardWithAnalytics());
     if (path === "/admin/content" || path === "/admin/content/") return contentDashboard();
+    if (path === "/admin/editorial-boxes" || path === "/admin/editorial-boxes/") return editorialBoxesDashboard(adminSectionPage);
     if (path === "/admin/series" || path === "/admin/series/") return seriesDashboard(adminSectionPage);
     if (path === "/admin/podcast" || path === "/admin/podcast/") return podcastDashboard();
     if (path === "/admin/sources" || path === "/admin/sources/") return sourcesDashboard();
