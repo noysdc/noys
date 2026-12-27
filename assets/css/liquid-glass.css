@@ -1380,3 +1380,119 @@ html[data-theme="gray"] .noys-fp-list-title,
 html[data-theme="gray"] .noys-fp-ep-date {
   color: #e0e4e9 !important;
 }
+
+
+/* =========================================================
+   ۱۰) باکس‌های تحریریه: پرسش داستانی و کوتاه‌نوشت
+   هماهنگ با کارت مطالب؛ بدون تغییر در باکس‌های تبلیغات
+   ========================================================= */
+html .noys-editorial-card,
+html[data-theme] .noys-editorial-card {
+  min-width: 0;
+  border: 1px solid var(--lg-edge) !important;
+  border-radius: 26px !important;
+  background: var(--lg-shine), var(--lg-fill) !important;
+  box-shadow: var(--lg-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  overflow: hidden;
+}
+
+html .noys-editorial-card::before,
+html[data-theme] .noys-editorial-card::before {
+  opacity: .8;
+}
+
+html .noys-editorial-card .noys-editorial-kicker,
+html[data-theme] .noys-editorial-card .noys-editorial-kicker {
+  border-color: var(--lg-edge-soft);
+  background: var(--lg-fill-strong);
+  color: var(--lg-text);
+}
+
+html .noys-editorial-card .noys-editorial-link,
+html[data-theme] .noys-editorial-card .noys-editorial-link {
+  min-width: 0;
+  max-width: 100%;
+  border-color: var(--lg-edge-soft);
+  background: var(--lg-fill-strong);
+  color: var(--lg-text) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html .noys-editorial-card:hover,
+  html[data-theme] .noys-editorial-card:hover {
+    box-shadow: var(--lg-shadow-hover) !important;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  html .noys-editorial-card,
+  html[data-theme] .noys-editorial-card {
+    padding: 25px 20px 17px;
+    border-radius: 24px !important;
+  }
+
+  .noys-editorial-title {
+    font-size: 18px;
+    line-height: 1.8;
+  }
+
+  .noys-editorial-body {
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .noys-editorial-card--note {
+    padding: 21px 20px 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  html .noys-editorial-card,
+  html[data-theme] .noys-editorial-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 22px 14px 15px;
+    border-radius: 20px !important;
+  }
+
+  .noys-editorial-card--note {
+    padding: 18px 14px 15px;
+  }
+
+  .noys-editorial-title,
+  .noys-editorial-card--note .noys-editorial-title {
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .noys-editorial-body,
+  .noys-editorial-card--note .noys-editorial-body {
+    font-size: 13px;
+    line-height: 1.95;
+    overflow-wrap: anywhere;
+  }
+
+  .noys-editorial-links {
+    gap: 8px;
+  }
+
+  .noys-editorial-link {
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html .noys-editorial-card,
+  html[data-theme] .noys-editorial-card {
+    background: var(--lg-fill-strong) !important;
+  }
+}
