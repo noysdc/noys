@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS editorial_boxes (
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   placement TEXT NOT NULL DEFAULT 'homepage_feed' CHECK (placement IN ('homepage_feed')),
-  position_after INTEGER NOT NULL CHECK (position_after BETWEEN 1 AND 20),
+  position_after INTEGER NOT NULL CHECK (position_after BETWEEN 1 AND 12),
   sort_order INTEGER NOT NULL DEFAULT 0,
   enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
   links_json TEXT NOT NULL DEFAULT '[]',
