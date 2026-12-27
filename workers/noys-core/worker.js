@@ -1,5 +1,4 @@
 import { createSubstackAutoDraft, handleSubstackApi, substackDashboard } from "./substack.js";
-import { editorialBoxesDashboard, handleEditorialBoxesApi, publicEditorialBoxes } from "./editorial-boxes.js";
 import { handleSocialApi, socialDashboard } from "./social.js";
 import { discoverNewDistributionContent, handleDistributionApi, distributionDashboard } from "./distribution.js";
 import { publicationCalendarDashboard as buildPublicationCalendarDashboard } from "./calendar.js";
@@ -12,6 +11,18 @@ async function handleSeriesApi(request, env, path) {
 async function seriesDashboard(sectionPage) {
   const manager = await import("./series-manager.js");
   return manager.seriesDashboard(sectionPage);
+}
+async function handleEditorialBoxesApi(request, env, path) {
+  const manager = await import("./editorial-boxes.js");
+  return manager.handleEditorialBoxesApi(request, env, path);
+}
+async function editorialBoxesDashboard(sectionPage) {
+  const manager = await import("./editorial-boxes.js");
+  return manager.editorialBoxesDashboard(sectionPage);
+}
+async function publicEditorialBoxes(request, env) {
+  const manager = await import("./editorial-boxes.js");
+  return manager.publicEditorialBoxes(request, env);
 }
 const SESSION_TTL = 12 * 60 * 60;
 const LOGIN_WINDOW = 15 * 60;
