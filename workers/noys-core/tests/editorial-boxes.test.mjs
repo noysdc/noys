@@ -22,6 +22,8 @@ const row = {
   title: "چرا این اتفاق افتاد؟",
   body: "روایت پشت ماجرا را بخوانید.",
   placement: "homepage_feed",
+  page_scope: "homepage",
+  page_number: 1,
   position_after: 2,
   sort_order: 0,
   enabled: 1,
@@ -39,6 +41,8 @@ test("public endpoint returns only enabled editorial boxes with NOYS CORS", asyn
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), "https://noysdc.ir");
   assert.equal(data.boxes[0].position_after, 2);
+  assert.equal(data.boxes[0].page_scope, "homepage");
+  assert.equal(data.boxes[0].page_number, 1);
   assert.equal(data.boxes[0].links[0].url, "/story/");
   assert.match(DB.calls[0].sql, /WHERE enabled=1 AND placement='homepage_feed'/);
 });
@@ -66,6 +70,7 @@ test("admin API saves valid internal links and rejects invalid positions", async
     headers: { origin: "https://worker.example", "content-type": "application/json" },
     body: JSON.stringify({
       type: "question", title: "پرسش مستند", body: "توضیح کوتاه",
+      page_scope: "specific", page_number: 3,
       position_after: 4, sort_order: 1, enabled: true,
       links: [{ title: "خواندن پرونده", url: "https://noysdc.ir/story/" }]
     })
@@ -75,8 +80,10 @@ test("admin API saves valid internal links and rejects invalid positions", async
   assert.equal(response.status, 200);
   assert.ok(data.id);
   assert.match(DB.calls[0].sql, /INSERT INTO editorial_boxes/);
-  assert.equal(DB.calls[0].values[5], 4);
-  assert.equal(JSON.parse(DB.calls[0].values[8])[0].url, "/story/");
+  assert.equal(DB.calls[0].values[5], "specific");
+  assert.equal(DB.calls[0].values[6], 3);
+  assert.equal(DB.calls[0].values[7], 4);
+  assert.equal(JSON.parse(DB.calls[0].values[10])[0].url, "/story/");
 
   const invalid = new Request(base, {
     method: "POST",
@@ -97,11 +104,14 @@ test("admin API saves valid internal links and rejects invalid positions", async
   assert.equal(DB.calls.length, 2);
 });
 
-test("admin dashboard exposes type, article picker, and exact homepage placement controls", () => {
+test("admin dashboard exposes page scope and page-specific targeting controls", () => {
   const page = editorialBoxesDashboard((title, subtitle, content, script) => ({ title, subtitle, content, script }));
   assert.match(page.content, /پرسش داستانی/);
   assert.match(page.content, /کوتاه‌نوشت/);
   assert.match(page.content, /eb-position/);
   assert.match(page.content, /eb-search/);
-  assert.match(page.script, /صفحه اصلی/);
+  assert.match(page.content, /تمام صفحات مجله/);
+  assert.match(page.content, /eb-scope/);
+  assert.match(page.content, /eb-page-number/);
+  assert.match(page.script, /page_scope/);
 });
