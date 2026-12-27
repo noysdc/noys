@@ -69,8 +69,14 @@ VALUES
 ('b2000000000000000000000000000004','short_note','منطقهٔ سرخ؛ جنگ را از زاویهٔ زندگی روزمره ببینیم','خاطرات یک خبرنگار از بغداد، تصویر جنگ را از سطح تصمیم‌های سیاسی به تجربهٔ زیستن در شهری ناامن می‌آورد.','homepage_feed',6,0,1,'[{"title":"منطقهٔ سرخ؛ پنج سال خونین در بغداد","url":"/red-zone-five-bloody-years-baghdad/"}]',unixepoch(),unixepoch(),'specific',2),
 ('b2000000000000000000000000000005','question','گورکاها چرا هزاران کیلومتر دور از خانه می‌جنگند؟','پشت تصویر سربازان افسانه‌ای، تاریخ استخدام، خدمت در ارتش بریتانیا و حضور نیروهای نپالی در جنگ‌های معاصر قرار دارد.','homepage_feed',8,0,1,'[{"title":"گورکاها در خاورمیانه؛ سربازانی که در سکوت می‌جنگند","url":"/gurkhas-in-iraq-and-afghanistan/"}]',unixepoch(),unixepoch(),'specific',2),
 ('b2000000000000000000000000000006','short_note','پیمان بغداد و خاطرات برمر؛ دو زاویه از عراق پس از جنگ','یکی تاریخ اتحادهای منطقه‌ای را مرور می‌کند و دیگری تجربهٔ ادارهٔ عراق پس از صدام را؛ دو روایت متفاوت از سیاست و مداخله.','homepage_feed',9,0,1,'[{"title":"پیمان بغداد؛ اتحادی که هرگز به پیمانی واقعی بدل نشد","url":"/baghdad-pact-yesilbursa/"},{"title":"سال من در عراق؛ روایت پل برمر","url":"/bremer-my-year-in-iraq-full/"}]',unixepoch(),unixepoch(),'specific',2),
-('b2000000000000000000000000000007','question','فلوجه چگونه به نماد یک نبرد شهری تبدیل شد؟','برای فهم شهرت فلوجه باید به تاریخ شهر، روایت‌های دو سوی جنگ و تجربهٔ غیرنظامیان در نبردهای شهری نگاه کرد.','homepage_feed',11,0,1,'[{"title":"بدون افتخار حقیقی؛ روایتی از قلب نبرد فلوجه","url":"/no-true-glory-fallujah/"}]',unixepoch(),unixepoch(),'specific',2),
+('b2000000000000000000000000000007','question','فلوجه چگونه به نماد یک نبرد شهری تبدیل شد؟','برای فهم شهرت فلوجه باید به تاریخ شهر، روایت‌های دو سوی جنگ و تجربهٔ غیرنظامیان در نبردهای شهری نگاه کرد.','homepage_feed',9,0,1,'[{"title":"بدون افتخار حقیقی؛ روایتی از قلب نبرد فلوجه","url":"/no-true-glory-fallujah/"}]',unixepoch(),unixepoch(),'specific',2),
 ('b2000000000000000000000000000008','short_note','گنجینه‌های داعش؛ از پنهان‌کردن دارایی تا ردگیری آن‌ها','پول و دارایی یک گروه مسلح با سقوط قلمرو آن ناپدید نمی‌شود؛ ردگیری شبکهٔ مالی، بخش دیگری از داستان است.','homepage_feed',11,0,1,'[{"title":"گنجینه مدفون داعش؛ چه کسی دارایی‌های پنهان را پیدا می‌کند؟","url":"/isis-buried-treasure/"}]',unixepoch(),unixepoch(),'specific',2);
+
+-- Page 2 also includes the Jody Harris article; give it its own question box.
+INSERT OR IGNORE INTO editorial_boxes
+(id,box_type,title,body,placement,position_after,sort_order,enabled,links_json,created_at,updated_at,page_scope,page_number)
+VALUES
+('b2000000000000000000000000000009','question','جودی هریس چطور از جعل هویت برای فریب دیگران استفاده می‌کرد؟','در این پرونده، جا زدن خود به‌عنوان افرادی با موقعیت معتبر راهی برای جلب اعتماد و دسترسی به دیگران بود.','homepage_feed',10,0,1,'[{"title":"جودی هریس؛ کلاه‌برداری با هویت‌های جعلی","url":"/jody-harris-conwoman/"}]',unixepoch(),unixepoch(),'specific',2);
 
 -- Page 3: Libya, Syria, illicit economies, Mexican cartels, and the ADE 651 investigation.
 INSERT OR IGNORE INTO editorial_boxes
