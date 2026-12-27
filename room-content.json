@@ -38,7 +38,7 @@ permalink: /room-content.json
     {% for cat in site.categories %}
       {% unless cat[0] == "podcast" or cat[0] == "magazine" %}
         {% unless first %},{% endunless %}
-        {"title":{{ cat[0] | jsonify }},"url":{{ "/categories/" | append: "#" | append: cat[0] | slugify | jsonify }}}
+        {"title":{{ cat[0] | jsonify }},"url":{{ cat[0] | slugify | prepend: "/categories/#" | jsonify }}}
         {% assign first = false %}
       {% endunless %}
     {% endfor %}
