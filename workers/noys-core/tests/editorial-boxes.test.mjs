@@ -86,6 +86,15 @@ test("admin API saves valid internal links and rejects invalid positions", async
   const rejected = await handleEditorialBoxesApi(invalid, { DB }, "/admin/api/editorial-boxes/save");
   assert.equal(rejected.status, 400);
   assert.equal(DB.calls.length, 1);
+
+  const note = new Request(base, {
+    method: "POST",
+    headers: { origin: "https://worker.example", "content-type": "application/json" },
+    body: JSON.stringify({ type: "short_note", title: "", body: "یک پاراگراف کوتاه.", position_after: 3, links: [] })
+  });
+  const noteResponse = await handleEditorialBoxesApi(note, { DB }, "/admin/api/editorial-boxes/save");
+  assert.equal(noteResponse.status, 200);
+  assert.equal(DB.calls.length, 2);
 });
 
 test("admin dashboard exposes type, article picker, and exact homepage placement controls", () => {
