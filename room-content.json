@@ -1,0 +1,46 @@
+---
+layout: null
+permalink: /room-content.json
+---
+{
+  "updated_at": {{ site.time | date_to_xmlschema | jsonify }},
+  "articles": [
+    {% assign first = true %}
+    {% for p in site.posts %}
+      {% if p.path contains "_posts/magazine/" %}
+        {% unless first %},{% endunless %}
+        {"title":{{ p.title | jsonify }},"url":{{ p.url | jsonify }},"description":{{ p.description | default: "" | jsonify }},"img":{{ p.img | default: "" | jsonify }},"date":{{ p.date | date: "%Y-%m-%d" | jsonify }},"category":{{ p.categories.first | default: "" | jsonify }}}
+        {% assign first = false %}
+      {% endif %}
+    {% endfor %}
+  ],
+  "episodes": [
+    {% assign first = true %}
+    {% for p in site.posts %}
+      {% if p.path contains "_posts/podcast/" %}
+        {% unless first %},{% endunless %}
+        {"title":{{ p.title | strip | jsonify }},"url":{{ p.url | jsonify }},"description":{{ p.description | default: "" | jsonify }},"img":{{ p.img | default: "" | jsonify }},"date":{{ p.date | date: "%Y-%m-%d" | jsonify }}}
+        {% assign first = false %}
+      {% endif %}
+    {% endfor %}
+  ],
+  "series": [
+    {% assign pages = site.pages | where_exp: "item", "item.series_id" %}
+    {% assign first = true %}
+    {% for p in pages %}
+      {% unless first %},{% endunless %}
+      {"title":{{ p.title | jsonify }},"url":{{ p.url | jsonify }},"description":{{ p.description | default: "" | jsonify }},"img":{{ p.img | default: "" | jsonify }}}
+      {% assign first = false %}
+    {% endfor %}
+  ],
+  "categories": [
+    {% assign first = true %}
+    {% for cat in site.categories %}
+      {% unless cat[0] == "podcast" or cat[0] == "magazine" %}
+        {% unless first %},{% endunless %}
+        {"title":{{ cat[0] | jsonify }},"url":{{ cat[0] | slugify | prepend: "/categories/#" | jsonify }}}
+        {% assign first = false %}
+      {% endunless %}
+    {% endfor %}
+  ]
+}
