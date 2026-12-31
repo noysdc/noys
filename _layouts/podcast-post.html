@@ -80,7 +80,7 @@ layout: main
   "name": {{ page.title | jsonify }},
   "datePublished": "{{ page.date | date: '%Y-%m-%d' }}",
   "url": "{{ page.url | prepend: site.baseurl | prepend: site.url }}",
-  "image": "{{ site.url }}{{ site.baseurl }}/assets/img/{{ page.img | uri_escape }}",
+  "image": {{ noys_page_cover | absolute_url | jsonify }},
   "description": {{ meta-desc | jsonify }},
   "inLanguage": "fa",
   "partOfSeries": { "@id": "{{ site.url }}/podcast/#series" },
