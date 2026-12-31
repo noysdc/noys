@@ -171,3 +171,111 @@ layout: main
   }
 
 </style>
+
+{% if page.url == "/rabt-1097a11f-4c61-4736-8d26-5f750e8b8cf1/" %}
+<style>
+  /* اصلاحات محدود به همین اپیزود؛ قالب بقیه اپیزودها همان حالت قبلی می‌ماند. */
+  .podcast-episode-page {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 0 14px 24px;
+    box-sizing: border-box;
+  }
+
+  .podcast-episode-cover-wrap {
+    max-width: 300px;
+    margin: 0 auto 22px;
+  }
+
+  .podcast-episode-title,
+  .podcast-episode-date {
+    text-align: center;
+  }
+
+  .podcast-episode-title {
+    overflow-wrap: anywhere;
+  }
+
+  .podcast-rabthost-episode-wrap {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto 24px;
+    direction: ltr;
+    text-align: center;
+  }
+
+  .podcast-rabthost-episode-embed {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    direction: ltr;
+  }
+
+  .podcast-episode-shownotes {
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px solid #e1e4e9;
+    border-radius: 16px;
+    background: #fff;
+    color: #252a32;
+    text-align: right;
+    line-height: 2.1;
+    overflow-wrap: anywhere;
+  }
+
+  /* متن توضیحات این اپیزود نباید به‌خاطر محدودیت ارتفاع بریده شود. */
+  .podcast-episode-shownotes {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    contain: none;
+  }
+
+  .podcast-episode-shownotes > :last-child {
+    margin-bottom: 0;
+  }
+
+  .podcast-episode-shownotes p,
+  .podcast-episode-shownotes li {
+    color: inherit;
+  }
+
+  html[data-theme="dark"] .podcast-episode-shownotes {
+    background: #20252d;
+    border-color: #39424e;
+    color: #edf1f6;
+  }
+
+  html[data-theme="dark"] .podcast-episode-shownotes strong,
+  html[data-theme="dark"] .podcast-episode-shownotes b,
+  html[data-theme="dark"] .podcast-episode-shownotes h1,
+  html[data-theme="dark"] .podcast-episode-shownotes h2,
+  html[data-theme="dark"] .podcast-episode-shownotes h3,
+  html[data-theme="dark"] .podcast-episode-shownotes h4 {
+    color: #fff;
+  }
+
+  html[data-theme="dark"] .podcast-episode-shownotes a {
+    color: #f0d45c;
+  }
+
+  @media (max-width: 600px) {
+    .podcast-episode-page {
+      padding-inline: 10px;
+    }
+    .podcast-episode-cover-wrap {
+      max-width: min(76vw, 280px);
+    }
+    .podcast-episode-title {
+      font-size: clamp(20px, 6vw, 25px);
+      line-height: 1.8;
+    }
+    .podcast-episode-shownotes {
+      padding: 15px;
+      font-size: 15px;
+    }
+  }
+</style>
+{% endif %}
