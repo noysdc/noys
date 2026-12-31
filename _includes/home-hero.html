@@ -28,7 +28,11 @@
       (برای وقتی که عکس رو تبدیل کردی ولی img توی فرانت‌متر هنوز jpg/png هست) و اگه اون هم نبود، کاور مخفی میشه.
     {% endcomment %}
     <a class="noys-hero-episode-cover" href="{{ noys_ep.url | relative_url }}" tabindex="-1" aria-hidden="true">
-      <img src="{{ noys_ep.img | prepend: '/assets/img/' | relative_url }}" alt="" width="140" height="140"
+      {% assign noys_hero_cover = noys_ep.img %}
+      {% unless noys_hero_cover contains '://' %}
+        {% assign noys_hero_cover = noys_hero_cover | prepend: '/assets/img/' | relative_url %}
+      {% endunless %}
+      <img src="{{ noys_hero_cover | escape }}" alt="" width="140" height="140"
         onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src=this.src.replace(/\.(jpe?g|png)$/i,'.webp');}else{this.parentNode.style.display='none';}">
     </a>
     {% endif %}
