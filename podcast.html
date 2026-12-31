@@ -53,12 +53,14 @@ permalink: /podcast/
     {% endcomment %}
     {% for post in site.posts %}
       {% if post.categories contains "podcast" %}
+        {% assign noys_post_cover = post.img %}
+        {% unless noys_post_cover contains "://" %}{% assign noys_post_cover = noys_post_cover | prepend: "/assets/img/" | relative_url %}{% endunless %}
         <div class="podcast-card">
 
           <div class="podcast-cover-wrap">
             <img
               class="podcast-cover"
-              src="{{ post.img | prepend: '/assets/img/' | relative_url }}"
+              src="{{ noys_post_cover | escape }}"
               alt="{{ post.title }}"
               loading="lazy"
             >
@@ -76,7 +78,7 @@ permalink: /podcast/
             onclick='NOYS_PLAY_PODCAST({
               audio: {{ post.podcast_audio | jsonify | escape }},
               title: {{ post.title | jsonify | escape }},
-              cover: {{ post.img | prepend: "/assets/img/" | relative_url | jsonify | escape }},
+              cover: {{ noys_post_cover | jsonify | escape }},
               contentId: {{ post.url | jsonify | escape }},
               description: {{ noys_feed_episode.description | default: post.description | default: post.excerpt | default: post.content | jsonify | escape }}{% if post.podcast_audio contains '/episode/' and noys_episode_id != "" %},
               episodeId: {{ noys_episode_id | jsonify | escape }},
