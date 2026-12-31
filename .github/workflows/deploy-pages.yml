@@ -8,9 +8,11 @@ on:
     branches:
       - master
   workflow_dispatch:
+  schedule:
+    - cron: "15 15 * * *" # هر روز ساعت ۱۸:۴۵ تهران
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -47,6 +49,14 @@ jobs:
               printf '[]\n' > assets/data/podcasts_feed.json
             fi
           }
+
+
+      - name: Commit refreshed podcast feed and generated episode posts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _data/podcasts_feed.json assets/data/podcasts_feed.json _posts/podcast/*.md
+          git diff --cached --quiet || (git commit -m "Refresh podcast feed and generate new episode cards" && git push)
 
       - name: Build Jekyll site
         run: bundle exec jekyll build --trace
