@@ -2,12 +2,15 @@
 layout: main
 ---
 
+{% assign noys_page_cover = page.img %}
+{% unless noys_page_cover contains '://' %}{% assign noys_page_cover = noys_page_cover | prepend: '/assets/img/' | relative_url %}{% endunless %}
+
 <article class="podcast-episode-page">
 
   <div class="podcast-episode-cover-wrap">
     <img
       class="podcast-episode-cover"
-      src="{{ page.img | prepend: '/assets/img/' | relative_url }}"
+      src="{{ noys_page_cover | escape }}"
       alt="{{ page.title }}"
     >
   </div>
@@ -39,7 +42,7 @@ layout: main
       onclick='NOYS_PLAY_PODCAST({
         audio: {{ page.podcast_audio | jsonify | escape }},
         title: {{ page.title | jsonify | escape }},
-        cover: {{ page.img | prepend: "/assets/img/" | relative_url | jsonify | escape }},
+        cover: {{ noys_page_cover | jsonify | escape }},
         contentId: {{ page.url | jsonify | escape }},
         description: {{ page.description | default: content | jsonify | escape }}{% if noys_feed_episode.subtitleUrl %},
         subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify | escape }}{% elsif page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
