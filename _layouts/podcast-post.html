@@ -46,7 +46,7 @@ layout: main
         contentId: {{ page.url | jsonify | escape }},
         description: {{ page.description | default: content | jsonify | escape }}{% if noys_feed_episode.subtitleUrl %},
         subtitleUrl: {{ noys_feed_episode.subtitleUrl | jsonify | escape }}{% elsif page.podcast_subtitle and page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
-        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: noys_episode_id | append: '.srt' | jsonify | escape }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
+        subtitleUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/' | append: page.podcast_subtitle | jsonify | escape }}{% endif %}{% if page.podcast_audio contains '/episode/' and noys_episode_id != "" %},
         episodeId: {{ noys_episode_id | jsonify | escape }},
         rssFeedUrl: {{ '/assets/data/podcasts_feed.json' | relative_url | jsonify | escape }},
         chapterFallbackUrl: {{ 'https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/chapters/' | append: noys_episode_id | append: '.md' | jsonify | escape }}{% endif %}
@@ -224,7 +224,7 @@ layout: main
     overflow-wrap: anywhere;
   }
 
-  /* متن توضیحات این اپیزود نباید به‌خاطر محدودیت ارتفاع بریده شود. */
+  /* توضیحات کامل اپیزود بدون محدودیت ارتفاع و بدون اسکرول داخلی نمایش داده می‌شود. */
   .podcast-episode-shownotes {
     height: auto;
     min-height: 0;
