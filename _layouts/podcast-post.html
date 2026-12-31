@@ -224,12 +224,16 @@ layout: main
     overflow-wrap: anywhere;
   }
 
-  /* متن توضیحات این اپیزود نباید به‌خاطر محدودیت ارتفاع بریده شود. */
+  /* باکس توضیحات همین اپیزود؛ متن کامل با اسکرول داخلی خوانده می‌شود. */
   .podcast-episode-shownotes {
     height: auto;
     min-height: 0;
-    max-height: none;
-    overflow: visible;
+    max-height: min(440px, 62vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
     contain: none;
   }
 
