@@ -139,6 +139,93 @@ def chapters_from_description(source):
     return sorted(unique.values(), key=lambda chapter: chapter["startTime"])
 
 
+
+def yaml_quote(value):
+    """JSON strings are valid YAML double-quoted scalars."""
+    return json.dumps(str(value or ""), ensure_ascii=False)
+
+
+def generate_episode_posts(episodes):
+    """Create one immutable Jekyll post per new RSS episode."""
+    post_dir = Path("_posts/podcast")
+    post_dir.mkdir(parents=True, exist_ok=True)
+
+    known_ids = set()
+    for path in post_dir.glob("*.md"):
+        try:
+            source = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        known_ids.update(re.findall(r"/episode/([^/?#\s\"']+)", source))
+        known_ids.update(re.findall(r"(?m)^noys_rss_key:\s*[\"']?([^\"'\s]+)", source))
+
+    created = 0
+    skipped = 0
+    for episode in episodes:
+        title = clean_title(episode.get("title"))
+        audio = str(episode.get("audio") or "").strip()
+        image = str(episode.get("img") or "").strip()
+        iso = str(episode.get("iso") or "").strip()
+        episode_id = str(episode.get("episodeId") or "").strip()
+        guid = str(episode.get("guid") or "").strip()
+
+        if not title or not audio or not image or not iso:
+            print("RSS post skipped (required metadata missing):", title or "(untitled)")
+            skipped += 1
+            continue
+
+        try:
+            dt = parsedate_to_datetime(iso) if "T" not in iso else __import__("datetime").datetime.fromisoformat(iso)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=TZ)
+            date_stamp = dt.astimezone(TZ).strftime("%Y-%m-%d")
+            date_value = dt.astimezone(TZ).strftime("%Y-%m-%d %H:%M:%S %z")
+        except Exception:
+            print("RSS post skipped (invalid date):", title)
+            skipped += 1
+            continue
+
+        stable_key = episode_id or ("guid-" + __import__("hashlib").sha256(guid.encode("utf-8")).hexdigest()[:16])
+        if stable_key in known_ids or (episode_id and episode_id in known_ids):
+            skipped += 1
+            continue
+
+        safe_id = re.sub(r"[^A-Za-z0-9-]+", "-", stable_key).strip("-")[:64] or "episode"
+        filename = f"{date_stamp}-rabt-{safe_id}.md"
+        target = post_dir / filename
+        if target.exists():
+            skipped += 1
+            continue
+
+        description = strip_tags(episode.get("description") or episode.get("desc") or "")
+        front_matter = [
+            "---",
+            "layout: podcast-post",
+            "title: " + yaml_quote(title),
+            "description: " + yaml_quote(episode.get("desc") or description[:220]),
+            "date: " + date_value,
+            "img: " + yaml_quote(image),
+            "fig-caption: " + yaml_quote(title),
+            "podcast_audio: " + yaml_quote(audio),
+            "categories:",
+            "  - podcast",
+            "noys_rss_generated: true",
+            "noys_rss_key: " + yaml_quote(stable_key),
+        ]
+        if episode_id:
+            front_matter.append("noys_episode_id: " + yaml_quote(episode_id))
+        front_matter.extend(["---", "", description, ""])
+        target.write_text("\n".join(front_matter), encoding="utf-8")
+        known_ids.add(stable_key)
+        if episode_id:
+            known_ids.add(episode_id)
+        created += 1
+        print("Created podcast post:", target)
+
+    print(f"Podcast Markdown generation: {created} created, {skipped} skipped.")
+    return created
+
+
 def main():
     root = ET.fromstring(fetch(FEED_URL))
     ch = root.find("channel")
