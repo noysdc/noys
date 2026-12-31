@@ -224,6 +224,19 @@ layout: main
     overflow-wrap: anywhere;
   }
 
+  /* متن توضیحات این اپیزود نباید به‌خاطر محدودیت ارتفاع بریده شود. */
+  .podcast-episode-shownotes {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    contain: none;
+  }
+
+  .podcast-episode-shownotes > :last-child {
+    margin-bottom: 0;
+  }
+
   .podcast-episode-shownotes p,
   .podcast-episode-shownotes li {
     color: inherit;
