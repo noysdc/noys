@@ -241,6 +241,22 @@ def main():
 
     subtitle_dir = Path("_posts/podcast/subtitles")
     subtitle_ids = {p.stem for p in subtitle_dir.glob("*.srt")} if subtitle_dir.exists() else set()
+
+    # نگاشت شناسه‌ی ربط به نام واقعی فایل زیرنویس؛ نام فایل می‌تواند slug باشد.
+    subtitle_files_by_episode = {}
+    post_dir = Path("_posts/podcast")
+    for post_path in post_dir.glob("*.md"):
+        try:
+            post_source = post_path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        id_match = re.search(r"""(?m)^noys_episode_id:\s*["']?([^"'\s]+)""", post_source)
+        subtitle_match = re.search(r"""(?m)^podcast_subtitle:\s*["']?([^"'\s]+)""", post_source)
+        if id_match and subtitle_match:
+            subtitle_name = Path(subtitle_match.group(1)).name
+            if subtitle_name.endswith(".srt") and (subtitle_dir / subtitle_name).is_file():
+                subtitle_files_by_episode[id_match.group(1)] = subtitle_name
+
     episodes = []
     for it in ch.findall("item"):
         title = clean_title(text(it.find("title")))
@@ -286,7 +302,11 @@ def main():
             "audio": audio,
             "link": link,
         }
-        if episode_id and episode_id in subtitle_ids:
+        subtitle_filename = subtitle_files_by_episode.get(episode_id)
+        if subtitle_filename:
+            episode["subtitleUrl"] = "https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/" + subtitle_filename
+        elif episode_id and episode_id in subtitle_ids:
+            # سازگاری با زیرنویس‌های قدیمی که هنوز با UUID نام‌گذاری شده‌اند.
             episode["subtitleUrl"] = "https://raw.githubusercontent.com/noysdc/noys/master/_posts/podcast/subtitles/" + episode_id + ".srt"
         print(
             "RSS episode:",
