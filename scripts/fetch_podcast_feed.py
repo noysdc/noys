@@ -302,6 +302,8 @@ def main():
         sys.exit("هیچ اپیزودی در فید پیدا نشد؛ فایل قبلی دست‌نخورده ماند")
 
     episodes.sort(key=lambda e: e["iso"], reverse=True)
+    # Generate immutable Jekyll Markdown posts for new RSS episodes before writing the feed.
+    generate_episode_posts(episodes)
     new = json.dumps(episodes, ensure_ascii=False, indent=2) + "\n"
 
     Path("_data").mkdir(parents=True, exist_ok=True)
